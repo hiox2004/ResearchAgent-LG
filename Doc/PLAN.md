@@ -2,7 +2,7 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** Planning. No code yet.
+- **Status:** Phase 0 done. Phase 1 (Corpus) next.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
 - **Last updated:** 2026-12-19
 
@@ -116,6 +116,8 @@ Async, idempotent, status polled by job id. Human-approval interrupt for large s
 ### 4.2 Provenance and traceability
 
 - Chunk fields: `doc_id`, `content_hash`, `page`, `section`, `parser_version`, `chunker_version`, `embedding_model`.
+- **Frozen vs live corpus:** the ~100-paper eval corpus is frozen and versioned; later additions go to a live corpus so eval metrics never drift. See `Doc/decisions/001-frozen-vs-live-corpus.md`.
+- **Paper fields:** `arxiv_id`, `arxiv_version`, `published`, `pdf_sha256`. A new arXiv version is a new manifest entry, never a silent overwrite. Evidence packs pass `published` to the client so recency is visible.
 - Evidence packs pass all provenance fields through to the client.
 - **Citation verifier:** checks quoted text exists in the cited chunk.
 - Vector collection names include embedding model and chunker version. Changing either forces a clean re-index.
@@ -154,7 +156,7 @@ ResearchAgent-LG/
 ├── README.md                   # overview + results table
 ├── Doc/
 │   ├── PLAN.md                 # this file
-│   └── decisions/              # ADRs: 001-chunking.md, ...
+│   └── decisions/              # ADRs: 001-frozen-vs-live-corpus.md, 002-chunking.md, ...
 │
 ├── src/research_agent/
 │   ├── config.py               # all settings
@@ -216,8 +218,9 @@ Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (
 ### Phase 1: Corpus
 
 - `schemas.py` (`Paper`), arXiv client, `scripts/fetch_papers.py`.
-- Add: **corpus manifest** (arxiv_id, content hash, fetch date, query used).
+- Add: **corpus manifest** (arxiv_id, arxiv_version, published, PDF sha256, fetch date, query used) and a snapshot version string marking the frozen eval corpus.
 - Fetch ~100 papers across RAG, agents, evaluation, reranking, memory, orchestration.
+- Choose papers as a stable test bed: a hand-approved seed list of landmark papers plus search to fill the rest (see ADR 001). Freshness is handled in Phase 12.
 - **Checkpoint:** metadata JSON + PDFs on disk; manifest written; re-running changes nothing.
 
 ### Phase 2: Gold eval set and runner (before any retrieval)
@@ -230,7 +233,7 @@ Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (
 
 - Parse PDFs, split by section, attach full provenance fields and versions.
 - Unit tests for the chunker; inspect bad parses (tables, equations, two-column).
-- **Checkpoint:** chunks file per paper; chunker tests pass; ADR 001 records chunking choices.
+- **Checkpoint:** chunks file per paper; chunker tests pass; ADR 002 records chunking choices.
 
 ### Phase 4: Embed, store, baseline
 
@@ -249,6 +252,7 @@ Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (
 - Langfuse tracing on from the first run.
 - Component evals for router and grader against labeled examples.
 - **Eval delta:** end-to-end retrieval with and without the verify loop; grader accuracy.
+- Optional: pull the on-demand external search (search -> ingest -> retrieve) forward if freshness matters; ingested papers go to the live corpus, not the frozen one.
 
 ### Phase 7: Grounding and citation verification
 
