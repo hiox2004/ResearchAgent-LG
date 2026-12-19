@@ -56,6 +56,12 @@ where = ["src"]   # look for importable packages inside src/
 # ---- Testing (pytest) -----------------------------------------
 [tool.pytest.ini_options]
 testpaths = ["tests"]   # where pytest looks for test_*.py files when run with no path
+# Concept: markers. A marker is a label on a test. Registering it here documents it and
+# stops pytest from warning about an unknown name.
+markers = ["slow: needs a model download"]
+# addopts are extra command-line flags added to every run. "-m 'not slow'" deselects the
+# slow tests, so a plain `pytest` stays fast and offline. An explicit `-m slow` overrides it.
+addopts = "-m 'not slow'"
 
 # ---- Linting and formatting (ruff) ----------------------------
 [tool.ruff]
