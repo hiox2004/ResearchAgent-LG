@@ -144,7 +144,11 @@ def build_all_chunks(
             report.skipped += 1
             # Read the count from the meta file so the total covers skipped papers too.
             meta = _read_meta(_chunks_dir(data_dir) / f"{key}.meta.json") or {}
-            report.total_chunks += int(meta.get("n_chunks", 0) or 0)
+            # Concept: the meta file is JSON, so its values arrive as "object". Checking
+            # the type before using the value keeps the type checker and the data honest.
+            n_chunks = meta.get("n_chunks")
+            if isinstance(n_chunks, int):
+                report.total_chunks += n_chunks
             continue
 
         # Concept: one bad paper must not stop the run. We record the failure and move on,
