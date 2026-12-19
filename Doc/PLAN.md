@@ -2,7 +2,7 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** Phases 0 and 1 done. Phase 2 (gold eval set and runner) next.
+- **Status:** Phases 0-2 done. Phase 3 (parse and chunk) next.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
 - **Last updated:** 2026-12-19
 
@@ -178,6 +178,7 @@ ResearchAgent-LG/
 ├── src/research_agent/
 │   ├── config.py               # all settings
 │   ├── schemas.py              # Paper, Chunk, Evidence (shared shapes)
+│   ├── evals/                  # gold schema, metrics, matching, runner, dummy retrievers, quote check
 │   ├── observability/          # logging, tracing, request ids
 │   ├── provenance/             # hashing, versions, citation verifier
 │   ├── ingestion/              # fetch, parse, chunk, embed, store

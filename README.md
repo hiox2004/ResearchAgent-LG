@@ -2,7 +2,7 @@
 
 A research assistant over ML/AI papers, served over MCP (Model Context Protocol) so a chat client such as Claude Desktop or Claude Code can ask it questions. It is built on RAG (retrieval-augmented generation) and LangGraph, and it is designed to be measurable, traceable and reproducible from the first commit. The goal is a report where every claim points to a real passage in a real paper. It runs at zero cost, with local models only.
 
-> **Status: early build.** Phases 0 and 1 are done. Retrieval, the MCP server and the results table do not exist yet. Full plan: [Doc/PLAN.md](Doc/PLAN.md).
+> **Status: early build.** Phases 0, 1 and 2 are done. Retrieval, the MCP server and the results table do not exist yet. Full plan: [Doc/PLAN.md](Doc/PLAN.md).
 
 ## Status
 
@@ -10,8 +10,8 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | ----- | ---- | ----- |
 | 0 | Foundations (uv, config, logging, lint, tests) | Done |
 | 1 | Corpus (frozen eval corpus, manifest) | Done |
-| 2 | Gold eval set and runner | Next |
-| 3 | Parse and chunk | Planned |
+| 2 | Gold eval set and runner | Done |
+| 3 | Parse and chunk | Next |
 | 4 | Embed, store, vector baseline | Planned |
 | 5 | Hybrid search and reranking | Planned |
 | 6 | LangGraph retrieve-and-verify loop | Planned |
@@ -39,6 +39,8 @@ These numbers will fill in as phases land (first baseline in Phase 4, the full t
 
 - **Frozen eval corpus `eval-snapshot-v1`:** 100 arXiv papers. 27 are hand-picked landmark seeds (RAG, agents, evaluation, reranking, memory, orchestration, foundations). 73 come from topic searches that fill the remaining slots.
 - **Corpus manifest:** [data/corpus_manifest.json](data/corpus_manifest.json) records each paper's arXiv id, version, publish date, query used and a SHA-256 hash of its PDF. A new arXiv version becomes a new entry, never a silent overwrite.
+- **Gold set `gold-v1`:** 33 questions, each answered by a verbatim quote on a specific PDF page. Drafted by agents, every quote mechanically verified to exist on its page, cross-checked by an independent second agent, **not human-reviewed**. Treat absolute scores as indicative; compare runs against each other.
+- **Eval runner:** recall@k, MRR and nDCG with bootstrap confidence intervals, tested with oracle (1.0), empty (0.0) and random (floor) retrievers. Each run writes a folder with a manifest recording git sha, corpus hash and gold version.
 - **Structured logging** with key=value fields, so runs can be read by people and by tools.
 - **Run manifests** helper, which will record config, git commit and corpus hash for every eval run.
 - **ADR 001** ([Doc/decisions/001-frozen-vs-live-corpus.md](Doc/decisions/001-frozen-vs-live-corpus.md)) explains why the eval corpus is frozen and why newer papers go to a separate live corpus. Scores never mix the two.

@@ -1,0 +1,36 @@
+{"id": "qd01", "verdict": "yes", "reason": "The passage states BART-large is the generator."}
+{"id": "qd02", "verdict": "yes", "reason": "The passage states each Wikipedia chunk is 100 words."}
+{"id": "qd03", "verdict": "yes", "reason": "The passage says irrelevant passages are filtered out through self-reflection."}
+{"id": "qd04", "verdict": "yes", "reason": "The passage says the reflection tokens signal retrieval need or confirm relevance, support, or completeness."}
+{"id": "qd05", "verdict": "yes", "reason": "The passage states h = 8 parallel attention heads."}
+{"id": "qd06", "verdict": "partly", "reason": "The passage gives the dot product, scaling and softmax steps but not the explicit weighted sum over values as the output."}
+{"id": "qd07", "verdict": "yes", "reason": "The passage says the evaluator checks document relevance and its confidence triggers Correct, Incorrect or Ambiguous actions."}
+{"id": "qd08", "verdict": "partly", "reason": "The passage describes Self-RAG's retrieval but never states how the original RAG paper retrieves, so the comparison is incomplete."}
+{"id": "qd09", "verdict": "yes", "reason": "The passage states the drawback: the maximum path length grows to O(n/r)."}
+{"id": "qd10", "verdict": "yes", "reason": "The passage states a constant gain for models from 150M to 7B parameters."}
+{"id": "qd11", "verdict": "yes", "reason": "The passage says documents are chunked, encoded into vectors and stored in a vector database during indexing."}
+{"id": "qd12", "verdict": "yes", "reason": "The passage names DPR, ANCE and ContrieverFT as models finetuned on MS MARCO training data."}
+{"id": "qe01", "verdict": "yes", "reason": "The passage states the best approach combines ReAct and CoT."}
+{"id": "qe02", "verdict": "yes", "reason": "The passage reports absolute margins of 34% on ALFWorld and 10% on WebShop."}
+{"id": "qe03", "verdict": "yes", "reason": "The passage says eight few-shot exemplars were manually composed."}
+{"id": "qe04", "verdict": "yes", "reason": "The passage says feedback becomes a textual summary added as context for the next episode."}
+{"id": "qe05", "verdict": "yes", "reason": "The passage says MetaGPT uses an assembly line paradigm to assign roles."}
+{"id": "qe06", "verdict": "yes", "reason": "The passage names the request heartbeat=true keyword argument."}
+{"id": "qe07", "verdict": "yes", "reason": "The passage names the AI assistant and human proxy modes and what each does."}
+{"id": "qe08", "verdict": "yes", "reason": "The passage says the search returns the first 5 sentences of the entity's wiki page."}
+{"id": "qe09", "verdict": "yes", "reason": "The passage says the self-reflection model generates verbal feedback for future trials."}
+{"id": "qe10", "verdict": "yes", "reason": "The passage defines a thought as a reasoning trace that does not affect the external environment."}
+{"id": "qe11", "verdict": "yes", "reason": "Together the two passages say Reflexion improves via linguistic feedback without weight updates and Toolformer is trained to decide API calls."}
+{"id": "qe12", "verdict": "yes", "reason": "The passage says the approach may succumb to non-optimal local minima."}
+{"id": "qf01", "verdict": "yes", "reason": "The passage names scalability and explainability as the two key benefits."}
+{"id": "qf02", "verdict": "yes", "reason": "The passage states MT-bench consists of 80 multi-turn questions."}
+{"id": "qf03", "verdict": "yes", "reason": "The passage defines position bias as favouring certain positions."}
+{"id": "qf04", "verdict": "yes", "reason": "The figure caption identifies sub-figure (d), late interaction, as the proposed paradigm."}
+{"id": "qf05", "verdict": "yes", "reason": "The passage says BM25 remains a strong baseline for zero-shot retrieval."}
+{"id": "qf06", "verdict": "yes", "reason": "The passage names re-ranking and late-interaction models as best on average, at high computational cost."}
+{"id": "qf07", "verdict": "yes", "reason": "The figure caption says the validation set needs 150 or more annotated datapoints."}
+{"id": "qf08", "verdict": "partly", "reason": "The passages describe ARES's fine-tuned judges and GPT-4 as a surrogate, but do not show what the MT-Bench paper's GPT-4 judges do, so the comparison is incomplete."}
+{"id": "qf09", "verdict": "yes", "reason": "The figure caption defines generative agents as believable simulacra of human behavior."}
+{"id": "qf10", "verdict": "yes", "reason": "The passage says performance degrades significantly when information is in the middle of the context."}
+{"id": "qf11", "verdict": "yes", "reason": "The figure caption says the first stage BM25 retrieves top-k0 candidates, with k0 = 5 in the figure."}
+{"id": "qf12", "verdict": "yes", "reason": "The passage says pairwise comparison scales poorly because pairs grow quadratically with the number of models."}

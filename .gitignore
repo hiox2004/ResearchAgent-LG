@@ -32,3 +32,6 @@ evals/runs/
 
 # NOTE: uv.lock is deliberately NOT ignored. Commit it: it pins the exact version
 # of every dependency so the project installs identically on every machine.
+
+# Eval run folders are local scratch; curated runs for the results table get committed deliberately.
+evals/runs/
