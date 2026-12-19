@@ -116,9 +116,7 @@ def build_corpus(
     # ---- Step 1: seeds ----
     wanted = []
     for arxiv_id, topic, _note in SEEDS:
-        if _already_stored(manifest, data_dir, arxiv_id):
-            report.skipped += 1
-        else:
+        if not _already_stored(manifest, data_dir, arxiv_id):
             wanted.append((arxiv_id, f"seed:{topic}"))
     if wanted:
         # One request for all missing seeds, instead of one request per paper.
@@ -144,5 +142,10 @@ def build_corpus(
                 handle(paper, f"search:{topic}")
                 added += 1
 
+    # Concept: derive, don't count by hand. Every paper in the manifest that this run
+    # did not download was, by definition, already stored and intact. Computing it this
+    # way covers seeds AND search-filled papers, and cannot drift out of sync with the
+    # loops above the way separate counters could.
+    report.skipped = len(manifest.entries) - report.downloaded
     log.info("build_done", summary=report.summary(), corpus_size=len(manifest.entries))
     return report

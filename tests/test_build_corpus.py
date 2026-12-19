@@ -77,7 +77,7 @@ def test_second_run_changes_nothing_and_never_calls_arxiv(tmp_path, http):
     second = FakeArxiv(["2222.0001", "2222.0002"])
     report = run(tmp_path, second, http)
 
-    assert report.downloaded == 0 and report.skipped == 2
+    assert report.downloaded == 0 and report.skipped == 4
     assert second.calls == 0  # frozen: the manifest answers, arXiv is not asked
     assert (tmp_path / "corpus_manifest.json").read_bytes() == before
 
@@ -88,7 +88,7 @@ def test_corrupted_pdf_is_downloaded_again(tmp_path, http):
 
     report = run(tmp_path, FakeArxiv([]), http)
 
-    assert report.downloaded == 1 and report.skipped == 1
+    assert report.downloaded == 1 and report.skipped == 3
     assert (tmp_path / "pdfs" / "1111.0001v1.pdf").read_bytes().startswith(b"%PDF")
 
 
