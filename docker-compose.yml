@@ -1,0 +1,26 @@
+# docker-compose.yml: an OPTIONAL Qdrant server.
+#
+# You do not need Docker to run this project. By default the code uses embedded Qdrant,
+# which keeps its files under data/qdrant and needs no server at all.
+#
+# Start this file only if you want a running Qdrant server, for example to browse the
+# collections in the web dashboard at http://localhost:6333/dashboard. To make the code use
+# it, set QDRANT_URL=http://localhost:6333 in your .env file, then run:
+#     docker compose up -d
+services:
+  qdrant:
+    # Concept: image tags. "latest" moves over time, so two runs of the same code can talk to
+    # different server versions and get different results. Pin an exact version tag
+    # (for example qdrant/qdrant:v1.x.y) before relying on this server for reproducible runs.
+    image: qdrant/qdrant:latest
+    ports:
+      # Concept: port mapping. "host:container" exposes the server's REST API (6333) on the
+      # same port of this machine, so the Python client can reach it at localhost.
+      - "6333:6333"
+    volumes:
+      # Concept: a bind mount. The server's data lives in a folder of this repo, so it
+      # survives container restarts and re-creation instead of disappearing with the container.
+      - ./data/qdrant_storage:/qdrant/storage
+    # Concept: restart policy. "unless-stopped" brings the server back after a reboot or a
+    # crash, but respects a stop you asked for with docker compose stop.
+    restart: unless-stopped

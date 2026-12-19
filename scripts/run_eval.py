@@ -18,6 +18,14 @@ from research_agent.config import ROOT, settings
 from research_agent.evals.dummies import EmptyRetriever, OracleRetriever, RandomRetriever
 from research_agent.evals.gold import load_gold
 from research_agent.evals.runner import run_eval
+from research_agent.ingestion.chunking import CHUNKER_VERSION
+from research_agent.models.embeddings import BGE_QUERY_INSTRUCTION, FastEmbedder
+from research_agent.retrieval.vector import (
+    VectorRetriever,
+    VectorStore,
+    collection_name,
+    make_client,
+)
 from research_agent.observability.logs import bind_request_id, setup_logging
 from research_agent.provenance.corpus_manifest import load_manifest
 
@@ -28,7 +36,11 @@ RANDOM_MAX_PAGE = 10
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--retriever", required=True, choices=["oracle", "empty", "random"])
+    parser.add_argument(
+        "--retriever",
+        required=True,
+        choices=["oracle", "empty", "random", "vector", "vector-instruct"],
+    )
     parser.add_argument("--k", type=int, default=5, help="how many items to retrieve per question")
     # "page" is the stricter default: the right paper is not enough, the right page is needed.
     parser.add_argument("--level", choices=["paper", "page", "passage"], default="page")
@@ -60,6 +72,16 @@ def main() -> None:
         retriever = OracleRetriever(gold)
     elif args.retriever == "empty":
         retriever = EmptyRetriever()
+    elif args.retriever in ("vector", "vector-instruct"):
+        # Concept: two query variants over ONE index. The BGE instruction only changes how
+        # the query is embedded, never the stored passage vectors, so both retrievers read
+        # the same collection and any score difference is due to the instruction alone.
+        instruct = args.retriever == "vector-instruct"
+        embedder = FastEmbedder(query_instruction=BGE_QUERY_INSTRUCTION if instruct else "")
+        store = VectorStore(
+            make_client(), collection_name(embedder.name, CHUNKER_VERSION), embedder.dim
+        )
+        retriever = VectorRetriever(embedder, store, name=args.retriever)
     else:
         # Concept: a random baseline needs a list of everything it may pick. sorted() and the
         # set comprehension make that list the same on every run, so the seed alone decides
