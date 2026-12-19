@@ -1,0 +1,25 @@
+{
+  "retriever": "hybrid-rerank",
+  "k": 5,
+  "gold_version": "gold-v1",
+  "corpus_hash": "ea9fecb29ae8d786014d8ddc7769edf37759b7c3b37571b26a9806aca3fe0a99",
+  "n_questions": 33,
+  "n_evidence": 165,
+  "honest": {
+    "n": 165,
+    "n_valid": 165,
+    "validity_rate": 1.0,
+    "failure_counts": {}
+  },
+  "tamper_control": {
+    "n": 66,
+    "n_valid": 0,
+    "validity_rate": 0.0,
+    "failure_counts": {
+      "quote_not_in_chunk": 33,
+      "chunk_hash_mismatch": 33
+    },
+    "all_detected": true
+  },
+  "limits": "verifies recorded hashes and text, not a fresh re-hash of the PDF file"
+}

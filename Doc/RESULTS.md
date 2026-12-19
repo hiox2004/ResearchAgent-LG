@@ -77,18 +77,31 @@ Honest reading: on this gold set the verify loop is not shown to improve retriev
 
 What this does not show: nothing here tests answer quality, since no answer is generated yet. The loop is also untested on questions where first-pass retrieval fails more often (a harder or larger gold set might separate the arms).
 
-## 4. Engineering facts worth citing
+## 4. Grounding and citation verification (Phase 7)
+
+Every evidence record carries a verbatim quote copied from the chunk (never model-written), the chunk's content hash and the PDF's SHA-256. The verifier re-checks, per citation: the chunk exists, identity (paper, version, page) matches, the quote is in the chunk text (tolerant of whitespace, hyphen and ligature differences), the chunk hash matches, and the PDF hash matches both the chunk and the corpus manifest.
+
+| Check | Result |
+|---|---|
+| Citation validity, hybrid + rerank, 33 questions, 165 evidence records | 1.000 (165 of 165) |
+| Negative control: 66 deliberately corrupted records (altered quote, wrong chunk hash, wrong PDF hash) | 0 slipped through; all 66 flagged |
+| Prompt-injection suite (12 adversarial chunks: instruction override, fake system lines, tool-call lookalike JSON, tag breakout, other languages, very long text) | passes: chunk text only appears inside the data fence; tag breakouts are neutralized; request payload has no `tools`; a hostile rewritten query is treated as plain text |
+| Static scan of the package for `exec`, `eval`, `__import__`, `os.system`, `subprocess` | clean, with one reviewed exception (`provenance/manifest.py` runs `git` with fixed arguments to record the commit) |
+
+Read this honestly: validity of 1.000 is expected, because evidence is built from the chunk text itself. The number matters as a regression guard and for the day an LLM writes the quotes. The tamper control is what shows the verifier can actually fail. The injection suite tests the prompt framing and the absence of tool paths; it does not prove a real 3B model resists every attack (fullwidth-bracket lookalikes are a documented, unneutralized limit). The verifier checks recorded hashes and text, not a fresh re-hash of the PDF file on disk.
+
+## 5. Engineering facts worth citing
 
 - Reproducibility: re-running corpus fetch and chunking changes nothing (0 downloaded, 100 skipped; 0 built, 100 skipped; byte-identical manifest). Every eval run records git commit, dirty flag, corpus hash, gold version and (for loop runs) the LLM model.
 - Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (equation- or table-heavy), documented in ADR 002.
-- Tests: 215 pass offline (no network, no GPU); ruff and pyright clean.
+- Tests: 299 pass offline (no network, no GPU); ruff and pyright clean.
 - Runs behind the numbers are in `evals/published/` (23 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
 
-## 5. Known weaknesses (stated up front)
+## 6. Known weaknesses (stated up front)
 
 0. The two loop runs in section 3b were made before the loop code was committed, so their manifests record `git_dirty: true`. The code has since been committed unchanged; a clean re-run is the way to remove this caveat. All earlier runs have `git_dirty: false`.
 1. Gold set is agent-drafted, not human-reviewed, and small (33).
 2. Same gold set drives both model selection and evaluation; no held-out split yet.
 3. Docker/Qdrant server mode untested (embedded mode used throughout).
 4. The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.
-5. No generated answers or citation validity yet (Phase 7).
+5. No generated answers yet; citation validity is measured on retrieved evidence only.

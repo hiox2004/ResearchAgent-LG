@@ -15,7 +15,7 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 4 | Embed, store, vector baseline | Done (Qdrant embedded mode; Docker server mode not yet tested) |
 | 5 | Hybrid search and reranking | Done |
 | 6 | LangGraph retrieve-and-verify loop | Done (null result: loop not significantly better; see Doc/RESULTS.md) |
-| 7 | Grounding and citation verification | Planned |
+| 7 | Grounding and citation verification | Done (validity 165/165; tamper control 66/66 caught) |
 | 8 | FastAPI layer | Planned |
 | 9 | MCP server | Planned |
 | 10 | Async ingestion and notes memory | Planned |
