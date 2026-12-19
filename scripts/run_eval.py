@@ -18,8 +18,12 @@ from research_agent.config import ROOT, settings
 from research_agent.evals.dummies import EmptyRetriever, OracleRetriever, RandomRetriever
 from research_agent.evals.gold import load_gold
 from research_agent.evals.runner import run_eval
+from research_agent.graph.build import GraphRetriever, build_graph
+from research_agent.graph.nodes import Nodes
+from research_agent.graph.tracing import Tracer
 from research_agent.ingestion.chunking import CHUNKER_VERSION
 from research_agent.models.embeddings import BGE_QUERY_INSTRUCTION, FastEmbedder
+from research_agent.models.llm import OllamaLLM
 from research_agent.observability.logs import bind_request_id, setup_logging
 from research_agent.provenance.corpus_manifest import load_manifest
 from research_agent.retrieval.bm25 import Bm25Retriever, load_corpus_chunks
@@ -47,6 +51,10 @@ RETRIEVERS = [
     "hybrid",
     "vector-rerank",
     "hybrid-rerank",
+    # Phase 6: the retrieve-grade-rewrite loop wrapped around hybrid-rerank. "-noverify" runs
+    # the same graph with the grader off (control: must equal plain hybrid-rerank).
+    "loop-hybrid-rerank",
+    "loop-hybrid-rerank-noverify",
 ]
 
 # Concept: how many candidates the first stage hands to fusion or the reranker. Larger than
@@ -54,7 +62,7 @@ RETRIEVERS = [
 FETCH_K = 20
 
 
-def build_retriever(name: str, gold, corpus):
+def build_retriever(name: str, gold, corpus, llm_model: str | None = None, k: int = 5):
     """Construct the retriever called `name`. Dummies first, then the real ones."""
     if name == "oracle":
         return OracleRetriever(gold)
@@ -92,6 +100,15 @@ def build_retriever(name: str, gold, corpus):
         return RerankRetriever(vector, reranker, fetch_k=FETCH_K, name=name)
     if name == "hybrid-rerank":
         return RerankRetriever(hybrid, reranker, fetch_k=FETCH_K, name=name)
+    if name.startswith("loop-"):
+        # The graph wraps the best retriever so the only difference is the verify loop.
+        inner = RerankRetriever(hybrid, reranker, fetch_k=FETCH_K, name="hybrid-rerank")
+        verify = not name.endswith("-noverify")
+        traces = settings.data_dir / "traces" / f"{name}.jsonl"
+        nodes = Nodes(
+            inner, OllamaLLM(llm_model), Tracer(traces), k=k, fetch_k=FETCH_K, verify=verify
+        )
+        return GraphRetriever(build_graph(nodes), name=name)
     raise ValueError(f"unknown retriever {name!r}")
 
 
@@ -111,6 +128,7 @@ def main() -> None:
     parser.add_argument(
         "--runs-dir", type=Path, default=ROOT / "evals" / "runs", help="where run folders go"
     )
+    parser.add_argument("--llm-model", default=None, help="Ollama model for loop-* retrievers")
     args = parser.parse_args()
 
     setup_logging()
@@ -129,7 +147,7 @@ def main() -> None:
         sys.exit(f"no corpus manifest at {manifest_path}; run scripts/fetch_papers.py first")
     corpus = load_manifest(manifest_path, snapshot_version=gold.snapshot_version)
 
-    retriever = build_retriever(args.retriever, gold, corpus)
+    retriever = build_retriever(args.retriever, gold, corpus, args.llm_model, args.k)
 
     run_dir = run_eval(
         gold,
@@ -137,7 +155,12 @@ def main() -> None:
         k=args.k,
         level=args.level,
         runs_dir=args.runs_dir,
-        extra={"corpus_hash": corpus.content_hash()},
+        extra={
+            "corpus_hash": corpus.content_hash(),
+            "llm_model": (args.llm_model or settings.llm_model)
+            if args.retriever.startswith("loop-")
+            else None,
+        },
     )
 
     # Read the saved metrics back, so the printed line matches the file exactly.
