@@ -172,3 +172,29 @@ def test_save_is_atomic_and_leaves_no_tmp_file(tmp_path: Path) -> None:
     # be gone. If it were still here, a crash mid-save could leave a stale copy.
     assert not path.with_suffix(".tmp").exists()
     assert load_manifest(path, SNAPSHOT) == manifest
+
+
+def test_manifest_written_before_source_type_still_loads(tmp_path):
+    # The committed manifest has no source_type; it must load with the default and
+    # keep the same content_hash.
+    import json
+
+    from research_agent.provenance.corpus_manifest import load_manifest
+
+    legacy = {
+        "snapshot_version": "s",
+        "entries": {
+            "1.1v1": {
+                "arxiv_id": "1.1",
+                "arxiv_version": 1,
+                "published": "2020-01-01T00:00:00Z",
+                "pdf_sha256": "h",
+                "pdf_path": "pdfs/1.1v1.pdf",
+                "fetched_at": "2020-01-02T00:00:00Z",
+                "query": "seed:rag",
+            }
+        },
+    }
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+    assert load_manifest(path, "s").entries["1.1v1"].source_type == "paper"

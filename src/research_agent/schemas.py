@@ -41,6 +41,12 @@ class Paper(BaseModel):
     categories: list[str]
     pdf_url: str
 
+    # Concept: source type. Today every record is an arXiv "paper". Later phases add
+    # docs, release notes, issues and blogs, which carry different weight as evidence
+    # (see Doc/PLAN.md, Positioning). Adding the field now, with a default, means old
+    # records stay valid and the later phases need no migration.
+    source_type: str = "paper"
+
     @property
     def key(self) -> str:
         """Unique, filename-safe id for this exact edition, e.g. '2005.11401v4'."""

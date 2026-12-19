@@ -39,6 +39,10 @@ class ManifestEntry(BaseModel):
     fetched_at: datetime
     # Why the paper is here, e.g. "seed:rag" (a seed topic) or "search:reranking".
     query: str
+    # What kind of source this is. The default keeps manifests written before this
+    # field existed loadable, and content_hash() ignores it, so the snapshot's
+    # identity is unchanged.
+    source_type: str = "paper"
 
     @property
     def key(self) -> str:

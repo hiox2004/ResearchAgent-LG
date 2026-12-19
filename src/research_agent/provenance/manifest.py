@@ -37,8 +37,15 @@ def _git(*args: str) -> str | None:
         return None
 
 
-def build_run_manifest(config: dict[str, Any]) -> dict[str, Any]:
-    """Everything needed to answer 'what exactly produced this result?'"""
+def build_run_manifest(
+    config: dict[str, Any], extra: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Everything needed to answer 'what exactly produced this result?'
+
+    `extra` holds facts only the caller knows, such as the corpus hash and the gold-set
+    version of an eval run. They are stored under their own key so they can never
+    collide with the fields built here.
+    """
     # Concept: reproducibility. A result can be recreated only if you know the
     # exact code, the settings and the environment that produced it. This function
     # records each of those facts so a result can be traced back later.
@@ -62,6 +69,10 @@ def build_run_manifest(config: dict[str, Any]) -> dict[str, Any]:
         # The settings the run used. The caller passes them in, so the manifest
         # records what was actually used, not what the defaults say.
         "config": config,
+        # Concept: an eval score is only meaningful next to the data it was measured
+        # on. Callers put the corpus hash and gold version here, so a metric can always
+        # be traced to an exact corpus and an exact question set.
+        "extra": extra or {},
     }
 
 

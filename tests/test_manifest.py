@@ -29,3 +29,10 @@ def test_manifest_roundtrip(tmp_path):
     assert loaded["config"] == {"k": 5}
     assert "created_at" in loaded
     assert "python" in loaded
+
+
+def test_extra_facts_are_recorded_separately():
+    # `extra` carries eval-specific facts without touching the built-in fields.
+    m = build_run_manifest({"k": 5}, extra={"corpus_hash": "abc", "gold_version": "gold-v1"})
+    assert m["extra"] == {"corpus_hash": "abc", "gold_version": "gold-v1"}
+    assert build_run_manifest({})["extra"] == {}

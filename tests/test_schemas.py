@@ -39,3 +39,8 @@ def test_paper_is_immutable():
 def test_bad_date_is_rejected():
     with pytest.raises(ValidationError):
         make_paper(published="not a date")
+
+
+def test_source_type_defaults_to_paper():
+    # Records written before the field existed must still be valid.
+    assert make_paper().source_type == "paper"
