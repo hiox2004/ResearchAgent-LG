@@ -1,0 +1,9 @@
+# .gitattributes: tells Git how to treat line endings, so the same file looks the
+# same on Windows and Linux.
+# "text=auto" lets Git detect text files and normalise them to LF inside the
+# repository. "eol=lf" also keeps LF in your working copy, so editors on Windows
+# stop triggering the "LF will be replaced by CRLF" warning on every commit.
+* text=auto eol=lf
+
+# PDFs and other binaries must never have their bytes touched.
+*.pdf binary
