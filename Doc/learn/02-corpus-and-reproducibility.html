@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The corpus and reproducibility - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 2 of 9</span></nav>
+
+<h1>The corpus and reproducibility</h1>
+<p class="sub">Why the papers we measure against must stay still, and how every file and every number can show where it came from.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain why an eval uses a frozen snapshot while the product uses a live corpus; say what identifies a paper (its arXiv ID plus version); use a SHA-256 fingerprint to check a file; and read a run manifest to see which code, data and settings produced a result.</div>
+
+<h2>Why freeze the corpus at all</h2>
+<p>Think of a ruler. If you measure a table on Monday and again on Friday, the two numbers only compare if the ruler has not stretched in between. A retrieval eval is the same. Its score says "the system found the right passage for this question". That statement only means something if the set of papers it searched stayed the same.</p>
+<p>Papers change in three ways, and the project's decision record (<code>Doc/decisions/001-frozen-vs-live-corpus.md</code>) names all three: new papers appear every week and the corpus misses them; an old paper gets superseded by better work; and the same arXiv ID gets new versions whose text and numbers can differ. Any of these, if they happen under the eval, moves the score for reasons that have nothing to do with the code you changed.</p>
+
+<p>So the project keeps two corpora that pull in opposite directions:</p>
+<ul>
+  <li><b>Frozen eval corpus</b> <code>eval-snapshot-v1</code>: 100 papers, chosen once. It is used only for gold questions and the results table. A change to its contents needs a new snapshot version with its own manifest and results.</li>
+  <li><b>Live corpus</b>: papers added after the snapshot (scheduled arXiv pulls, daily paper feeds, papers ingested on demand). It lives apart and is never used to score the gold set.</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 700 235" role="img" aria-label="Timeline. The frozen snapshot is one fixed block of 100 papers that never changes and is used for scoring. Below it, the live corpus is a row of boxes that keep being added to over time, and is not used for scoring.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <text x="20" y="40" class="small">FROZEN SNAPSHOT (built once, then fixed)</text>
+    <rect class="boxgood" x="20" y="50" width="660" height="44" rx="8"/>
+    <text x="350" y="77" text-anchor="middle">eval-snapshot-v1: 100 papers, same bytes every run</text>
+    <text x="20" y="116" class="small">Used for gold questions and the results table only.</text>
+    <text x="20" y="150" class="small">LIVE CORPUS (grows after the snapshot)</text>
+    <rect class="boxwarn" x="20" y="160" width="155" height="44" rx="8"/>
+    <text x="97" y="186" text-anchor="middle">Scheduled adds</text>
+    <rect class="boxwarn" x="190" y="160" width="155" height="44" rx="8"/>
+    <text x="267" y="186" text-anchor="middle">Papers on demand</text>
+    <rect class="boxwarn" x="360" y="160" width="155" height="44" rx="8"/>
+    <text x="437" y="186" text-anchor="middle">New arXiv versions</text>
+    <rect class="boxwarn" x="530" y="160" width="150" height="44" rx="8"/>
+    <text x="605" y="186" text-anchor="middle">Next additions...</text>
+    <text x="20" y="226" class="small">Separate store. Never used to score the gold set.</text>
+  </svg>
+  <figcaption>Figure 1. The frozen snapshot is one fixed block; the live corpus is a growing row that never feeds the score.</figcaption>
+</figure>
+
+<div class="concept"><b class="tag">Concept</b> <b>Snapshot.</b> A named, unchanging copy of the data that an experiment runs on. Like a photograph of the ruler taken on the day you started measuring. Its name (<code>eval-snapshot-v1</code>) goes into every results table so a reader knows which ruler was used.</div>
+
+<p>The cost is real: a frozen set of landmark papers says less about the newest work, and the decision record says so plainly.</p>
+
+<h2>Paper identity: arXiv ID plus version</h2>
+<p>A paper's title is not a safe name. The arXiv ID <code>1706.03762</code> names the work, but authors can post new versions of the PDF, and the text and figures can change. So the project identifies a paper by a pair: <b>(arxiv_id, arxiv_version)</b>. Written as one string, the key looks like <code>1706.03762v7</code>. The letter v and the number are the edition.</p>
+<p>Think of an ISBN. It does not name a book; it names one printing of it. A second printing with corrected pages gets its own ISBN, and a library catalogue must not treat the two as the same object.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/provenance/corpus_manifest.py</code> defines <code>ManifestEntry.key</code>, which builds the same <code>{arxiv_id}v{version}</code> string as the paper record's key that the downloader uses to name files. The manifest file <code>data/corpus_manifest.json</code> is keyed by these strings (for example <code>1706.03762v7</code>), and each stored PDF is named the same way (<code>pdfs/1706.03762v7.pdf</code>). Two editions therefore land in two files and never overwrite each other.</div>
+
+<p>There is one more rule. The ingestion code, <code>src/research_agent/ingestion/build_corpus.py</code>, decides whether to skip a paper by looking for <i>any</i> stored edition of that arXiv ID. It never asks arXiv for a newer version of a paper it already holds. That keeps the snapshot frozen even when arXiv has moved on.</p>
+
+<h2>Fingerprints: SHA-256</h2>
+<p>How do you know a file is still the file you saved? You could keep a copy and compare it, but that doubles the storage. A <b>hash</b> gives a shorter answer. The SHA-256 algorithm turns any bytes into a 64-character hexadecimal string.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>SHA-256 fingerprint.</b> Like a fingerprint on a person: short, unique in practice, and always the same for the same person. The same bytes always give the same 64 characters. Change one byte and the result is completely different. You do not need the original to check: you recompute the fingerprint and compare it with the one you wrote down.</div>
+
+<p>The hashing code in <code>src/research_agent/ingestion/downloader.py</code> reads the file in 1 MiB chunks. Memory stays flat even for a large PDF, and the result is the same as hashing the whole file at once. Each manifest entry stores the <code>pdf_sha256</code> of its PDF.</p>
+<p>The manifest also has a fingerprint of its own: <code>content_hash()</code>. It hashes the sorted list of (key, pdf_sha256) pairs. It leaves out <code>fetched_at</code>, which is only the time of download. The reason is in the code comment: the hash should answer "is this the same set of documents?", not "when did we fetch them?". For the frozen snapshot the value begins <code>ea9fecb2</code>, and <code>Doc/RESULTS.md</code> uses that as the corpus hash in its setup line.</p>
+
+<h2>The manifest is a receipt</h2>
+<p>A shop receipt says what you bought, the price, the date and the shop. You keep it so you can prove what you have later. The corpus manifest does the same job for papers. Each entry records the arXiv ID, the version, the publish date, the SHA-256 of the PDF bytes, the path, when it was fetched, and the <code>query</code> that picked it, such as <code>seed:rag</code> or <code>search:reranking</code>.</p>
+<p>The manifest is committed to git, and the PDFs are not. The README says <code>data/</code> is git-ignored and only <code>data/corpus_manifest.json</code> is committed. So anyone can download the same PDFs and check their hashes against the receipt. The receipt proves the content without shipping the content.</p>
+
+<h2>Download, verify, record</h2>
+<p>Every paper goes through the same four steps. The order matters: nothing touches the disk until the bytes have passed the check.</p>
+
+<figure>
+  <svg viewBox="0 0 700 225" role="img" aria-label="Flow of one paper. Four boxes in a row: fetch the bytes, check the file starts with percent PDF, hash and write to a temporary .part file then rename it, and record the entry in the manifest. A failed check leads to a box saying nothing is written. A crash during the write leads to a box saying only the .part file is left.">
+    <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="15" y="40" width="140" height="70" rx="8"/>
+    <text x="85" y="68" text-anchor="middle">1 Fetch bytes</text>
+    <text x="85" y="90" text-anchor="middle" class="small">GET the PDF URL</text>
+    <path class="arrow" style="marker-end:url(#arr2)" d="M155,75 L195,75"/>
+    <rect class="box" x="195" y="40" width="140" height="70" rx="8"/>
+    <text x="265" y="68" text-anchor="middle">2 Check it is a PDF</text>
+    <text x="265" y="90" text-anchor="middle" class="small">first bytes = %PDF</text>
+    <path class="arrow" style="marker-end:url(#arr2)" d="M335,75 L375,75"/>
+    <rect class="box" x="375" y="40" width="140" height="70" rx="8"/>
+    <text x="445" y="68" text-anchor="middle">3 Hash and write</text>
+    <text x="445" y="90" text-anchor="middle" class="small">.part, then rename</text>
+    <path class="arrow" style="marker-end:url(#arr2)" d="M515,75 L555,75"/>
+    <rect class="boxgood" x="555" y="40" width="140" height="70" rx="8"/>
+    <text x="625" y="68" text-anchor="middle">4 Record</text>
+    <text x="625" y="90" text-anchor="middle" class="small">manifest entry + hash</text>
+    <path class="arrow" style="marker-end:url(#arr2)" d="M265,110 L265,150"/>
+    <rect class="boxbad" x="195" y="150" width="140" height="50" rx="8"/>
+    <text x="265" y="172" text-anchor="middle">Not a PDF</text>
+    <text x="265" y="190" text-anchor="middle" class="small">raise error, no file</text>
+    <path class="arrow" style="marker-end:url(#arr2)" d="M445,110 L445,150"/>
+    <rect class="boxwarn" x="375" y="150" width="140" height="50" rx="8"/>
+    <text x="445" y="172" text-anchor="middle">Crash mid-write</text>
+    <text x="445" y="190" text-anchor="middle" class="small">only .part is left</text>
+    <text x="20" y="215" class="small">Skip path: if the manifest already holds this arXiv ID and its file hashes correctly, nothing runs.</text>
+  </svg>
+  <figcaption>Figure 2. Download, verify, record. A bad response writes nothing; a crash leaves only a temporary file.</figcaption>
+</figure>
+
+<p>Step 1 uses <code>raise_for_status()</code>, so a 404 or 500 stops the download instead of saving an error page. Step 2 exists because arXiv can sometimes return an HTML error page with status 200; every real PDF starts with <code>%PDF</code>. Step 3 is the atomic write, explained below. Step 4 happens in <code>build_corpus.py</code>: it writes a metadata JSON, adds the entry, and saves the manifest after every paper, so a crash loses at most one paper of work.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/ingestion/downloader.py</code> holds <code>download_pdf()</code>, and <code>src/research_agent/ingestion/build_corpus.py</code> holds <code>build_corpus()</code>, which applies the skip rules and records each paper. The build's docstring says it is written to be tested with fake clients and no network.</div>
+
+<h2>Idempotency: run it twice, nothing changes</h2>
+<p>An operation is <b>idempotent</b> when doing it again leaves the same result as doing it once. Pressing an elevator button twice still brings one elevator. For a corpus build this is the central rule: re-running the build must not download anything new or change the receipt.</p>
+<p>Here is how the build gets there. For each seed, <code>_already_stored()</code> checks the manifest. If an edition of that arXiv ID is recorded and its file still hashes to the stored value, the seed is skipped. The search step stops as soon as the corpus holds the target size of 100 papers, so a later run cannot pull in different papers just because arXiv's ranking changed. The "skipped" count is derived as <code>len(entries) - downloaded</code>, so it cannot drift from the loops.</p>
+<p>The repo measured this. <code>Doc/RESULTS.md</code> records that re-running the corpus fetch gives "0 downloaded, 100 skipped", and that the manifest comes out byte-identical. The same holds for chunking: <code>Doc/decisions/002-chunking.md</code> says a rebuild is skipped only when the content hash, PDF hash, parser version and chunker version all still match.</p>
+
+<h2>Atomic writes: no half files</h2>
+<p>Imagine writing a letter on scrap paper and copying the finished version onto good paper in one go. If the pen runs out halfway through the draft, the good paper is still clean.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Atomic write.</b> Write to a temporary name (here <code>.part</code> or <code>.tmp</code>), then rename it to the final name in one step. On the same disk the rename either happens completely or not at all. A reader sees the old file or the new file, never a partly written one.</div>
+
+<p>Why does this matter? Without it, a crash in the middle of writing a PDF leaves a truncated file under the real name. The hash check would catch it later, but a truncated file that looks finished is exactly the kind of thing that wastes a day of debugging. With the rename, a name either refers to a whole file or does not exist. The downloader's <code>except BaseException</code> block deletes the <code>.part</code> file when an error (including Ctrl+C) is raised. The manifest writer uses the same trick with a <code>.tmp</code> file.</p>
+
+<div class="warn real"><b>Be skeptical here:</b> that cleanup only runs when Python can still run its error handling. A hard kill or a power cut can leave a <code>.part</code> file behind. It does no harm, because the next run overwrites it, but it is a leftover, not a guarantee of zero debris.</div>
+
+<h2>Run manifests: tying a result to its inputs</h2>
+<p>The corpus receipt covers the data. A <b>run manifest</b> covers everything else that could change a number: the code, the settings, the environment and the data's fingerprint. Without it, a score is a number with no history.</p>
+
+<figure>
+  <svg viewBox="0 0 700 320" role="img" aria-label="A run manifest.json box in the centre, with six inputs around it: git_sha, git_dirty and corpus hash on the left; config, extra fields such as gold version and review status, and platform and python on the right.">
+    <defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="boxgood" x="235" y="130" width="230" height="60" rx="8"/>
+    <text x="350" y="158" text-anchor="middle">run manifest.json</text>
+    <text x="350" y="178" text-anchor="middle" class="small">one file per run</text>
+    <rect class="box" x="20" y="30" width="190" height="54" rx="8"/>
+    <text x="115" y="54" text-anchor="middle">git_sha</text>
+    <text x="115" y="72" text-anchor="middle" class="small">exact commit of the code</text>
+    <rect class="boxwarn" x="20" y="130" width="190" height="54" rx="8"/>
+    <text x="115" y="154" text-anchor="middle">git_dirty</text>
+    <text x="115" y="172" text-anchor="middle" class="small">uncommitted edits present?</text>
+    <rect class="box" x="20" y="230" width="190" height="54" rx="8"/>
+    <text x="115" y="254" text-anchor="middle">corpus hash</text>
+    <text x="115" y="272" text-anchor="middle" class="small">which PDFs were scored</text>
+    <rect class="box" x="490" y="30" width="190" height="54" rx="8"/>
+    <text x="585" y="54" text-anchor="middle">config</text>
+    <text x="585" y="72" text-anchor="middle" class="small">settings the run really used</text>
+    <rect class="box" x="490" y="130" width="190" height="54" rx="8"/>
+    <text x="585" y="154" text-anchor="middle">extra</text>
+    <text x="585" y="172" text-anchor="middle" class="small">gold version, review status</text>
+    <rect class="box" x="490" y="230" width="190" height="54" rx="8"/>
+    <text x="585" y="254" text-anchor="middle">environment</text>
+    <text x="585" y="272" text-anchor="middle" class="small">python version, platform</text>
+    <path class="arrow" style="marker-end:url(#arr3)" d="M210,57 L235,150"/>
+    <path class="arrow" style="marker-end:url(#arr3)" d="M210,157 L235,160"/>
+    <path class="arrow" style="marker-end:url(#arr3)" d="M210,257 L235,170"/>
+    <path class="arrow" style="marker-end:url(#arr3)" d="M490,57 L465,150"/>
+    <path class="arrow" style="marker-end:url(#arr3)" d="M490,157 L465,160"/>
+    <path class="arrow" style="marker-end:url(#arr3)" d="M490,257 L465,170"/>
+    <text x="350" y="312" text-anchor="middle" class="small">Together: which code, which data, which settings, which machine produced this number.</text>
+  </svg>
+  <figcaption>Figure 3. A run manifest ties one result to its code, data, settings and environment.</figcaption>
+</figure>
+
+<p><code>src/research_agent/provenance/manifest.py</code> builds this record with <code>build_run_manifest()</code> and saves it with <code>write_manifest()</code>. The <code>git_sha</code> is the commit that holds the code. The <code>config</code> is what the caller passed in, which is the settings actually used rather than the defaults. The <code>extra</code> field holds facts only the caller knows, such as the corpus hash and the gold-set version.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Dirty flag.</b> A commit hash describes only the code that was committed. If you have edited files and not committed them, the hash describes a different program from the one that ran. <code>git_dirty: true</code> is a warning that the run cannot be reproduced from the commit alone. If git is not available, the value is <code>null</code>, which means "unknown", not "clean".</div>
+
+<div class="real"><b>In this project:</b> <code>Doc/RESULTS.md</code> states that every eval run records the git commit, the dirty flag, the corpus hash and the gold version, and that the gold set's <code>review_status</code> is in every run manifest. It also records a caveat: two loop runs were made before their code was committed, so their manifests show <code>git_dirty: true</code>. Earlier runs show <code>false</code>. The project does not hide this; a clean re-run would remove the caveat.</div>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Treating a search as reproducible.</b> Search rankings drift; arXiv IDs do not. That is why the seed list is fixed and searches only fill the gaps.</li>
+  <li><b>Overwriting a changed file.</b> If the same edition arrives with different bytes, <code>CorpusManifest.add()</code> raises an error on purpose. The fix is a new snapshot version, not a silent replacement.</li>
+  <li><b>Reading "skipped" as "verified".</b> A skip is trusted only because the stored hash still matches. If the file is gone or changed, the paper is downloaded again.</li>
+  <li><b>Quoting a result without its manifest.</b> A score without a commit, a corpus hash and a gold version cannot be compared with anything else.</li>
+  <li><b>Thinking the frozen set is the whole truth.</b> It favours older landmark papers. The eval tells you how the system does on that snapshot, not on last month's work.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<details><summary>Why not re-run the search every month to keep the corpus fresh?</summary>
+<p>Then the ruler moves. A change in the score could come from new code or from new papers, and you could not tell which. The decision record rejected monthly re-snapshotting for that reason. If the frozen set really goes stale, a new snapshot is a deliberate, versioned step with its own results table.</p></details>
+
+<details><summary>Two editions of one paper exist, for example <code>2005.11401v1</code> and <code>2005.11401v4</code>. Are they the same paper?</summary>
+<p>They are the same work with two identities. Each has its own key, its own PDF file and its own manifest entry, and a new edition never overwrites an old one. Because the arXiv ID is shared, the build will not fetch the newer edition into a snapshot that already holds one.</p></details>
+
+<details><summary>A run manifest says <code>git_dirty: true</code>. What does that mean and what should you do?</summary>
+<p>The commit hash does not describe the exact code that ran, because some edits were not committed. Treat the result as not reproducible from the commit alone. The fix is to commit the code and run again, which produces a clean manifest, as the RESULTS caveat describes.</p></details>
+
+<footer class="pager"><a href="01-big-picture.html">&larr; Previous: The big picture</a><a href="03-parsing-and-chunking.html">Next: Parsing and chunking &rarr;</a></footer>
+</main>
+</body>
+</html>

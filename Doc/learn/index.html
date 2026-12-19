@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin:18px 0; }
+  .card { display:block; background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:12px 14px; text-decoration:none; color:var(--fg); }
+  .card:hover { border-color:var(--accent); }
+  .card b { color:var(--accent); font-size:13px; letter-spacing:.05em; text-transform:uppercase; }
+  .card span { display:block; margin-top:2px; color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Learn AI by studying a real, measured project</h1>
+<p class="sub">ResearchAgent-LG: a research assistant over 100 ML/AI papers, built so that every claim can be checked. Nine short chapters, each with diagrams, real file pointers and real numbers.</p>
+
+<div class="goal"><b>How to use this guide.</b> Read in order the first time. Each chapter ends with a few "Check yourself" questions. Every number comes from the repository's own run folders (see <code>Doc/RESULTS.md</code>); where a result is weak, the chapter says so. Open the files named in the green "In this project" boxes next to the chapter: the guide teaches the idea, the code shows the real thing.</div>
+
+<figure>
+<svg viewBox="0 0 720 210" role="img" aria-label="Learning path: chapters grouped into build the data, build the search, measure it, trust it">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+<rect class="box" x="10" y="40" width="160" height="110" rx="10"/><text x="90" y="64" text-anchor="middle" font-weight="700">1. Frame it</text><text class="small" x="90" y="90" text-anchor="middle">Ch 1</text><text class="small" x="90" y="108" text-anchor="middle">why, system map</text>
+<path class="arrow" d="M170,95 L196,95"/>
+<rect class="boxgood" x="196" y="40" width="160" height="110" rx="10"/><text x="276" y="64" text-anchor="middle" font-weight="700">2. Build the data</text><text class="small" x="276" y="90" text-anchor="middle">Ch 2-3</text><text class="small" x="276" y="108" text-anchor="middle">corpus, chunks</text>
+<path class="arrow" d="M356,95 L382,95"/>
+<rect class="boxgood" x="382" y="40" width="160" height="110" rx="10"/><text x="462" y="64" text-anchor="middle" font-weight="700">3. Build the search</text><text class="small" x="462" y="90" text-anchor="middle">Ch 4-5</text><text class="small" x="462" y="108" text-anchor="middle">vectors, BM25, rerank</text>
+<path class="arrow" d="M542,95 L568,95"/>
+<rect class="boxwarn" x="568" y="40" width="142" height="110" rx="10"/><text x="639" y="64" text-anchor="middle" font-weight="700">4. Measure + trust</text><text class="small" x="639" y="90" text-anchor="middle">Ch 6-9</text><text class="small" x="639" y="108" text-anchor="middle">evals, LLM, citations</text>
+<text class="small" x="360" y="190" text-anchor="middle">Measurement (Ch 6) runs alongside every other stage; read it before trusting any number.</text>
+</svg>
+<figcaption>Figure 1. The learning path. Chapters 4 to 9 are easier once Chapter 6 (evaluation) is understood, so skim it early if you like.</figcaption></figure>
+
+<h2>Chapters</h2>
+<div class="cards">
+<a class="card" href="01-big-picture.html"><b>Chapter 1</b>What this project is and why<span>LLMs alone vs retrieval; the system map; the honest positioning.</span></a>
+<a class="card" href="02-corpus-and-reproducibility.html"><b>Chapter 2</b>The frozen corpus<span>Snapshots, hashes, manifests, idempotency: a ruler that does not move.</span></a>
+<a class="card" href="03-parsing-and-chunking.html"><b>Chapter 3</b>From PDF to chunks<span>Why PDFs are hard; chunk size, overlap, and exact page citations.</span></a>
+<a class="card" href="04-embeddings-and-vector-search.html"><b>Chapter 4</b>Embeddings and vector search<span>Meaning as coordinates; cosine similarity; Qdrant; what we measured.</span></a>
+<a class="card" href="05-hybrid-and-reranking.html"><b>Chapter 5</b>BM25, fusion and reranking<span>Keyword vs meaning; rank fusion; the retrieval funnel; the ablation.</span></a>
+<a class="card" href="06-evaluation.html"><b>Chapter 6</b>Measuring honestly<span>Gold sets, recall, MRR, nDCG, bootstrap and paired tests.</span></a>
+<a class="card" href="07-llm-graph-and-local-models.html"><b>Chapter 7</b>LLMs, graphs and 4 GB of VRAM<span>Local models, structured output, the verify loop and its null result.</span></a>
+<a class="card" href="08-grounding-and-security.html"><b>Chapter 8</b>Citations you can verify<span>Evidence records, the verifier, tamper tests, prompt injection.</span></a>
+<a class="card" href="09-results-and-lessons.html"><b>Chapter 9</b>Results, lessons, glossary<span>Reading results like a skeptic; mistakes caught by measuring; 25+ terms.</span></a>
+</div>
+
+<h2>Prerequisites and conventions</h2>
+<p>You need to read basic Python and be curious. No machine-learning background is assumed. Terms are explained where they first appear and collected in the glossary in Chapter 9. Diagrams marked "illustrative" are teaching sketches, not measurements; tables and bars labelled with run results are real.</p>
+<div class="real"><b>In this project:</b> the repository README has the quickstart, <code>Doc/PLAN.md</code> has the phase plan, <code>Doc/RESULTS.md</code> has every measured result with its limits, and <code>Doc/decisions/</code> holds the design decisions.</div>
+</main>
+</body>
+</html>

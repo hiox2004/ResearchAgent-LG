@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLMs, graphs and 4 GB of VRAM - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 7 of 9</span></nav>
+
+<h1>LLMs, graphs and 4 GB of VRAM</h1>
+<p class="sub">A small model is a component you measure, not an oracle, and an agent is a loop with state and a stop rule.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain what a small local model is and whether it fits a 4 GB GPU; say why we ask a model for schema-shaped JSON and still validate it; read the project's graph (retrieve, grade, rewrite, finish) as a state machine; and judge a grader by its precision and recall, not its headline accuracy.</div>
+
+<h2>1. A small local model, and the 4 GB limit</h2>
+<p>Think of a language model as a very large table of numbers (the <em>weights</em>) plus the code that reads them. A "3B" model has about 3 billion of those numbers. Running it means loading the weights into memory: on a graphics card that memory is VRAM. A model that does not fit in VRAM either refuses to load or spills to the much slower CPU.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Quantization</b> stores each weight in fewer bits. Storing a weight in about 4 bits instead of 16 cuts its memory to roughly a quarter. As a rough rule, a 3B model at about 4 bits is around 2 GB, which leaves room on a 4 GB card for the <em>KV cache</em>: the memory the model uses to keep track of the text it has already read. The cache grows with prompt length, so long prompts cost VRAM too. These are estimates; the exact figure depends on the model, the runtime and the context size.</div>
+
+<p>That is why the project's grader is a 3B model and not a 7B one. A 7B model at 4 bits is already several GB of weights before any cache, so it sits at the edge of a 4 GB card. The trade is real: a smaller model is faster and fits, but it makes more mistakes, which is exactly why this project measures every local model before trusting it.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/models/llm.py</code> talks to a local model served by Ollama over plain HTTP. The docstring records that the first request after idle loads the model into VRAM (about 15 s measured) and later calls take about a second. The grader that was chosen is <code>qwen2.5:3b</code> (<code>Doc/RESULTS.md</code>, section 3a).</div>
+
+<h2>2. Asking for JSON, checking it anyway, and failing loudly</h2>
+<p>A pipeline cannot parse a paragraph of chat reliably. So the nodes need a small machine-readable answer: "relevant: true, reason: ..." or "query: ...". We ask for that in two layers.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Constrained decoding</b> means the sampler is only allowed to pick the next token if the output stays valid for a given JSON schema. Ollama receives the schema built from a pydantic class (<code>format=</code>) and the model can only produce text that fits it. This removes most formatting errors, but it does not check meaning: a valid JSON object can still say the wrong thing.</div>
+
+<p>So the second layer is a check of our own. <code>schema.model_validate_json(content)</code> parses the text and checks types and required fields again. We do not trust "the server said it is valid" as a guarantee.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Temperature 0</b> makes the model pick the most likely next token every time. The same prompt then gives the same answer, which is what you want when you are comparing two runs of an eval. It does not make the answer correct; it makes it repeatable.</div>
+
+<p>When validation fails, the client retries a few times (<code>max_attempts=3</code>) and then raises <code>LLMError</code>. The design choice is deliberate: a missing answer should stop the run, not be quietly replaced by a default such as "not relevant". A made-up default would look like a result and corrupt the measurement. Failing loudly is the honest option.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/models/llm.py</code> (the <code>generate_json</code> method) sets <code>temperature 0</code>, passes the schema, validates with pydantic, and raises after the retry budget. The grader's reply schema is <code>Grade</code> in <code>src/research_agent/graph/grading.py</code>.</div>
+
+<h2>3. An agent is a loop with state and decisions</h2>
+<p>People say "agent" as if it were magic. It is not. An agent is a program that runs a loop: look at the current state, decide the next step, do it, update the state, and stop when a rule says stop. Our research loop does exactly that, and the decision in the middle is made partly by a small model.</p>
+
+<p>LangGraph is a library for writing such loops as a graph. Four ideas carry it:</p>
+<ul>
+  <li><b>State:</b> one shared record (<code>GraphState</code> in <code>src/research_agent/graph/state.py</code>) that every step can read.</li>
+  <li><b>Nodes:</b> plain functions. Each returns only the keys it changed, and LangGraph merges them into the state.</li>
+  <li><b>Conditional edges:</b> after a node, a routing function reads the state and picks the next node by name.</li>
+  <li><b>Loop caps:</b> a cycle is allowed, but a counter must end it, or the graph can run forever.</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 700 262" role="img" aria-label="Graph of the research loop: retrieve, then grade, then a route decision. If at least two chunks are kept or the loop cap is reached, the graph finishes; otherwise it goes to rewrite and back to retrieve. Fallback to top five raw chunks is applied in grade when nothing passes and no rewrite is left.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <text class="small" x="20" y="40">START</text>
+    <rect class="box" x="20" y="50" width="130" height="50" rx="8"/><text x="85" y="72" text-anchor="middle">retrieve</text><text class="small" x="85" y="90" text-anchor="middle">search top 20</text>
+    <path class="arrow" d="M150,75 L198,75"/>
+    <rect class="boxgood" x="200" y="50" width="130" height="50" rx="8"/><text x="265" y="72" text-anchor="middle">grade</text><text class="small" x="265" y="90" text-anchor="middle">LLM per chunk</text>
+    <path class="arrow" d="M330,75 L373,75"/>
+    <rect class="boxwarn" x="375" y="50" width="130" height="50" rx="8"/><text x="440" y="72" text-anchor="middle">route</text><text class="small" x="440" y="90" text-anchor="middle">kept &lt; 2 ?</text>
+    <path class="arrow" d="M505,75 L543,75"/>
+    <rect class="boxgood" x="545" y="50" width="135" height="50" rx="8"/><text x="612" y="72" text-anchor="middle">finish</text><text class="small" x="612" y="90" text-anchor="middle">return kept</text>
+    <path class="arrow" d="M440,100 L440,158"/>
+    <text class="small" x="450" y="134">yes, and loops &lt; 2</text>
+    <rect class="box" x="375" y="160" width="130" height="50" rx="8"/><text x="440" y="182" text-anchor="middle">rewrite</text><text class="small" x="440" y="200" text-anchor="middle">loops + 1</text>
+    <path class="arrow" d="M375,185 L85,185 L85,102"/>
+    <text class="small" x="150" y="178">new query, search again</text>
+    <text class="small" x="545" y="134">no: cap reached or enough</text>
+    <text class="small" x="20" y="252">Cap: max_loops = 2 rewrites. Fallback (in grade): if nothing passed and no rewrite is left, keep plain top 5.</text>
+  </svg>
+  <figcaption>Figure 1. The research loop as a graph. The loop is the only cycle; the cap of two rewrites is what makes it stop. Illustrative: the structure follows <code>graph/build.py</code>.</figcaption>
+</figure>
+
+<p>Now the state. Each key has one writer and some readers. Reading this table is how you debug a graph: when a value is wrong, find who wrote it last.</p>
+
+<figure>
+  <svg viewBox="0 0 700 236" role="img" aria-label="Table of state keys: request_id, question, query, retrieved, kept, loops and done, with the node that sets each and the nodes that read it.">
+    <rect class="box" x="20" y="10" width="660" height="30" rx="4"/>
+    <text x="36" y="30" font-weight="700">State key</text><text x="200" y="30" font-weight="700">Set by</text><text x="420" y="30" font-weight="700">Read by</text>
+    <text x="36" y="58">request_id</text><text class="small" x="200" y="58">start of run</text><text class="small" x="420" y="58">every node (trace)</text>
+    <text x="36" y="86">question</text><text class="small" x="200" y="86">start of run (never changed)</text><text class="small" x="420" y="86">grade, rewrite</text>
+    <text x="36" y="114">query</text><text class="small" x="200" y="114">start (= question), rewrite</text><text class="small" x="420" y="114">retrieve, rewrite</text>
+    <text x="36" y="142">retrieved</text><text class="small" x="200" y="142">retrieve</text><text class="small" x="420" y="142">grade</text>
+    <text x="36" y="170">kept</text><text class="small" x="200" y="170">grade</text><text class="small" x="420" y="170">route, caller (answer)</text>
+    <text x="36" y="198">loops</text><text class="small" x="200" y="198">start (0), rewrite (+1)</text><text class="small" x="420" y="198">grade, route, rewrite</text>
+  </svg>
+  <figcaption>Figure 2. The state keys of <code>GraphState</code> and who writes and reads them, from <code>graph/state.py</code> and <code>graph/nodes.py</code>. There is no <code>done</code> flag: the loop ends because the router returns "finish" and the graph reaches its end (an unused <code>done</code> key was removed from the state during review).</figcaption>
+</figure>
+
+<div class="real"><b>In this project:</b> the wiring is in <code>src/research_agent/graph/build.py</code> (<code>build_graph</code>, with a conditional edge from <code>grade</code> and a plain edge from <code>rewrite</code> back to <code>retrieve</code>). Each step writes one trace line to <code>data/traces/</code> through <code>graph/tracing.py</code>, all tagged with the same request id, so one filter shows a whole run.</div>
+
+<h2>4. The grader: measure it on its own first</h2>
+<p>The grader answers one question per chunk: does this passage help answer the question? It is a small model making a judgement, and judgements can be wrong in two different ways. So the project measures the grader <em>on its own</em> first (a component eval) before trusting it inside the loop. A good loop built on a bad grader is still a bad loop, and an end-to-end number alone cannot tell you which part failed.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Hard negative</b> is a wrong example that looks right. Here it is a chunk from the same paper but a different page: same topic words, no answer. An <em>easy negative</em> is a random chunk from another paper. A grader that rejects easy negatives proves little; the hard ones test whether it reads for the answer or just for shared words.</div>
+
+<p><b>Precision</b> asks: of the chunks the grader said were relevant, how many really were? <b>Recall</b> asks: of the really relevant chunks, how many did the grader find? A grader that says "relevant" to everything has perfect recall and poor precision. Accuracy hides this, because it blends both. Read the numbers in the table below, which are the project's own grader eval (102 auto-labeled pairs: 34 positive, 34 hard negative, 34 easy negative).</p>
+
+<figure>
+  <svg viewBox="0 0 700 360" role="img" aria-label="Grouped bar chart of accuracy, precision and recall for three grader models. Llama 3.2 3B: accuracy 0.706, precision 0.532, recall 0.971. Phi-4-mini 3.8B: accuracy 0.824, precision 0.654, recall 1.000. Qwen2.5 3B: accuracy 0.922, precision 0.882, recall 0.882.">
+    <!-- legend -->
+    <rect x="90" y="10" width="12" height="12" style="fill:var(--accent)"/><text class="small" x="108" y="21">accuracy</text>
+    <rect x="200" y="10" width="12" height="12" style="fill:var(--good)"/><text class="small" x="218" y="21">precision</text>
+    <rect x="320" y="10" width="12" height="12" style="fill:var(--warn)"/><text class="small" x="338" y="21">recall</text>
+    <!-- gridlines and axis labels: value 0 at y=300, 1.0 at y=40 -->
+    <line x1="80" y1="40" x2="660" y2="40" style="stroke:var(--line)"/><text class="small" x="72" y="44" text-anchor="end">1.0</text>
+    <line x1="80" y1="105" x2="660" y2="105" style="stroke:var(--line)"/><text class="small" x="72" y="109" text-anchor="end">0.75</text>
+    <line x1="80" y1="170" x2="660" y2="170" style="stroke:var(--line)"/><text class="small" x="72" y="174" text-anchor="end">0.5</text>
+    <line x1="80" y1="235" x2="660" y2="235" style="stroke:var(--line)"/><text class="small" x="72" y="239" text-anchor="end">0.25</text>
+    <line x1="80" y1="300" x2="660" y2="300" style="stroke:var(--muted)"/><text class="small" x="72" y="304" text-anchor="end">0</text>
+    <!-- Llama 3.2 3B -->
+    <rect x="133" y="116.4" width="38" height="183.6" style="fill:var(--accent)"/><text class="small" x="152" y="110" text-anchor="middle">0.706</text>
+    <rect x="171" y="161.7" width="38" height="138.3" style="fill:var(--good)"/><text class="small" x="190" y="155" text-anchor="middle">0.532</text>
+    <rect x="209" y="47.5" width="38" height="252.5" style="fill:var(--warn)"/><text class="small" x="228" y="41" text-anchor="middle">0.971</text>
+    <text x="190" y="326" text-anchor="middle">Llama 3.2 3B</text>
+    <!-- Phi-4-mini 3.8B -->
+    <rect x="313" y="85.8" width="38" height="214.2" style="fill:var(--accent)"/><text class="small" x="332" y="80" text-anchor="middle">0.824</text>
+    <rect x="351" y="130.0" width="38" height="170.0" style="fill:var(--good)"/><text class="small" x="370" y="124" text-anchor="middle">0.654</text>
+    <rect x="389" y="40.0" width="38" height="260.0" style="fill:var(--warn)"/><text class="small" x="408" y="34" text-anchor="middle">1.000</text>
+    <text x="370" y="326" text-anchor="middle">Phi-4-mini 3.8B</text>
+    <!-- Qwen2.5 3B (chosen) -->
+    <rect x="493" y="60.3" width="38" height="239.7" style="fill:var(--accent)"/><text class="small" x="512" y="54" text-anchor="middle">0.922</text>
+    <rect x="531" y="70.7" width="38" height="229.3" style="fill:var(--good)"/><text class="small" x="550" y="65" text-anchor="middle">0.882</text>
+    <rect x="569" y="70.7" width="38" height="229.3" style="fill:var(--warn)"/><text class="small" x="588" y="65" text-anchor="middle">0.882</text>
+    <text x="550" y="326" text-anchor="middle">Qwen2.5 3B (chosen)</text>
+    <text class="small" x="20" y="352">Grader component eval, 102 pairs. Values from Doc/RESULTS.md section 3a.</text>
+  </svg>
+  <figcaption>Figure 3. Accuracy, precision and recall of the three grader models. Llama and Phi-4-mini reach high recall by saying "relevant" too often; Qwen2.5 3B is balanced. Numbers are the measured ones from the results ledger.</figcaption>
+</figure>
+
+<p>The full table also includes hard-negative rejection (Llama 0.500, Phi-4-mini 0.647, Qwen2.5 3B 0.912) and speed per call (1.75, 3.23 and 1.77 s). Qwen2.5 3B is chosen because it has the best precision and hard-negative rejection, at almost the same speed as Llama 3.2 3B (1.77 s against 1.75 s per call). None of the three had a failed output in this eval.</p>
+
+<div class="real warn"><b>In this project:</b> <code>src/research_agent/graph/grading.py</code> holds the prompt, the <code>Grade</code> schema (reason first, then the boolean, a cheap form of "think before you commit") and <code>grade_chunk</code>. The chunk text goes inside <code>&lt;untrusted_chunk&gt;</code> tags because PDFs are not trusted input. The grader reports are in <code>evals/grader/</code>.</div>
+
+<h2>5. The control, and the honest null result</h2>
+<p>Here is the key question for any added component: does it help, compared with the same system without it? The project builds the loop with a switch, <code>verify=False</code>. The graph code is the same, but the grader is never called, and the top five of the retriever are kept. That is the control. The test suite checks the control by counting calls: with the switch off, the model is called zero times (<code>tests/test_graph.py</code>, <code>test_verify_false_never_calls_llm</code>).</p>
+
+<p>The control also has to match the plain retrieval it claims to be. The project shows it does: hybrid plus rerank with the grader off scores 0.894 recall@5, 0.663 MRR and 0.717 nDCG, the same as the plain retriever (section 3 of the results ledger).</p>
+
+<table>
+  <tr><th>Run (Qwen2.5 3B grader)</th><th>recall@5 [95% CI]</th><th>MRR</th><th>nDCG</th></tr>
+  <tr><td>Hybrid + rerank, grader off (control)</td><td>0.894 [0.79, 0.99]</td><td>0.663</td><td>0.717</td></tr>
+  <tr><td>Hybrid + rerank + verify loop</td><td>0.894 [0.77, 0.99]</td><td>0.693</td><td>0.742</td></tr>
+</table>
+
+<p>The paired difference (loop minus control) is recall +0.000 [-0.121, +0.121], MRR +0.030 [-0.046, +0.121] and nDCG +0.025 [-0.052, +0.117]. <b>None of these is significant.</b> The intervals cross zero on every metric. The rewrite step fired on only 3 of 33 questions, so there was little for it to do, and each question costs about 20 grader calls (around 35 s). The project reports this as a null result and does not tune it until it looks good.</p>
+
+<div class="real warn"><b>In this project:</b> <code>Doc/RESULTS.md</code>, section 3b, has the table above and the limits. Read its "What this does not show" line: no answer is generated yet, and a harder or larger gold set might separate the two arms. Also note the caveat in section 6, item 0: the two loop runs were made from uncommitted code, so their manifests say <code>git_dirty: true</code>.</div>
+
+<div class="concept"><b class="tag">What people miss</b>
+<ul>
+  <li>Headline accuracy hides a grader that says "yes" to everything. Look at precision and recall together.</li>
+  <li>Constrained decoding makes output <em>valid</em>, not <em>true</em>. Keep the validation step.</li>
+  <li>A zero-gain result is still a result. The loop's real value is its per-chunk signal and the trace, which were not measured here as answer quality.</li>
+  <li>The grader was chosen on the same 33-question gold set that the loop is evaluated on (RESULTS.md, section 6, item 2). That is a known weakness, not a finished proof.</li>
+</ul></div>
+
+<details><summary>Check yourself: why is "grader off must equal baseline" a useful test?</summary><p>Because it isolates the one thing you changed. If the switched-off loop does not reproduce plain retrieval exactly, the wrapper itself is changing results, and any gain or loss you measure is not caused by the grader. Here the control matches (0.894 / 0.663 / 0.717) and the test checks the model is never called.</p></details>
+
+<details><summary>Check yourself: which of the three graders would you pick if false positives are expensive, and why?</summary><p>Qwen2.5 3B. It has the highest precision (0.882) and hard-negative rejection (0.912). Llama 3.2 3B has the weakest precision (0.532) even though its recall is 0.971: it passes many chunks that do not answer the question.</p></details>
+
+<details><summary>Check yourself: the loop has a cycle. What stops it, and what happens if the grader rejects everything?</summary><p>The <code>loops</code> counter and <code>max_loops = 2</code> stop it: after two rewrites the route node finishes. If nothing passed by then, the grade node falls back to the top five raw candidates, so the loop never returns less than plain retrieval would have. Note the caveat in RESULTS.md section 6, item 4: the fallback can return fewer than five chunks when exactly one passes.</p></details>
+
+<footer class="pager"><a href="06-evaluation.html">&larr; Previous: Measuring honestly</a><a href="08-grounding-and-security.html">Next: Citations you can verify &rarr;</a></footer>
+</main>
+</body>
+</html>

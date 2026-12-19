@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyword search, hybrid fusion and reranking - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 5 of 9</span></nav>
+
+<h1>Keyword search, hybrid fusion and reranking</h1>
+<p class="sub">How a search engine finds passages with exact words, why combining two search methods is tricky, and why a slower second look helps most.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain how BM25 scores a passage, merge two ranked lists with reciprocal rank fusion by hand, describe the difference between a bi-encoder and a cross-encoder, and read the project's retrieval ablation without over-claiming.</div>
+
+<h2>Searching by words: BM25</h2>
+<p>Imagine a librarian who, given your question, checks every book's index card for the words you typed. A card that contains your rare words scores higher than one that only contains common words. That is the core of keyword search, and BM25 is the classic formula for doing it well.</p>
+
+<div class="concept"><b class="tag">Concept</b> BM25 gives each passage a score built from three ideas. <b>Term frequency</b> rewards a word that appears in the passage, but with diminishing returns: the tenth mention adds less than the first. <b>Inverse document frequency</b> rewards words that are rare across the whole corpus, so "the" counts for almost nothing while a model name counts a lot. <b>Length normalization</b> stops long passages from winning just because they contain more words, so a match in a short passage counts for as much as a match in a long one.</div>
+
+<p>Stopwords such as "the", "of" and "and" are dropped before indexing and before querying, because they carry no topic. Our implementation also returns nothing for a passage with a zero score, so a result always shares at least one real query word.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/retrieval/bm25.py</code> builds the index in memory with the <code>bm25s</code> library and rebuilds it on every run. The file's own comment says a few thousand short texts index in well under a second, so rebuilding is cheap and there is no index file that could drift out of date.</div>
+
+<p>Why does this favour exact names and acronyms? Take a query containing "LoRA" or "FlashAttention". Those tokens appear in only a handful of chunks, so their inverse document frequency is high and a chunk that contains them rises fast. A dense embedding has to squeeze the whole passage into a fixed-size vector, and a rare token can get blurred into its neighbours. The lexical signal is sharper for that kind of query.</p>
+
+<h2>Why keyword and meaning search fail differently</h2>
+<p>Vector (dense) search compares meanings. It handles "car" and "automobile" as neighbours, which BM25 cannot do, because the two words share no letters that match. But dense search can miss an exact rare token, and BM25 can miss a passage that paraphrases the query. Each method has blind spots the other one covers, which is the whole reason to consider combining them.</p>
+
+<div class="concept"><b class="tag">Concept</b> Complementary failure. Two retrievers are useful together when their errors do not overlap. If one misses a passage the other finds, a combined list can recover it. If both always fail on the same passages, combining them gains nothing.</div>
+
+<p>The project measures this rather than assuming it. The two lists are built from different signals, and the next section explains how to merge them.</p>
+
+<h2>Merging two ranked lists: reciprocal rank fusion</h2>
+<p>You cannot just add a BM25 score to a cosine similarity. BM25 scores are unbounded sums (for example 14.2), while cosine similarities sit between -1 and 1 (for example 0.71). Whichever retriever has the bigger numbers would win by accident. A rank position, such as "1st" or "3rd", means the same thing for any retriever, so reciprocal rank fusion (RRF) throws the raw scores away and keeps only the order.</p>
+
+<div class="concept"><b class="tag">Concept</b> Reciprocal rank fusion. For each passage, add <code>1 / (k + rank)</code> for every list it appears in, with rank starting at 1 for the best item. The constant <code>k</code> is 60 here, taken from the original RRF paper. It flattens the curve, so first place gives 1/61 and second gives 1/62, and agreement between lists matters more than one lucky first place.</div>
+
+<p>Here is a worked example. It uses three made-up passages and invented ranks; it is an illustration of the arithmetic, not a measurement.</p>
+
+<figure>
+  <svg viewBox="0 0 700 200" role="img" aria-label="Worked example of reciprocal rank fusion with k equal to 60. Passage A is 2nd in the vector list and 1st in the BM25 list, giving 0.03252. Passage B is 1st in vector and 3rd in BM25, giving 0.03227. Passage C is 3rd in vector and 2nd in BM25, giving 0.03200. The fused order is A, then B, then C.">
+    <rect class="boxgood" x="20" y="54" width="660" height="30" rx="6"/>
+    <text x="80" y="32" text-anchor="middle">Passage</text>
+    <text x="200" y="32" text-anchor="middle">Vector rank</text>
+    <text x="300" y="32" text-anchor="middle">Score 1/(60+r)</text>
+    <text x="420" y="32" text-anchor="middle">BM25 rank</text>
+    <text x="520" y="32" text-anchor="middle">Score 1/(60+r)</text>
+    <text x="640" y="32" text-anchor="middle">Fused</text>
+    <line x1="20" y1="40" x2="680" y2="40" style="stroke:var(--line)"/>
+    <text x="80" y="74" text-anchor="middle">A</text>
+    <text x="200" y="74" text-anchor="middle">2nd</text>
+    <text x="300" y="74" text-anchor="middle">1/62 = 0.01613</text>
+    <text x="420" y="74" text-anchor="middle">1st</text>
+    <text x="520" y="74" text-anchor="middle">1/61 = 0.01639</text>
+    <text x="640" y="74" text-anchor="middle">0.03252</text>
+    <text x="80" y="109" text-anchor="middle">B</text>
+    <text x="200" y="109" text-anchor="middle">1st</text>
+    <text x="300" y="109" text-anchor="middle">1/61 = 0.01639</text>
+    <text x="420" y="109" text-anchor="middle">3rd</text>
+    <text x="520" y="109" text-anchor="middle">1/63 = 0.01587</text>
+    <text x="640" y="109" text-anchor="middle">0.03227</text>
+    <text x="80" y="144" text-anchor="middle">C</text>
+    <text x="200" y="144" text-anchor="middle">3rd</text>
+    <text x="300" y="144" text-anchor="middle">1/63 = 0.01587</text>
+    <text x="420" y="144" text-anchor="middle">2nd</text>
+    <text x="520" y="144" text-anchor="middle">1/62 = 0.01613</text>
+    <text x="640" y="144" text-anchor="middle">0.03200</text>
+    <text class="small" x="20" y="190">Worked example, not a measurement: invented ranks, k = 60 as in fusion.py.</text>
+  </svg>
+  <figcaption>Figure 1. Worked RRF example. A wins because it is near the top of both lists; B and C each have one strong rank and one weaker one.</figcaption>
+</figure>
+
+<p>Notice what happened. Passage B was first in the vector list, but fusion put it second because BM25 ranked it only third. Agreement across lists decides the order, not who won any single list. The project's <code>reciprocal_rank_fusion</code> function does exactly this sum, and it identifies passages by chunk id, so the same passage returned by both lists is merged into one entry that collects both contributions.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/retrieval/fusion.py</code> implements RRF and a <code>HybridRetriever</code>. It asks each retriever for 20 candidates (<code>fetch_k</code>) and returns the best 5. Asking for only 5 would stop a passage ranked 15th by one retriever from ever reaching fusion.</div>
+
+<h2>Two kinds of model: bi-encoder and cross-encoder</h2>
+<p>Search engines use two model shapes, and they trade speed for depth. The embedding model used for indexing is a <b>bi-encoder</b>: it turns the query and each passage into vectors separately, then compares them with a dot product. Because a passage's vector does not depend on the query, every passage can be embedded once ahead of time. A search is then a fast comparison.</p>
+<p>A <b>cross-encoder</b> reads the query and a passage together in one pass, so it can model how the two relate word by word. That is more accurate, but nothing can be precomputed, so it must run once per query per candidate. It is slow, and it is only practical on a short list.</p>
+
+<figure>
+  <svg viewBox="0 0 700 230" role="img" aria-label="Left panel: a bi-encoder encodes the query and each passage separately into vectors, and passage vectors are computed once in advance. Right panel: a cross-encoder reads the query and passage together in one forward pass and outputs one relevance score.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <text x="175" y="34" text-anchor="middle">Bi-encoder (fast, shallow)</text>
+    <rect class="box" x="30" y="60" width="110" height="36" rx="6"/><text x="85" y="83" text-anchor="middle">query</text>
+    <path class="arrow" d="M140,78 L188,78"/>
+    <rect class="boxgood" x="190" y="60" width="130" height="36" rx="6"/><text x="255" y="83" text-anchor="middle">query vector</text>
+    <rect class="box" x="30" y="130" width="110" height="36" rx="6"/><text x="85" y="153" text-anchor="middle">passage</text>
+    <path class="arrow" d="M140,148 L188,148"/>
+    <rect class="boxgood" x="190" y="130" width="130" height="36" rx="6"/><text x="255" y="153" text-anchor="middle">passage vector</text>
+    <text class="small" x="175" y="196" text-anchor="middle">Passage vectors are computed once, in advance.</text>
+
+    <text x="525" y="34" text-anchor="middle">Cross-encoder (slow, deep)</text>
+    <rect class="box" x="390" y="60" width="110" height="36" rx="6"/><text x="445" y="83" text-anchor="middle">query</text>
+    <rect class="box" x="390" y="130" width="110" height="36" rx="6"/><text x="445" y="153" text-anchor="middle">passage</text>
+    <path class="arrow" d="M500,78 L528,100"/>
+    <path class="arrow" d="M500,148 L528,126"/>
+    <rect class="boxwarn" x="530" y="82" width="130" height="50" rx="6"/><text x="595" y="111" text-anchor="middle">one pass over both</text>
+    <text class="small" x="525" y="196" text-anchor="middle">Output: one relevance score per pair.</text>
+  </svg>
+  <figcaption>Figure 2. Bi-encoder versus cross-encoder. The bi-encoder can index once and search cheaply; the cross-encoder must read each query and candidate together.</figcaption>
+</figure>
+
+<div class="real"><b>In this project:</b> the embedding model is <code>BAAI/bge-small-en-v1.5</code> (384 dimensions), run through <code>fastembed</code> on CPU. Embedding all 4,663 chunks takes about 2.5 minutes, as recorded in <code>Doc/decisions/003-embeddings-reranker-and-fusion.md</code>. The reranker, <code>Xenova/ms-marco-MiniLM-L-6-v2</code>, is a cross-encoder in <code>src/research_agent/retrieval/rerank.py</code>. Its raw scores are unbounded, so they only order the candidates of one query and must never be compared across queries.</div>
+
+<h2>The funnel: cheap first, careful second</h2>
+<p>Put the two shapes together and you get a funnel. The first stage is wide and cheap and casts a net over the whole corpus. The second stage is narrow and expensive and only looks at what survived. The rule that makes this work is that the first stage must fetch more candidates than the final answer needs. A reranker can only move a passage it has seen.</p>
+
+<figure>
+  <svg viewBox="0 0 700 300" role="img" aria-label="Funnel of four stacked stages narrowing from the whole corpus of 4,663 chunks, to stage one with the top 20 from each retriever fused, to stage two where a cross-encoder reranks the fused 20, to a final top 5.">
+    <rect class="box" x="50" y="10" width="600" height="58" rx="8"/>
+    <text x="350" y="36" text-anchor="middle">All 4,663 chunks (100 papers)</text>
+    <text class="small" x="350" y="54" text-anchor="middle">the indexes cover the whole pool</text>
+    <rect class="box" x="100" y="82" width="500" height="58" rx="8"/>
+    <text x="350" y="108" text-anchor="middle">Stage 1: fast retrieval</text>
+    <text class="small" x="350" y="126" text-anchor="middle">BM25 top 20 and vector top 20, fused by RRF</text>
+    <rect class="boxwarn" x="150" y="154" width="400" height="58" rx="8"/>
+    <text x="350" y="180" text-anchor="middle">Stage 2: cross-encoder rerank</text>
+    <text class="small" x="350" y="198" text-anchor="middle">scores each (query, passage) pair in the fused 20</text>
+    <rect class="boxgood" x="200" y="226" width="300" height="58" rx="8"/>
+    <text x="350" y="252" text-anchor="middle">Final top 5</text>
+    <text class="small" x="350" y="270" text-anchor="middle">what the eval scores as recall@5</text>
+  </svg>
+  <figcaption>Figure 3. The funnel. Each stage narrows the list; only the top 5 are what the eval measures.</figcaption>
+</figure>
+
+<div class="warn real"><b>What people miss:</b> the funnel is only as good as its first stage. If the right passage is not among the 20 candidates at all, no reranker can recover it. Recall is capped by the first stage, which is why the ablation below measures recall.</div>
+
+<h2>The ablation: changing one thing at a time</h2>
+<p>An ablation removes or adds one component and measures the difference. The rows of the project's table are built so that each comparison changes one thing, and the same 33 gold questions, the same corpus snapshot and k = 5 are used for every row. The measure is <b>recall@5</b> at passage level: the fraction of questions where a correct passage from the right paper and page appears in the top 5.</p>
+
+<figure>
+  <svg viewBox="0 0 700 345" role="img" aria-label="Horizontal bar chart of recall at 5 for six retrievers, with 95 percent interval whiskers. Vector 0.621 [0.45, 0.79]. Vector plus BGE query instruction 0.682 [0.53, 0.85]. BM25 0.773 [0.62, 0.91]. Hybrid 0.773 [0.62, 0.91]. Vector plus rerank 0.833 [0.70, 0.94]. Hybrid plus rerank 0.894 [0.79, 0.99], the highest.">
+    <!-- scale: x = 210 + recall * 270; axis 0 to 1.0 -->
+    <text x="200" y="27" text-anchor="end" class="small">Retriever</text>
+    <text x="500" y="27" class="small">recall@5 [95% interval]</text>
+
+    <text x="200" y="64" text-anchor="end">Vector</text>
+    <rect class="box" x="210" y="50" width="167.7" height="18" rx="3"/>
+    <line x1="331.5" y1="59" x2="423.3" y2="59" style="stroke:var(--fg)"/>
+    <line x1="331.5" y1="53" x2="331.5" y2="65" style="stroke:var(--fg)"/>
+    <line x1="423.3" y1="53" x2="423.3" y2="65" style="stroke:var(--fg)"/>
+    <text x="500" y="63">0.621 [0.45, 0.79]</text>
+
+    <text x="200" y="110" text-anchor="end">Vector + BGE instruction</text>
+    <rect class="box" x="210" y="96" width="184.1" height="18" rx="3"/>
+    <line x1="353.1" y1="105" x2="439.5" y2="105" style="stroke:var(--fg)"/>
+    <line x1="353.1" y1="99" x2="353.1" y2="111" style="stroke:var(--fg)"/>
+    <line x1="439.5" y1="99" x2="439.5" y2="111" style="stroke:var(--fg)"/>
+    <text x="500" y="109">0.682 [0.53, 0.85]</text>
+
+    <text x="200" y="156" text-anchor="end">BM25</text>
+    <rect class="box" x="210" y="142" width="208.7" height="18" rx="3"/>
+    <line x1="377.4" y1="151" x2="455.7" y2="151" style="stroke:var(--fg)"/>
+    <line x1="377.4" y1="145" x2="377.4" y2="157" style="stroke:var(--fg)"/>
+    <line x1="455.7" y1="145" x2="455.7" y2="157" style="stroke:var(--fg)"/>
+    <text x="500" y="155">0.773 [0.62, 0.91]</text>
+
+    <text x="200" y="202" text-anchor="end">Hybrid (BM25 + vector)</text>
+    <rect class="box" x="210" y="188" width="208.7" height="18" rx="3"/>
+    <line x1="377.4" y1="197" x2="455.7" y2="197" style="stroke:var(--fg)"/>
+    <line x1="377.4" y1="191" x2="377.4" y2="203" style="stroke:var(--fg)"/>
+    <line x1="455.7" y1="191" x2="455.7" y2="203" style="stroke:var(--fg)"/>
+    <text x="500" y="201">0.773 [0.62, 0.91]</text>
+
+    <text x="200" y="248" text-anchor="end">Vector + rerank</text>
+    <rect class="box" x="210" y="234" width="224.9" height="18" rx="3"/>
+    <line x1="399" y1="243" x2="463.8" y2="243" style="stroke:var(--fg)"/>
+    <line x1="399" y1="237" x2="399" y2="249" style="stroke:var(--fg)"/>
+    <line x1="463.8" y1="237" x2="463.8" y2="249" style="stroke:var(--fg)"/>
+    <text x="500" y="247">0.833 [0.70, 0.94]</text>
+
+    <text x="200" y="294" text-anchor="end">Hybrid + rerank</text>
+    <rect class="boxgood" x="210" y="280" width="241.4" height="18" rx="3"/>
+    <line x1="423.3" y1="289" x2="477.3" y2="289" style="stroke:var(--fg)"/>
+    <line x1="423.3" y1="283" x2="423.3" y2="295" style="stroke:var(--fg)"/>
+    <line x1="477.3" y1="283" x2="477.3" y2="295" style="stroke:var(--fg)"/>
+    <text x="500" y="293">0.894 [0.79, 0.99]</text>
+
+    <line x1="210" y1="312" x2="480" y2="312" style="stroke:var(--muted)"/>
+    <line x1="210" y1="308" x2="210" y2="316" style="stroke:var(--muted)"/>
+    <line x1="345" y1="308" x2="345" y2="316" style="stroke:var(--muted)"/>
+    <line x1="480" y1="308" x2="480" y2="316" style="stroke:var(--muted)"/>
+    <text class="small" x="210" y="332" text-anchor="middle">0</text>
+    <text class="small" x="345" y="332" text-anchor="middle">0.5</text>
+    <text class="small" x="480" y="332" text-anchor="middle">1.0</text>
+  </svg>
+  <figcaption>Figure 4. recall@5 for the six retrievers in <code>Doc/RESULTS.md</code> section 2. Bars are the point estimates; whiskers are the 95% bootstrap intervals over questions. The 0 to 1.0 axis is linear.</figcaption>
+</figure>
+
+<h3>Reading the numbers honestly</h3>
+<p>Two things in this table are easy to get wrong. First, the bars overlap heavily. Vector's interval runs from 0.45 to 0.79 and BM25's from 0.62 to 0.91, so the unpaired intervals overlap, and you cannot conclude from them alone that BM25 is better. The project's claim rests on a <b>paired</b> test instead: for each question, the difference between two retrievers is computed, and a bootstrap gives an interval for the average difference. Pairing removes the variation that comes from question difficulty, so it is the more sensitive test.</p>
+
+<table>
+  <thead><tr><th>Change</th><th>recall@5 difference [95% CI]</th><th>Verdict (from RESULTS.md)</th></tr></thead>
+  <tbody>
+    <tr><td>Vector to BM25</td><td>+0.15 [0.00, +0.30]</td><td>not significant</td></tr>
+    <tr><td>Vector to hybrid</td><td>+0.15 [+0.06, +0.27]</td><td>significant (recall, MRR, nDCG)</td></tr>
+    <tr><td>BM25 to hybrid</td><td>+0.00 [-0.15, +0.15]</td><td>not significant: fusion adds nothing provable over BM25 alone</td></tr>
+    <tr><td>Hybrid to hybrid + rerank</td><td>+0.12 [+0.03, +0.24]</td><td>significant for recall only</td></tr>
+    <tr><td>Vector to hybrid + rerank</td><td>+0.27 [+0.12, +0.42]</td><td>significant on all three metrics</td></tr>
+  </tbody>
+</table>
+
+<p>The findings, stated as the project states them. <b>BM25 beat vector search</b> on this corpus, which fits papers full of exact names and terms; the difference is not significant on its own, though. <b>Fusion helped over vector search but was not shown to help over BM25.</b> Hybrid and BM25 have identical recall, and the paired interval for the gap is centred on zero. <b>Reranking was the largest single gain:</b> going from vector to vector plus rerank adds 0.21 recall (0.833 minus 0.621, a subtraction of two table values), and hybrid plus rerank is the best row. The BGE query instruction added 0.06 recall, but its interval includes zero, so it stays off by default.</p>
+
+<div class="real"><b>In this project:</b> the full table, its paired tests and their caveats live in <code>Doc/RESULTS.md</code> section 2. The retrieval decision and its alternatives are in <code>Doc/decisions/003-embeddings-reranker-and-fusion.md</code>.</div>
+
+<div class="warn real"><b>Limits you must carry with you:</b> the gold set has 33 questions and was drafted by an agent; it has not been reviewed by a human. Intervals are wide. The same gold set was used to choose the design and to evaluate it, and there is no held-out split yet. Treat these numbers as a careful comparison on a small ruler, not as a final verdict on the retrievers.</div>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Adding raw scores</b> from two retrievers. BM25 and cosine scores live on different scales; use rank fusion, or normalize first.</li>
+  <li><b>Setting <code>fetch_k</code> equal to <code>k</code>.</b> Fusion and rerankers can only reorder candidates they were given.</li>
+  <li><b>Thresholding cross-encoder scores globally.</b> They only order the candidates of one query.</li>
+  <li><b>Reading overlapping intervals as "no difference", or as proof.</b> Check the paired test before drawing either conclusion.</li>
+  <li><b>Assuming fusion helps because it sounds like it should.</b> Here it beat vector search, but its gain over BM25 was not shown.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<details><summary>Q1. Why does BM25 score "LoRA" in a query so strongly, while the word "the" barely matters?</summary><p>Inverse document frequency. "LoRA" appears in few chunks, so it is rare and carries high weight; "the" is removed as a stopword and, even if kept, appears everywhere so it has almost no weight.</p></details>
+<details><summary>Q2. In the worked example, why is passage A ahead of passage B even though B was first in the vector list?</summary><p>RRF sums 1/(60 + rank) across both lists. A is 2nd and 1st (0.03252); B is 1st and 3rd (0.03227). A is near the top of both, so agreement across lists decides the order.</p></details>
+<details><summary>Q3. Why can a cross-encoder not replace the embedding index?</summary><p>It reads query and passage together, so nothing can be precomputed; each query needs a fresh pass for every candidate. That is accurate but far too slow for the whole corpus, so it is applied only to the fused top 20.</p></details>
+
+<footer class="pager"><a href="04-embeddings-and-vector-search.html">&larr; Embeddings and vector search</a><a href="06-evaluation.html">Evaluation &rarr;</a></footer>
+</main>
+</body>
+</html>

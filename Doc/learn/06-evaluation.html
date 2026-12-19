@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 6: Evaluation, how to measure a retrieval system honestly - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 6 of 9</span></nav>
+
+<h1>Evaluation: measuring a retrieval system honestly</h1>
+<p class="sub">A search system is only as good as the test you can prove it passed. This chapter shows how this project builds that test, and where the test itself is weak.</p>
+
+<div class="goal"><b>After this chapter you can:</b> (1) explain what a gold set is and name its limits; (2) read recall@k, MRR and nDCG and say what each one rewards; (3) read a confidence interval and a paired comparison and decide whether a gap is real or noise.</div>
+
+<h2>Why "it seems good" is not evidence</h2>
+<p>Suppose a search system answers five questions and the answers look right. That may be luck. You remember the good answers and forget the bad ones. A cook who tastes the soup while cooking it is not a fair judge of the soup.</p>
+<p>Measurement fixes this: write the expected answers down before looking at the system, score every answer the same way, and report how uncertain the score is.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Evaluation</b> is a fixed test with an answer key, a fixed scoring rule, and a stated uncertainty. A retriever is one candidate. Every candidate is run on the same questions so the scores can be compared.</div>
+
+<div class="real"><b>In this project:</b> the whole story of how far to trust the numbers is in <code>Doc/RESULTS.md</code>, section 1, "How far to trust the ruler". Read it before any other section of the ledger.</div>
+
+<h2>The gold set: the answer key</h2>
+<p>The answer key is called the <b>gold set</b>. Each question has the expected evidence attached: the paper, the page, and a short quote copied verbatim from that page. A question that is only "which paper says X?" cannot be scored. "Paper 2005.11401, page 3, this exact sentence" can.</p>
+<p>Why store a page and a quote and not a chunk id? Chunks are the pieces the system cuts papers into, and that cutting method will change as the project improves. A key that points at chunk 412 would break every time the chunker changed. A page and a quote stay true under any chunking method. This is the first design idea to take away: <b>the answer key must not depend on the system being tested</b>.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Chunker-independent gold</b> means the answer key names evidence in the source document (paper, page, quote), so a retriever is scored on whether it found the evidence, not on whether it used the same cut points as the answer key's author.</div>
+
+<figure>
+  <svg viewBox="0 0 700 200" role="img" aria-label="Evaluation harness flow: the gold set and a retriever both feed the runner, which writes a run folder. Matching and metrics are used inside the runner.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="20" y="30" width="180" height="56" rx="8"/><text x="110" y="56" text-anchor="middle">Gold set</text><text class="small" x="110" y="74" text-anchor="middle">questions + expected quotes</text>
+    <rect class="box" x="20" y="120" width="180" height="56" rx="8"/><text x="110" y="146" text-anchor="middle">Retriever</text><text class="small" x="110" y="164" text-anchor="middle">any class with retrieve(query, k)</text>
+    <path class="arrow" d="M200,58 L262,92"/>
+    <path class="arrow" d="M200,148 L262,112"/>
+    <rect class="boxgood" x="262" y="75" width="176" height="56" rx="8"/><text x="350" y="101" text-anchor="middle">Runner</text><text class="small" x="350" y="119" text-anchor="middle">runner.py</text>
+    <path class="arrow" d="M438,103 L500,103"/>
+    <rect class="box" x="500" y="75" width="180" height="56" rx="8"/><text x="590" y="101" text-anchor="middle">Run folder</text><text class="small" x="590" y="119" text-anchor="middle">manifest, metrics, results</text>
+    <text class="small" x="350" y="158" text-anchor="middle">matching.py: is this item a hit?</text>
+    <text class="small" x="350" y="174" text-anchor="middle">metrics.py: recall, MRR, nDCG, intervals</text>
+  </svg>
+  <figcaption>Figure 1. The harness. The gold set and the retriever are separate inputs, so any retriever is scored by the same runner on the same questions.</figcaption>
+</figure>
+
+<h3>How the set was built, and its honest limits</h3>
+<p>The 33 questions in <code>gold-v1</code> were drafted by AI agents from the papers in the frozen corpus. Then a script did the mechanical checks: each quote must really appear on its page, a question must not copy six or more words from its own answer, and duplicates are dropped. A second agent, which saw only the question and the passage, judged whether the passage answers the question. Of 36 drafts, the reviewer said "yes" to 33 and "partly" to 3; the 3 "partly" questions were dropped, leaving 33. The rules are in <code>src/research_agent/evals/gold_build.py</code>.</p>
+<p>Those checks make the set cleaner, but they do not make it an expert answer key. What is missing:</p>
+<ul>
+  <li>No human has read the questions. The run manifests record this as <code>review_status</code>.</li>
+  <li>33 questions is small. Each question moves the averages a lot.</li>
+  <li>The question mix is uneven: 18 single-fact, 6 numeric, 5 definition, 3 limitation and only 1 comparison. A comparison question is the hardest kind, so this set says little about it.</li>
+  <li>The same set was used to choose the retriever and to score it. There is no held-out split yet. <code>Doc/RESULTS.md</code> section 6 lists this as a known weakness.</li>
+</ul>
+
+<div class="real warn"><b>In this project:</b> the answer key is <code>evals/gold/gold_v1.json</code>, loaded by <code>src/research_agent/evals/gold.py</code>. A newer <code>gold_v2</code> file with a dev/test split is being built. Every result in <code>RESULTS.md</code> so far uses <code>gold-v1</code>.</div>
+
+<h2>Match levels: paper, page, passage</h2>
+<p>When a retriever returns an item, when is that item a hit? The project answers at three strictness levels, defined in <code>src/research_agent/evals/matching.py</code>:</p>
+<ul>
+  <li><b>Paper:</b> the right paper came back, on any page.</li>
+  <li><b>Page:</b> the right paper and the right page came back.</li>
+  <li><b>Passage:</b> the right paper and page, and the returned text covers at least half of the gold quote.</li>
+</ul>
+<p>Paper level is inflated: many questions name the paper, so keyword search finds it almost for free (<code>RESULTS.md</code> shows paper-level scores around 0.95). Passage level asks whether the retrieved text contains the answer, so it is the honest number. Always state the level.</p>
+
+<h2>Sanity checks before you trust a number</h2>
+<p>Before any real retriever is scored, the scoring code is tested with three fake retrievers whose scores are known in advance:</p>
+<ul>
+  <li><b>Oracle</b> cheats by reading the answer key. It must score 1.0 on every metric. Anything less means the scoring code is wrong.</li>
+  <li><b>Empty</b> returns nothing. It must score 0.0. Anything above zero means the scoring rewards things that were never retrieved.</li>
+  <li><b>Random</b> picks pages at random. It sets the floor: what luck alone achieves. At paper level it scored 0.061, not zero, because a random pick sometimes lands on the right paper. At page level it scored 0.0. A real retriever has to beat its floor to add anything.</li>
+</ul>
+<p>These checks are in <code>src/research_agent/evals/dummies.py</code>. The results (oracle 1.0, empty 0.0, random floor 0.061 and 0.0) are recorded in <code>RESULTS.md</code> section 1.</p>
+
+<h2>Three metrics, three different questions</h2>
+<p>For each question the runner gets a ranked list and marks each rank 1 (a new correct target was found) or 0. Every metric is a different way of reading those 0s and 1s. The numbers below are a <b>worked example with toy numbers</b>, not results from this project.</p>
+
+<div class="concept"><b class="tag">Worked example</b> One question has two correct targets, A and B. The retriever returns five items. Ranks 2 and 4 are hits, so the flags are 0, 1, 0, 1, 0.</div>
+
+<figure>
+  <svg viewBox="0 0 700 230" role="img" aria-label="A ranked list of five results for one question with two correct targets. Rank 2 is target A and rank 4 is target B. Recall at 5 is 1.00, recall at 2 is 0.50, reciprocal rank is 0.50 and nDCG at 5 is about 0.65.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="boxbad" x="20" y="20" width="110" height="48" rx="6"/><text x="75" y="41" text-anchor="middle">miss</text><text class="small" x="75" y="58" text-anchor="middle">flag 0</text>
+    <rect class="boxbad" x="150" y="20" width="110" height="48" rx="6"/><text x="205" y="41" text-anchor="middle">miss</text><text class="small" x="205" y="58" text-anchor="middle">flag 0</text>
+    <rect class="boxgood" x="280" y="20" width="110" height="48" rx="6"/><text x="335" y="41" text-anchor="middle">target A</text><text class="small" x="335" y="58" text-anchor="middle">flag 1</text>
+    <rect class="boxbad" x="410" y="20" width="110" height="48" rx="6"/><text x="465" y="41" text-anchor="middle">miss</text><text class="small" x="465" y="58" text-anchor="middle">flag 0</text>
+    <rect class="boxgood" x="540" y="20" width="110" height="48" rx="6"/><text x="595" y="41" text-anchor="middle">target B</text><text class="small" x="595" y="58" text-anchor="middle">flag 1</text>
+    <text class="small" x="75" y="88" text-anchor="middle">rank 1</text><text class="small" x="205" y="88" text-anchor="middle">rank 2</text><text class="small" x="335" y="88" text-anchor="middle">rank 3</text><text class="small" x="465" y="88" text-anchor="middle">rank 4</text><text class="small" x="595" y="88" text-anchor="middle">rank 5</text>
+    <text x="20" y="122" class="small">Metric</text><text x="200" y="122" class="small">Value</text><text x="330" y="122" class="small">What it asks</text>
+    <line x1="20" y1="130" x2="680" y2="130" stroke="var(--line)"/>
+    <text x="20" y="150">recall@5</text><text x="200" y="150">1.00  (2 of 2 targets)</text><text x="330" y="150">Were all the targets in the top 5?</text>
+    <text x="20" y="172">recall@2</text><text x="200" y="172">0.50  (1 of 2 targets)</text><text x="330" y="172">Were they in the top 2?</text>
+    <text x="20" y="194">MRR</text><text x="200" y="194">0.50  (first hit at rank 2)</text><text x="330" y="194">How early is the first hit?</text>
+    <text x="20" y="216">nDCG@5</text><text x="200" y="216">0.65  (hits near the top count more)</text><text x="330" y="216">Is the order good, not just the set?</text>
+  </svg>
+  <figcaption>Figure 2. One ranked list, three readings. Recall ignores order inside the top 5. MRR cares only about the first hit. nDCG rewards hits higher up, with a gentle discount.</figcaption>
+</figure>
+
+<p><b>Recall@k</b> is the share of correct targets found in the top k. Here it is 2 out of 2 at k=5. It is blind to order. This is the metric to read first, because a user who can see five results cares most about whether the answer is among them.</p>
+<p><b>MRR</b>, mean reciprocal rank, is 1 divided by the rank of the first hit, averaged over questions. First hit at rank 1 scores 1.0, rank 2 scores 0.5, rank 3 scores 0.33. It is blind to everything after the first hit. Use it when one good source is what matters.</p>
+<p><b>nDCG</b>, normalised discounted cumulative gain, gives each hit a weight of 1 divided by log2(rank + 1). Here DCG is 1/log2(3) + 1/log2(5) = 0.63 + 0.43 = 1.06. The best possible list with two hits at the top would give 1 + 0.63 = 1.63. So nDCG is 1.06 / 1.63 = 0.65. It rewards order without ignoring later hits. The code is in <code>src/research_agent/evals/metrics.py</code>.</p>
+<p>The three numbers can disagree. Report all three, so a weakness cannot hide behind a favourite metric.</p>
+
+<div class="real"><b>In this project:</b> the hybrid retriever with reranking scored recall@5 0.894, MRR 0.663 and nDCG 0.717 on passage level, in <code>RESULTS.md</code> section 2. The per-question rows are in each run's <code>results.jsonl</code>.</div>
+
+<h2>Uncertainty: bootstrap intervals and paired comparisons</h2>
+<p>With 33 questions, a score of 0.89 is not a precise fact. If you had written 33 different questions, you would get a somewhat different average. A <b>bootstrap</b> estimates how much that would move. It resamples the 33 per-question scores with replacement, many times, and reads the middle 95% of the resulting averages. The code is <code>bootstrap_ci</code> in <code>metrics.py</code>, with a fixed seed so the same results always give the same interval.</p>
+<p>What does "95%" mean here? It describes the procedure: if you repeated the whole question-writing and scoring process many times, about 95 of every 100 intervals built this way would contain the true average. It does not mean there is a 95% chance this one interval contains it. Small samples give wide intervals. The vector retriever's recall was 0.621 with an interval of [0.45, 0.79]. That width is the honest size of the uncertainty.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Paired bootstrap.</b> Two retrievers answer the same questions. Instead of comparing two intervals, take each question's difference (B minus A), then bootstrap those differences. Questions that are hard for both cancel out, so small real differences become visible.</div>
+
+<figure>
+  <svg viewBox="0 0 700 250" role="img" aria-label="Top: unpaired 95 percent intervals for vector recall 0.45 to 0.79 and BM25 recall 0.62 to 0.91 overlap between 0.62 and 0.79. Bottom: the paired difference BM25 minus vector is +0.15 with interval 0.00 to +0.30, which touches zero, so it is not significant.">
+    <text x="20" y="20">Unpaired: each retriever's own 95% interval (numbers from RESULTS.md section 2)</text>
+    <text x="184" y="50">Vector  0.45 to 0.79</text>
+    <rect x="184.3" y="56" width="281.7" height="12" rx="3" fill="var(--muted)" opacity="0.6"/>
+    <text x="325" y="84">BM25  0.62 to 0.91</text>
+    <rect x="325.1" y="90" width="240.3" height="12" rx="3" fill="var(--accent)" opacity="0.8"/>
+    <rect x="325.1" y="50" width="140.9" height="54" fill="var(--warn)" opacity="0.15"/>
+    <text class="small" x="395" y="124" text-anchor="middle">overlap 0.62 to 0.79</text>
+    <line x1="60" y1="130" x2="640" y2="130" stroke="var(--line)"/>
+    <text class="small" x="60" y="146" text-anchor="middle">0.3</text><text class="small" x="225.7" y="146" text-anchor="middle">0.5</text><text class="small" x="391.4" y="146" text-anchor="middle">0.7</text><text class="small" x="557.1" y="146" text-anchor="middle">0.9</text>
+
+    <text x="20" y="170">Paired: BM25 minus vector on the same 33 questions (+0.15)</text>
+    <line x1="60" y1="212" x2="640" y2="212" stroke="var(--line)"/>
+    <line x1="253.3" y1="178" x2="253.3" y2="212" stroke="var(--bad)" stroke-dasharray="4 3"/>
+    <text class="small" x="253.3" y="228" text-anchor="middle">0 = no difference</text>
+    <line x1="253.3" y1="198" x2="543.3" y2="198" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="398.3" cy="198" r="5" fill="var(--fg)"/>
+    <text x="398.3" y="190" text-anchor="middle">+0.15  [0.00, +0.30]</text>
+    <text class="small" x="60" y="244" text-anchor="middle">-0.2</text><text class="small" x="446.7" y="244" text-anchor="middle">+0.2</text><text class="small" x="640" y="244" text-anchor="middle">+0.4</text>
+  </svg>
+  <figcaption>Figure 3. Illustrative layout. Two overlapping intervals (top) do not settle the question. The paired difference interval (bottom) is the test that counts. Here it touches zero, so the gain is not significant on this set.</figcaption>
+</figure>
+
+<p>Overlapping intervals (top) do not mean "no difference". Both retrievers were tested on the same questions, so their wobble is shared. The paired difference (bottom) removes the shared part. If its interval excludes zero, the gap is unlikely to be luck on this set. <code>scripts/compare_runs.py</code> does this for two run folders.</p>
+<p>This project shows both sides. Vector to hybrid-plus-rerank gives +0.27 with interval [+0.12, +0.42], which excludes zero on all three metrics. Vector to BM25 gives +0.15 with interval [0.00, +0.30]. That touches zero, so the report calls it not significant, even though the point estimate is the same size.</p>
+
+<div class="real"><b>In this project:</b> the paired comparisons are in <code>RESULTS.md</code> section 2, and the script is <code>scripts/compare_runs.py</code>. Its output prints "significant" or "not significant" next to every interval.</div>
+
+<h2>Null results and discipline</h2>
+<p>A null result means the test did not show a difference. It is still a result. Write it down, and do not keep tuning until the number looks good: that turns the test set into a training set, and the score stops being evidence.</p>
+<p>The project's clearest example is the retrieve-and-verify loop, a local language model that grades each candidate chunk and rewrites the query when too few pass. Its end-to-end paired result against the control (the same retriever with the grader off) was:</p>
+<ul>
+  <li>recall@5: +0.000, interval [-0.121, +0.121]</li>
+  <li>MRR: +0.030, interval [-0.046, +0.121]</li>
+  <li>nDCG: +0.025, interval [-0.052, +0.117]</li>
+</ul>
+<p>Every interval includes zero, so the report says "not significant on any metric". It also notes that the rewrite step fired on only 3 of 33 questions. The loop may still be worth keeping for its auditable trace, but not for this score. <code>RESULTS.md</code> section 3b has the full account.</p>
+<p>The ledger also says when a run was made from uncommitted code (its manifest records <code>git_dirty: true</code>). That is the same kind of honesty: state the caveat, do not hide it.</p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Quoting paper-level scores</b> as if they were passage-level. Always name the level.</li>
+  <li><b>Comparing two intervals by eye</b> and declaring a winner or a tie. Use the paired difference.</li>
+  <li><b>Reading one metric alone.</b> Recall, MRR and nDCG measure different things. Report all three.</li>
+  <li><b>Tuning on the test questions.</b> A set used to choose a method cannot also prove that method works. Hold some questions back.</li>
+</ul>
+
+<details><summary>Check yourself: why is the gold set written as page + quote and not as chunk ids?</summary><p>Chunk ids belong to one way of cutting papers, and they change when the chunker changes. A page and a verbatim quote name evidence in the source, so the same key works with any chunking method.</p></details>
+
+<details><summary>Check yourself: a retriever has paper-level recall 0.95 and passage-level recall 0.80. Which number is more honest, and why?</summary><p>Passage level. Paper level only checks the right paper came back, and many questions name the paper. Passage level checks that the returned text contains the answer, which is what a user needs. The gap between the two is the inflation.</p></details>
+
+<details><summary>Check yourself: interval A is [0.45, 0.79] and interval B is [0.62, 0.91]. Can you conclude B is not better than A?</summary><p>No. The overlap says nothing decisive. Take each question's score for B minus A, bootstrap those differences, and check whether that interval excludes zero. Shared hard questions cancel out, so a real gap can be significant even when the separate intervals overlap.</p></details>
+
+<footer class="pager"><a href="05-hybrid-and-reranking.html">&larr; Previous: hybrid search and reranking</a><a href="07-llm-graph-and-local-models.html">Next: the LLM graph and local models &rarr;</a></footer>
+</main>
+</body>
+</html>

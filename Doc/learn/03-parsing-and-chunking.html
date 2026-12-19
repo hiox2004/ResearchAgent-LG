@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsing and chunking - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 3 of 9</span></nav>
+
+<h1>Parsing and chunking</h1>
+<p class="sub">How a messy PDF becomes small, page-exact pieces that a search engine can find and a human can check.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain why a PDF is not a document in the sense a computer means; say why a chunk must have a size limit, an overlap and a page boundary; and read a parse inspection report without trusting it blindly.</div>
+
+<h2>Why PDFs are hard to read</h2>
+<p>A PDF is a set of drawing instructions. It says "put the letter Q at position x=72, y=540, in this font". It does not say "this is a paragraph" or "this is a heading". Ask a PDF for its text and you get characters in the order they were drawn, which is often not the order a human reads them.</p>
+<p>Research papers make this worse. A two-column page can be drawn left column first or interleaved line by line. Equations are built from small pieces placed at different heights. Tables are lines and numbers with no cells. Some fonts draw "fi" as one ligature glyph, so a search for "finetuning" misses "fine tuning" in the text. And a word broken at a line end appears as "infer-" then "ence". None of these are errors in the PDF. They are what a visual layout looks like once you strip the layout away.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Parsing</b> is the step that turns those drawing instructions back into ordered text with some structure: which pieces belong together, in what order, and which of them are headings. It is a heuristic. The PDF does not tell you the answer, so the parser makes a judgement from clues such as font size and weight.</div>
+
+<h2>From page to blocks: font size and heading detection</h2>
+<p>The parser reads each page as <b>blocks</b>, paragraph-sized pieces of text, in reading order. It asks the PDF library to sort blocks by position, so a two-column page comes out left column first, then right. Each block gets a page number, a dominant font size and a bold flag.</p>
+
+<figure>
+  <svg viewBox="0 0 700 300" role="img" aria-label="Three columns. Left: one PDF page with four blocks, a heading, a paragraph, a small figure label and a paragraph. Middle: the same blocks classified; the heading is marked as heading, the figure label is dropped because it is under 0.8 times body size, the paragraphs are body text. Right: chunks, two on page 3 and one on page 4, with a dashed page boundary between them that no chunk crosses.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <text x="20" y="22" class="small">1  PDF page 3</text>
+    <text x="260" y="22" class="small">2  Blocks, classified</text>
+    <text x="490" y="22" class="small">3  Chunks</text>
+
+    <rect class="box" x="20" y="34" width="190" height="252" rx="8"/>
+    <rect class="box" x="32" y="44" width="166" height="40" rx="4"/><text x="40" y="69">3.1 Method</text>
+    <rect class="box" x="32" y="94" width="166" height="60" rx="4"/><text x="40" y="119">paragraph text ...</text>
+    <rect class="box" x="32" y="164" width="166" height="28" rx="4"/><text x="40" y="183" class="small">axis ticks, 7 pt</text>
+    <rect class="box" x="32" y="202" width="166" height="72" rx="4"/><text x="40" y="227">paragraph text ...</text>
+
+    <path class="arrow" d="M212,64 L258,64"/>
+    <path class="arrow" d="M212,124 L258,124"/>
+    <path class="arrow" d="M212,238 L258,238"/>
+
+    <rect class="boxgood" x="260" y="44" width="190" height="40" rx="4"/><text x="270" y="69">HEADING: 3.1 Method</text>
+    <rect class="box" x="260" y="94" width="190" height="60" rx="4"/><text x="270" y="119">BODY block</text>
+    <rect class="boxbad" x="260" y="164" width="190" height="28" rx="4"/><text x="270" y="183" class="small">DROPPED: under 0.8x body</text>
+    <rect class="box" x="260" y="202" width="190" height="72" rx="4"/><text x="270" y="227">BODY block</text>
+
+    <rect class="box" x="490" y="44" width="190" height="62" rx="6"/><text x="500" y="68">chunk 12, page 3</text><text x="500" y="88" class="small">section: 3.1 Method</text>
+    <rect class="box" x="490" y="116" width="190" height="62" rx="6"/><text x="500" y="140">chunk 13, page 3</text><text x="500" y="160" class="small">section: 3.1 Method</text>
+    <line x1="480" y1="196" x2="690" y2="196" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="490" y="214" class="small">page boundary: no chunk crosses it</text>
+    <rect class="box" x="490" y="226" width="190" height="62" rx="6"/><text x="500" y="250">chunk 14, page 4</text><text x="500" y="270" class="small">section: 3.1 Method</text>
+  </svg>
+  <figcaption>Figure 1. One page becomes classified blocks, and then chunks. Heading blocks set the section name rather than going into the text, small figure labels are dropped, and no chunk crosses a page. The chunk numbers and section names here are illustrative.</figcaption>
+</figure>
+
+<p>How does the parser know a block is a heading? It does not read the word "Introduction". It compares each block with the paper's <b>body size</b>, the font size that carries the most characters in the whole PDF. Body text is by far the most common thing in a paper, so the most frequent size is a reliable anchor. The same measurement is taken across all pages first, and only then are blocks classified. That order matters: one title page cannot shift the answer.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Heading detection by font.</b> A block is a heading candidate when it is at most 2 lines and 100 characters, does not end in a full stop, and is bold, at least 1.15 times body size, or short and all capitals. Blocks under 0.8 times body size are dropped as figure labels.</div>
+
+<p>These rules fail in known ways, and the project records them. A bold run-in sentence that ends in a full stop is not a heading, which is why that rule exists. A paper that sets its titles in regular-weight capitals would be missed by the bold and size rules, so the all-caps rule was added for it. A paper with no real size difference between headings and body text gets very few headings. That is a property of the PDF, not a bug the code can fully repair.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/ingestion/parse.py</code> holds the rules and the named thresholds (<code>_TINY_RATIO = 0.8</code>, <code>_HEADING_LARGER_RATIO = 1.15</code>, <code>_HEADING_MAX_CHARS = 100</code>). Its <code>PARSER_VERSION</code> is <code>parse-1</code>, recorded in <code>Doc/decisions/002-chunking.md</code>. Read the rules there before you read the chunker, because everything downstream inherits them.</div>
+
+<h2>Chunk size: too big, too small, and overlap</h2>
+<p>A retriever searches chunks, not papers. Think of a library index. A card that points to a whole book is useless for finding one sentence. A card that holds a single word has no context: you cannot tell what "it" refers to. A good card holds one idea with enough surrounding text to make sense on its own.</p>
+<p>The trade-off is real in both directions. A <b>chunk that is too big</b> mixes several topics, so its meaning is diluted and it competes on the wrong queries. A <b>chunk that is too small</b> loses the sentence that says what the answer is about. The method name may be in one chunk and the result in the next.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Overlap.</b> Even a well-sized chunk can cut an answer in half at the boundary. Overlap repeats a short tail of the previous piece at the start of the next one, so the straddling sentence appears whole in at least one chunk. The cost is some duplicated text in the index. The tail is cut forward to a word boundary, so it is never a broken fragment.</div>
+
+<figure>
+  <svg viewBox="0 0 700 200" role="img" aria-label="Two overlapping text strips. Piece 1 runs from the left to about two thirds of the way across. Piece 2 starts about a third of the way across and runs to the right edge. The shared region is highlighted and labelled as a shared tail of at most 200 characters.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <text x="40" y="26" class="small">piece 1, up to 1500 characters</text>
+    <text x="266" y="26" class="small">shared tail, at most 200 characters</text>
+    <rect class="boxgood" x="40" y="40" width="420" height="50" rx="6"/>
+    <rect class="boxwarn" x="260" y="40" width="200" height="50" rx="0" style="fill:var(--warn);fill-opacity:0.25"/>
+    <rect class="box" x="260" y="110" width="420" height="50" rx="6"/>
+    <text x="50" y="70">text of piece 1 ...</text>
+    <text x="270" y="140">tail of piece 1, then the new text of piece 2 ...</text>
+    <text x="40" y="186" class="small">piece 2 begins with the tail, so a sentence cut at the join is whole in one of the two chunks.</text>
+  </svg>
+  <figcaption>Figure 2. Overlap between two pieces of the same page and section. The shared region is repeated at the start of piece 2. The strip is a schematic, not real text.</figcaption>
+</figure>
+
+<p>In this project, the maximum piece is 1500 characters and the overlap is about 200, so the longest stored chunk is about 1,700 characters. The measured spread from the ADR (100 papers, 4,663 chunks): median 1,000 characters, 10th percentile 304, 90th percentile 1,480. About 6% of chunks (278) are under 200 characters. Those are usually the tails of sections and short lists. The ADR keeps them as real text and does not discuss whether they hurt retrieval, so it is a point you could argue either way.</p>
+
+<div class="real warn"><b>Be skeptical:</b> the 1500-character limit is a reasoned default, not a measured optimum. <code>Doc/decisions/002-chunking.md</code> records no chunk-size ablation. The one check it does record is that all 34 gold quotes sit inside a chunk on their exact page. That shows nothing was destroyed. It does not show 1500 is the best size for retrieval.</div>
+
+<h2>Page boundaries, references, and what gets dropped</h2>
+<p>A chunk never spans two pages. This sounds like a small rule, but it is the reason the project can cite a page at all. The gold answers are triples of paper, page and quote. If a chunk held the end of page 4 and the start of page 5, the page number would be ambiguous. Every new page or new section starts a new group in <code>chunking.py</code>, and overlap happens only inside a group.</p>
+<p>Reference lists are dropped. A bibliography is full of author names, years and paper titles, so a query about "attention" would match many reference lines that mention the word and answer none of them. The chunker turns on a flag at a <i>References</i> heading and turns it off only at an <i>Appendix</i> heading. Chunks under 40 characters are also dropped, since a page number or a stray label carries no answer.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/ingestion/chunking.py</code> implements <code>chunk_blocks</code>, the page and section grouping, the overlap (<code>_overlap_tail</code>, <code>_cut_forward</code>) and the reference skip. Its <code>CHUNKER_VERSION</code> is <code>chunk-1</code>. The heading is stored in the chunk's <code>section</code> field and not repeated inside its text.</div>
+
+<h2>Versions, hashes, and knowing which code made a chunk</h2>
+<p>Chunks are derived data. They are a function of three inputs: the PDF bytes, the parser rules and the chunker rules. If you change any of the three and forget it, the stored chunks silently disagree with the code. So every chunk carries its own provenance, and every paper gets a small meta file.</p>
+<p>Two different things are stored, and they answer different questions. A <b>content hash</b> is a SHA-256 fingerprint of the chunk's exact text. If the text changes, the hash changes; equal hashes mean identical text. The <b>skip check</b> is different: a paper is rebuilt only when its stored PDF hash, parser version and chunker version no longer match. Re-running the build on unchanged inputs skips all 100 papers and changes nothing. A change to either rule set means bumping its version, which forces a clean rebuild.</p>
+
+<figure>
+  <svg viewBox="0 0 700 320" role="img" aria-label="A Chunk record shown as three grouped boxes. Identity: chunk_id, doc_id, arxiv_id, arxiv_version, chunk_index, content_hash. Location: page, section. Provenance: pdf_sha256, parser_version, chunker_version, source_type. Below them, the text field, which is the passage itself.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="20" y="20" width="210" height="220" rx="10"/>
+    <text x="36" y="48" style="font-weight:600">Identity</text>
+    <text x="36" y="76">chunk_id</text><text x="36" y="98">doc_id</text><text x="36" y="120">arxiv_id</text>
+    <text x="36" y="142">arxiv_version</text><text x="36" y="164">chunk_index</text><text x="36" y="186">content_hash</text>
+    <text x="36" y="222" class="small">which chunk, and its exact text</text>
+
+    <rect class="boxgood" x="245" y="20" width="210" height="220" rx="10"/>
+    <text x="261" y="48" style="font-weight:600">Location</text>
+    <text x="261" y="76">page</text><text x="261" y="98">section</text>
+    <text x="261" y="222" class="small">where to point the reader</text>
+
+    <rect class="boxwarn" x="470" y="20" width="210" height="220" rx="10"/>
+    <text x="486" y="48" style="font-weight:600">Provenance</text>
+    <text x="486" y="76">pdf_sha256</text><text x="486" y="98">parser_version</text>
+    <text x="486" y="120">chunker_version</text><text x="486" y="142">source_type</text>
+    <text x="486" y="222" class="small">which files and rules made it</text>
+
+    <rect class="box" x="20" y="262" width="660" height="44" rx="8"/>
+    <text x="36" y="289">text: the passage itself, at most about 1,700 characters, stored as the searchable body</text>
+  </svg>
+  <figcaption>Figure 3. The fields of a Chunk record, grouped by the question each one answers. Field names are from the Chunk model.</figcaption>
+</figure>
+
+<div class="real"><b>In this project:</b> the <code>Chunk</code> model in <code>src/research_agent/schemas.py</code> declares these fields. <code>src/research_agent/ingestion/build_chunks.py</code> writes one <code>.jsonl</code> file and one <code>.meta.json</code> file per paper, and it writes the meta file last, so a crash causes a rebuild instead of a wrongly skipped paper.</div>
+
+<h2>The parse inspection: 11 of 100 papers flagged</h2>
+<p>A heuristic parser can produce text that reads fine at a glance and is wrong underneath. So the project counts symptoms per paper. <code>inspect_parse.py</code> flags a paper for no headings, few headings (under 3), empty pages, low text per page, a high share of symbols, a possible scan, or a heading flood (over a quarter of blocks marked as headings). Papers are listed worst first, so a human looks at the most suspicious one first.</p>
+<p>The result, from <code>Doc/decisions/002-chunking.md</code>: <b>11 of 100 papers</b> were flagged. Eight had empty pages, mostly figure-only pages. Three had few headings. One had a heading flood. No scans and no low-text papers. The 11 are a list of places to look, not a list of proven failures.</p>
+
+<div class="real warn"><b>Be skeptical:</b> the summary in <code>Doc/RESULTS.md</code> describes those 11 papers as "equation- or table-heavy". The flag breakdown in the ADR does not support that label, because the equation-heavy flag is not among the reasons it lists. When two project documents describe the same number differently, go back to the breakdown and the code, and say which one you are relying on. Also note: tables and equations are read as ordinary text, so a table number can be split from its row label, and the gold set has few table questions, so this has not been measured.</div>
+
+<h2>Common mistakes</h2>
+<details><summary>Trusting the chunk text without looking at a page</summary><p>A chunk is text that a heuristic extracted. Two columns, a ligature or a dropped figure label can all change it. Check a chunk against the PDF page before you believe a retrieval result built on it.</p></details>
+<details><summary>Changing a rule without bumping its version</summary><p>If you edit a threshold in <code>parse.py</code> and keep <code>parse-1</code>, the skip check will say the old chunks are still current. The stored data then contradicts the code. Bump the version, rebuild, and re-run the gold coverage check.</p></details>
+<details><summary>Reading a clean-looking number as proof</summary><p>"34 of 34 quotes covered" is a good sign, but it is 34 questions on a gold set that the repo describes as agent-drafted and not human-reviewed. It tells you the parser did not destroy those answers. It does not tell you the chunking is optimal.</p></details>
+
+<h2>Check yourself</h2>
+<details><summary>Why can't the chunker just split the text every 1500 characters?</summary><p>It could, but a fixed cut ignores pages and sections. A chunk spanning two pages would make its citation ambiguous, and one spanning two sections would carry the wrong section name. Grouping by page and section first, then packing inside each group, keeps the page exact, which is the whole point of storing chunks for citation.</p></details>
+<details><summary>What is the difference between <code>content_hash</code> and the rebuild check?</summary><p><code>content_hash</code> fingerprints one chunk's text, so you can tell whether two chunks are identical. The rebuild check decides whether a whole paper needs rebuilding, using the PDF's SHA-256 and the parser and chunker versions. A text change alters one chunk's hash; a rule change alters the version and forces every paper to rebuild.</p></details>
+<details><summary>Why is a heading stored as <code>section</code> and not left inside the chunk text?</summary><p>If the heading stayed in the text, every chunk under it would repeat the title and the heading would compete with the content in search. As its own field, it still tells the reader where the passage sits, and the text stays the passage itself.</p></details>
+
+<footer class="pager"><a href="02-corpus-and-reproducibility.html">&larr; Corpus and reproducibility</a><a href="04-embeddings-and-vector-search.html">Embeddings and vector search &rarr;</a></footer>
+</main>
+</body>
+</html>

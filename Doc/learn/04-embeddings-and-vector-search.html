@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embeddings and vector search - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 4 of 9</span></nav>
+
+<h1>Embeddings and vector search</h1>
+<p class="sub">How a computer finds passages that mean the same thing as a question, even when they share no words with it.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain what an embedding is in plain words; say why a vector index is approximate and what that costs; and explain why this project keeps query and passage embeddings, and collection names, strictly separate.</div>
+
+<h2>Meaning as a location on a map</h2>
+<p>Suppose you want to find the books in a library that are about the same topic as your question. Keyword search checks whether the exact words appear on the spine. Embedding search works differently: it places every passage at a spot on a map, so that passages about similar things sit close together, and then looks for the spots nearest to your question.</p>
+<p>An <b>embedding</b> is that spot, written as a list of numbers. A text goes in and a fixed-length list of numbers comes out. The model that does this was trained so that texts with similar meaning end up with similar lists. Nobody wrote rules that say "car is near automobile". The closeness was learned from a very large amount of text.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Embedding:</b> a fixed-length vector (a list of numbers) that represents the meaning of a piece of text. Think of it as coordinates on a map with hundreds of axes instead of two. Here the model is <code>BAAI/bge-small-en-v1.5</code>, and every vector has <b>384 numbers</b>. The number is fixed by the model, so every text, long or short, gets the same size of vector.</div>
+
+<p>A two-dimensional map is easy to draw, so the figure below uses one. It is <b>illustrative</b>: the points were placed by hand to show the idea. Real vectors have 384 dimensions and nobody places them by hand.</p>
+
+<figure>
+  <svg viewBox="0 0 700 290" role="img" aria-label="Illustrative 2D map. Words sit in three clusters: vehicles at top left, animals at bottom left, finance at right. A query point about how fast a car is sits among the vehicles, and three nearest neighbours (bicycle, car, truck) are joined to it by arrows.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect x="10" y="10" width="200" height="150" rx="10" style="fill:none;stroke:var(--line)"/>
+    <text class="small" x="20" y="28">vehicles</text>
+    <rect x="10" y="175" width="200" height="105" rx="10" style="fill:none;stroke:var(--line)"/>
+    <text class="small" x="20" y="193">animals</text>
+    <rect x="480" y="10" width="210" height="130" rx="10" style="fill:none;stroke:var(--line)"/>
+    <text class="small" x="490" y="28">finance</text>
+
+    <circle cx="150" cy="80" r="5" style="fill:var(--accent)"/><text x="160" y="84">car</text>
+    <circle cx="120" cy="120" r="5" style="fill:var(--accent)"/><text x="60" y="140">truck</text>
+    <circle cx="190" cy="110" r="5" style="fill:var(--accent)"/><text x="150" y="132">bicycle</text>
+    <circle cx="130" cy="225" r="5" style="fill:var(--good)"/><text x="140" y="229">dog</text>
+    <circle cx="175" cy="250" r="5" style="fill:var(--good)"/><text x="60" y="270">cat</text>
+    <circle cx="520" cy="80" r="5" style="fill:var(--warn)"/><text x="530" y="84">bank</text>
+    <circle cx="560" cy="115" r="5" style="fill:var(--warn)"/><text x="530" y="131">loan</text>
+
+    <circle cx="215" cy="100" r="7" style="fill:var(--bad)"/>
+    <text x="232" y="62" style="font-weight:600">query: "how fast is a car?"</text>
+    <path class="arrow" d="M210,103 L195,108"/>
+    <path class="arrow" d="M210,97 L155,83"/>
+    <path class="arrow" d="M209,105 L126,117"/>
+    <text class="small" x="240" y="268">arrows = 3 nearest neighbours by distance (illustrative)</text>
+  </svg>
+  <figcaption>Figure 1. Illustrative only: a hand-placed 2D picture of the idea. The query lands among vehicle words, so the nearest passages are about vehicles, even though "fast" and "how" appear in none of them. Real embeddings have 384 dimensions.</figcaption>
+</figure>
+
+<h2>Measuring closeness: cosine similarity</h2>
+<p>To decide which point is nearest, we need a way to measure how close two lists of numbers are. The usual choice for sentence embeddings is <b>cosine similarity</b>, which compares the <i>direction</i> of two vectors and ignores their length.</p>
+<p>Think of two arrows drawn from the same starting point. If they point the same way, the cosine is close to 1. If they are at right angles, it is 0. If they point opposite ways, it is -1. Length is ignored on purpose: a long passage and a short passage about the same thing should look equally similar to a question. The vector store is configured this way in <code>src/research_agent/retrieval/vector.py</code> with <code>models.Distance.COSINE</code>.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Nearest-neighbour search:</b> given a query vector, return the <i>k</i> stored vectors with the highest similarity. This project uses <code>k=5</code>. The simplest method, comparing the query with every stored vector, is exact and always correct. It is also slow once there are many vectors.</div>
+
+<h2>Why the index is approximate</h2>
+<p>Comparing a question with 4,663 chunks is fast. The cost grows with the size of the corpus, though, and a vector database is built for millions of vectors. So it uses an <b>approximate</b> index: a structure that finds almost all of the true nearest neighbours while looking at only a small part of the stored vectors.</p>
+<p>The trade is a library analogy. Checking every book on every shelf guarantees the best match. A catalogue that groups similar books together lets you walk to the right shelf quickly, and you might miss the single best book now and then. Qdrant, the store this project uses, builds such a graph-style index by default. This repo does not tune its settings, so its numbers reflect Qdrant's defaults. Approximate search is a speed choice, and it can cost a little recall. Measure it before you trust it.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Recall versus speed:</b> an approximate index is judged by how often it returns the same results as exact search, and by how long a query takes. A fast index that misses the right passage is useless for retrieval, however quickly it answers.</div>
+
+<h2>Query and passage: two different embedding calls</h2>
+<p>A question and a document are not the same kind of text. A question is short and asks for something; a passage is long and answers it. The BGE authors trained their model with a short instruction placed in front of the <i>query</i> only, for example <code>"Represent this sentence for searching relevant passages: "</code>. Passages are embedded without it.</p>
+<p>This project keeps two methods for that reason. <code>embed_passages</code> is used when indexing chunks, and <code>embed_query</code> is used when searching. Both live in <code>src/research_agent/models/embeddings.py</code>, and the contract they must follow is the <code>Embedder</code> protocol in <code>src/research_agent/models/base.py</code>.</p>
+
+<div class="real warn"><b>What we measured, and what we did not prove.</b> We expected the <code>fastembed</code> library to add the BGE instruction for us. It does not: in version 0.10.0, <code>query_embed</code> and <code>passage_embed</code> return identical vectors for the same text (Doc/decisions/003). A research helper had claimed otherwise; measuring caught it. So the instruction is now an explicit, optional setting, off by default. Turning it on gave recall@5 0.682 against 0.621 for vector alone, a difference of about +0.06. The interval includes zero, so the effect was <b>inconclusive</b>, and the setting stays off (Doc/RESULTS.md, section 2).</div>
+
+<h2>Index time and query time</h2>
+<p>Search has two halves, and they run at different moments. At <b>index time</b>, which happens once per corpus, every chunk is embedded and stored. At <b>query time</b>, which happens on every question, only the question is embedded and then searched against what was stored.</p>
+
+<figure>
+  <svg viewBox="0 0 700 250" role="img" aria-label="Two rows of boxes. Index time, top row: chunks flow into embed_passages, which flows into the Qdrant collection. Query time, bottom row: a question flows into embed_query, then cosine search over the collection with top 5, giving five chunks with scores.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <text x="10" y="24" style="font-weight:600">Index time (once per corpus)</text>
+    <rect class="box" x="20" y="36" width="150" height="50" rx="8"/><text x="95" y="66" text-anchor="middle">4,663 chunks</text>
+    <path class="arrow" d="M175,61 L265,61"/>
+    <rect class="boxgood" x="275" y="36" width="150" height="50" rx="8"/><text x="350" y="59" text-anchor="middle">embed_passages</text><text class="small" x="350" y="76" text-anchor="middle">bge-small, CPU</text>
+    <path class="arrow" d="M430,61 L515,61"/>
+    <rect class="box" x="525" y="36" width="155" height="50" rx="8"/><text x="602" y="59" text-anchor="middle">Qdrant collection</text><text class="small" x="602" y="76" text-anchor="middle">384 numbers + payload</text>
+
+    <text x="10" y="134" style="font-weight:600">Query time (every question)</text>
+    <rect class="box" x="8" y="146" width="150" height="50" rx="8"/><text x="83" y="176" text-anchor="middle">question</text>
+    <path class="arrow" d="M158,171 L178,171"/>
+    <rect class="boxgood" x="180" y="146" width="150" height="50" rx="8"/><text x="255" y="176" text-anchor="middle">embed_query</text>
+    <path class="arrow" d="M330,171 L350,171"/>
+    <rect class="boxgood" x="352" y="146" width="150" height="50" rx="8"/><text x="427" y="170" text-anchor="middle">cosine search</text><text class="small" x="427" y="186" text-anchor="middle">top 5</text>
+    <path class="arrow" d="M502,171 L522,171"/>
+    <rect class="box" x="524" y="146" width="150" height="50" rx="8"/><text x="599" y="170" text-anchor="middle">5 chunks</text><text class="small" x="599" y="186" text-anchor="middle">with scores</text>
+
+    <path class="arrow" style="stroke-dasharray:4 4" d="M427,146 L427,100"/>
+    <text class="small" x="437" y="125">searches the stored vectors</text>
+  </svg>
+  <figcaption>Figure 2. The chunks are embedded once and stored. Each question is embedded once, then compared with the stored vectors. The model is the same in both rows, but the method called differs: passages in the top row, query in the bottom row.</figcaption>
+</figure>
+
+<p>Why does this matter in practice? The expensive work, running the model over 4,663 chunks, is paid once. The project records about 2.5 minutes for that on a CPU (Doc/decisions/003). A single question then needs one short embedding plus one search.</p>
+
+<h2>CPU, not GPU: keeping the graphics card for the language model</h2>
+<p>The project has a 4 GB graphics card, and the local language model (used for grading in Phase 6) has to share it. So the embedding model runs on the CPU through <b>ONNX</b>, a portable format for trained models, using the <code>fastembed</code> library. ADR 003 gives the reasons: no PyTorch installation is needed, the model is small (67 MB), and the embedding work does not compete for video memory with the language model in Phase 6. The re-ranker follows the same pattern.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/models/embeddings.py</code> holds <code>FastEmbedder</code>. It loads the model lazily, the first time it is used, so importing the module stays cheap. The file's dimension lookup reads fastembed's own catalogue and fails early on an unknown model name.</div>
+
+<h2>Versioned collection names: vectors never mix</h2>
+<p>A Qdrant <b>collection</b> is a named index. Every vector in it has the same size and the same distance rule. If two embedding models both produced 384-number vectors, they would still be unrelated coordinate systems. A question embedded by one model compared with a chunk embedded by the other gives a number that means nothing.</p>
+<p>So the collection name records what made the vectors. The name is built by <code>collection_name</code> in <code>src/research_agent/retrieval/vector.py</code>.</p>
+
+<figure>
+  <svg viewBox="0 0 700 175" role="img" aria-label="The collection name chunks__BAAI_bge-small-en-v1_5__chunk-1 split into three parts: chunks, which is what is stored; BAAI_bge-small-en-v1_5, the embedding model with slash and dot replaced by underscore; and chunk-1, the chunker version.">
+    <text x="20" y="34" style="font-size:17px;font-weight:600">chunks__BAAI_bge-small-en-v1_5__chunk-1</text>
+    <rect class="box" x="20" y="60" width="130" height="40" rx="8"/><text x="85" y="85" text-anchor="middle">chunks</text>
+    <rect class="boxgood" x="180" y="60" width="290" height="40" rx="8"/><text x="325" y="85" text-anchor="middle">BAAI_bge-small-en-v1_5</text>
+    <rect class="boxwarn" x="500" y="60" width="160" height="40" rx="8"/><text x="580" y="85" text-anchor="middle">chunk-1</text>
+    <text class="small" x="20" y="124">what is stored</text>
+    <text class="small" x="180" y="124">model: "BAAI/bge-small-en-v1.5", with / and . replaced by _</text>
+    <text class="small" x="500" y="124">chunker: the rule that cut the text</text>
+    <text class="small" x="20" y="152">A new model or a new chunking rule gives a new name, so the old collection is never reused by accident.</text>
+  </svg>
+  <figcaption>Figure 3. Anatomy of a collection name. Qdrant only accepts simple identifiers, so every character outside letters, digits, underscore and hyphen becomes an underscore.</figcaption>
+</figure>
+
+<p>Changing either part creates an empty collection, and the indexer fills it. The indexer in <code>src/research_agent/retrieval/indexing.py</code> also refuses to mix chunks from two chunker versions in one run. The skip check is a count: if the collection already holds every chunk, nothing is re-embedded.</p>
+
+<div class="real"><b>In this project:</b> the chunker version in the name is <code>chunk-1</code>, set in <code>src/research_agent/ingestion/chunking.py</code>. Chapter 3 covers how those chunks are cut.</div>
+
+<h2>The Embedder protocol: swap the model, keep the tests fast</h2>
+<p>The rest of the code needs only three things from an embedding model: a <code>name</code>, a <code>dim</code>, and two methods, <code>embed_passages</code> and <code>embed_query</code>. Python calls this shape a <b>protocol</b>. Any object with those members satisfies it, and no inheritance is needed.</p>
+<p>That makes testing easy. <code>HashEmbedder</code> in the same file is a fake that turns each text into a fixed vector using a SHA-256 hash. It needs no download and always returns the same answer, so the indexing pipeline can be tested in milliseconds. It knows nothing about meaning, and it must never be used to judge retrieval quality. The embedding tests live in <code>tests/test_embeddings.py</code>.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Baseline:</b> the simplest method you compare against. Here the vector-only retriever is a baseline. Every later result (BM25, hybrid, re-ranking) is judged against it, and only a comparison on the same questions tells you whether a change helped.</div>
+
+<h2>The vector baseline, and what it means</h2>
+<p>The number to remember comes from the results ledger. On the frozen corpus of 100 papers, with 33 gold questions, at passage level and <code>k=5</code>, vector search with <code>bge-small-en-v1.5</code> scored:</p>
+
+<table>
+  <tr><th>Retriever</th><th>recall@5 [95% CI]</th><th>MRR</th><th>nDCG</th></tr>
+  <tr><td>Vector (bge-small-en-v1.5)</td><td>0.621 [0.45, 0.79]</td><td>0.431</td><td>0.471</td></tr>
+  <tr><td>BM25 (for comparison)</td><td>0.773 [0.62, 0.91]</td><td>0.519</td><td>0.579</td></tr>
+  <tr><td>Hybrid + rerank (current best)</td><td>0.894 [0.79, 0.99]</td><td>0.663</td><td>0.717</td></tr>
+</table>
+
+<p>In words: for about six questions in ten, the right passage was in the top five. The interval is wide, from 0.45 to 0.79, because 33 questions is a small set. The main reading is relative: vector search alone was the weakest of the main retrievers. It was not significantly worse than BM25 on the paired test (+0.15 for BM25 over vector, interval from 0.00 to +0.30), but the project's report records vector-to-hybrid+rerank as a clear gain of +0.27. Lexical matching was strong here because papers are full of exact method names and numbers. That is a finding, not an assumption.</p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Embedding queries and passages with the same call.</b> It raises no error, and quality drops quietly. Use <code>embed_query</code> for questions only.</li>
+  <li><b>Trusting an unmeasured setting.</b> The BGE instruction sounded right and did not measurably help. Check a claim against the output before you rely on it.</li>
+  <li><b>Reading a 33-question gap as a fact.</b> Adjacent rows in the table often overlap. Look at the paired intervals before you claim a win.</li>
+  <li><b>Testing quality with the fake embedder.</b> <code>HashEmbedder</code> tests plumbing. Retrieval quality needs the real model and the gold set.</li>
+  <li><b>Assuming the approximate index is exact.</b> A small recall loss is possible. Measure it instead of assuming it away.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<details><summary>Why is the vector size, 384, not a choice the project makes per question?</summary><p>The size belongs to the model. <code>bge-small-en-v1.5</code> produces 384 numbers for any input. The project reads that size from fastembed's catalogue (<code>_lookup_dim</code>) so the collection is created with the right size.</p></details>
+<details><summary>Two chunks have the same meaning but one is twice as long. Why does cosine similarity still treat them as close?</summary><p>Cosine compares direction and ignores length. Both vectors point roughly the same way, so the score is high. That is why the store uses cosine rather than raw distance.</p></details>
+<details><summary>Someone swaps in a different embedding model and keeps the old collection name. What goes wrong, and what stops it?</summary><p>Old vectors and new vectors come from different coordinate systems, so searches return unrelated results without any error. The model name is part of the collection name, so a new model gets a new collection, which is empty until re-indexed.</p></details>
+
+<footer class="pager"><a href="03-parsing-and-chunking.html">&larr; Previous: Parsing and chunking</a><a href="05-hybrid-and-reranking.html">Next: Hybrid search and reranking &rarr;</a></footer>
+</main>
+</body>
+</html>
