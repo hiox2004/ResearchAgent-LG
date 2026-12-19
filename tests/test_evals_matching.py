@@ -43,3 +43,34 @@ def test_comparison_question_has_two_targets():
     ]
     flags, n = relevance_flags([item("A", 1), item("C", 1), item("B", 2)], expected, "page")
     assert flags == [1, 0, 1] and n == 2
+
+
+QUOTE = "we propose a new method that retrieves passages and then generates an answer"
+
+
+def test_passage_level_needs_text_that_covers_the_quote():
+    expected = [ExpectedPassage(arxiv_id="A", page=2, quote=QUOTE)]
+    good = RetrievedItem(arxiv_id="A", page=2, text="Intro. " + QUOTE + " Next sentence.")
+    unrelated = RetrievedItem(arxiv_id="A", page=2, text="completely different words here")
+    wrong_page = RetrievedItem(arxiv_id="A", page=3, text=QUOTE)
+    flags, n = relevance_flags([unrelated, wrong_page, good], expected, "passage")
+    assert flags == [0, 0, 1] and n == 1
+
+
+def test_passage_level_accepts_a_chunk_holding_most_of_a_split_quote():
+    expected = [ExpectedPassage(arxiv_id="A", page=2, quote=QUOTE)]
+    # The chunk boundary cut the quote; this chunk keeps the first ~70%.
+    most = RetrievedItem(
+        arxiv_id="A", page=2, text="we propose a new method that retrieves passages"
+    )
+    flags, _ = relevance_flags([most], expected, "passage")
+    assert flags == [1]
+
+
+def test_two_quotes_on_one_page_are_one_target_at_page_level():
+    expected = [
+        ExpectedPassage(arxiv_id="A", page=2, quote="first quote is long enough here"),
+        ExpectedPassage(arxiv_id="A", page=2, quote="second quote is also long enough"),
+    ]
+    flags, n = relevance_flags([item("A", 2)], expected, "page")
+    assert n == 1 and flags == [1]

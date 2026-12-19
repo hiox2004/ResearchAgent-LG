@@ -31,7 +31,7 @@ def main() -> None:
     parser.add_argument("--retriever", required=True, choices=["oracle", "empty", "random"])
     parser.add_argument("--k", type=int, default=5, help="how many items to retrieve per question")
     # "page" is the stricter default: the right paper is not enough, the right page is needed.
-    parser.add_argument("--level", choices=["paper", "page"], default="page")
+    parser.add_argument("--level", choices=["paper", "page", "passage"], default="page")
     parser.add_argument(
         "--gold", type=Path, default=ROOT / "evals" / "gold" / "gold_v1.json", help="gold set file"
     )
