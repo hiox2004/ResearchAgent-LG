@@ -14,7 +14,7 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 3 | Parse and chunk | Done |
 | 4 | Embed, store, vector baseline | Done (Qdrant embedded mode; Docker server mode not yet tested) |
 | 5 | Hybrid search and reranking | Done |
-| 6 | LangGraph retrieve-and-verify loop | Next |
+| 6 | LangGraph retrieve-and-verify loop | Done (null result: loop not significantly better; see Doc/RESULTS.md) |
 | 7 | Grounding and citation verification | Planned |
 | 8 | FastAPI layer | Planned |
 | 9 | MCP server | Planned |
@@ -23,6 +23,8 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 12 | Latest-updates feed | Planned |
 
 ## Results
+
+Full ledger with limits and observations: [Doc/RESULTS.md](Doc/RESULTS.md).
 
 Every metric is measured against the frozen eval corpus. Rows fill in as the phases land.
 
@@ -37,7 +39,7 @@ All rows: k=5, 33 gold questions, corpus `eval-snapshot-v1`. Values are means wi
 | Hybrid (BM25 + vector, RRF) | passage | 0.773 [0.62, 0.91] | 0.596 | 0.638 | n/a |
 | Vector + rerank | passage | 0.833 [0.70, 0.94] | 0.657 | 0.698 | n/a |
 | **Hybrid + rerank** | **passage** | **0.894 [0.79, 0.99]** | **0.663** | **0.717** | n/a |
-| Verify loop | passage | not yet measured | | | |
+| Hybrid + rerank + verify loop (Qwen2.5 3B grader) | passage | 0.894 [0.77, 0.99] | 0.693 | 0.742 | n/a |
 
 Paired comparisons at passage level (per-question differences, 95% bootstrap interval, `scripts/compare_runs.py`):
 
