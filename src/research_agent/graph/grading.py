@@ -16,6 +16,7 @@ no tools here at all. tests/test_injection.py (Phase 7) asserts this framing.
 
 from pydantic import BaseModel
 
+from research_agent.graph.untrusted import wrap_untrusted
 from research_agent.models.llm import LLM
 
 GRADER_SYSTEM = (
@@ -35,7 +36,9 @@ class Grade(BaseModel):
 
 
 def build_grader_user_prompt(question: str, chunk_text: str) -> str:
-    return f"Question: {question}\n\n<untrusted_chunk>\n{chunk_text}\n</untrusted_chunk>"
+    # wrap_untrusted also neutralizes tag lookalikes inside the text, so a hostile chunk cannot
+    # close the fence early and smuggle text into the instruction zone.
+    return f"Question: {question}\n\n{wrap_untrusted(chunk_text)}"
 
 
 def grade_chunk(llm: LLM, question: str, chunk_text: str) -> Grade:
