@@ -21,6 +21,22 @@ An MCP-served research assistant over ML/AI papers and tech updates, built on RA
 - A fully autonomous "deep research" mode (a 3B model can't plan or write at that quality; the chat client's model does that).
 - Paid APIs or paid infrastructure.
 
+### Positioning
+
+**Priority:** portfolio piece first, useful daily tool second. Measurement comes before breadth.
+
+**What it is:** an evidence-and-verification tool for engineering research decisions: find current approaches to a problem, compare options, choose a stack, and surface the pitfalls people usually miss. The chat client's model plans and writes; this project supplies evidence the client cannot get or cannot verify on its own.
+
+**What it is not:** a better general researcher than a strong chat model with web search. We do not claim that. We claim, and must prove with numbers, three narrower things:
+
+1. Citations are mechanically verified (quote exists on the cited page of a hashed PDF).
+2. It reaches sources a plain model cannot: the user's ingested material, saved notes, and project context.
+3. Every result is reproducible and measured against baselines.
+
+**Baselines in the results table:** "LLM alone" and "LLM + web search" are rows next to our retrievers, run on the same gold questions. LLM alone can only be scored on citation validity and answer correctness (it retrieves nothing). LLM + web search can also be scored on which sources it cites against the gold sources. If we do not beat them on the metrics where we claim an edge, the README says so.
+
+**Gotchas live outside papers.** Pitfalls are mostly found in docs, release notes, GitHub issues and engineering postmortems, not arXiv. Evidence packs therefore carry a **source type** (paper, docs, issue, blog, benchmark) and a **date**, so the answering model can weigh a paper's claim against recent failure reports.
+
 ---
 
 ## 2. Guiding principles
@@ -108,6 +124,7 @@ Async, idempotent, status polled by job id. Human-approval interrupt for large s
 | Component  | Router and grader accuracy vs labeled examples            | precision / recall              |
 | Grounding  | Every claim supported; quoted spans exist in cited chunks | citation validity, faithfulness |
 | End to end | Full question to correct cited answer                     | pass rate on gold set           |
+| Decision support | "Problem to options, trade-offs and pitfalls" questions (Phase 13) | pitfall-checklist recall, rubric score; small, reported separately, never mixed with retrieval metrics |
 
 - **Gold set:** 30-50 hand-verified questions with expected source passages. LLM-proposed questions (via the chat subscription) are allowed, but each is verified against the PDF by hand.
 - **Run log:** every eval run stores config, git sha, corpus manifest hash, metrics. A comparison table of runs is the portfolio centerpiece.
@@ -282,10 +299,19 @@ Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (
 - Docker Compose for the whole stack; README with results table; ADRs finalized.
 - Optional: tunnel or deployment for Claude.ai / ChatGPT with OAuth.
 
-### Phase 12: Latest-updates feed
+### Phase 12: Live corpus and wider sources
 
 - Scheduled ingestion of new arXiv papers in chosen categories, Hugging Face daily papers, and lab blogs.
+- Add non-paper source types: official docs and release notes, GitHub issues and discussions, engineering blogs and postmortems. Each chunk records `source_type` and date.
+- Everything lands in the **live corpus**, never the frozen eval corpus (ADR 001).
 - Digest tool: "what is new this week on topic X".
+- **Sequencing:** this phase may be pulled forward to right after Phase 7 (before API, MCP and hardening) once the measurable core works, because freshness drives day-to-day usefulness.
+
+### Phase 13: Decision-support evals
+
+- A small rubric-based set of problem-style questions ("I need X under constraint Y; what are the options and what goes wrong?").
+- Each question has a hand-written **checklist of known pitfalls**; the score is how many the answer surfaces, with citations.
+- Reported as its own layer; compared against the LLM-alone and LLM + web search baselines.
 
 ---
 
@@ -302,6 +328,9 @@ Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (
 | Free-tier API limits or terms change            | Keep providers behind one interface; project works without them                              |
 | Client tool timeouts                            | Job-id pattern for anything slow                                                             |
 | Remote clients can't reach localhost            | Defer; use local clients first, tunnel or deploy at the end                                  |
+| Scope creep ("research anything")               | Finish the measurable core (Phases 2-7) before widening sources; each widening needs an eval |
+| Wider sources add noise                         | Source-type and date tags, distractors kept in evals, never write gold questions from noise  |
+| We do not beat a plain LLM or web search        | Baseline rows in the results table; report honestly; narrow the claim to what is measured    |
 
 ---
 
