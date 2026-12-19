@@ -178,3 +178,13 @@ def test_retriever_satisfies_retriever_protocol(client: QdrantClient) -> None:
     assert callable(retriever.retrieve)
     as_protocol: Retriever = retriever
     assert as_protocol.name == "vector"
+
+
+def test_retriever_items_carry_the_chunk_id():
+    # Fusion in Phase 5 needs to recognise the same chunk coming from two retrievers.
+    client = QdrantClient(":memory:")
+    store = VectorStore(client, "c", 8)
+    chunk = make_chunk(0, "alpha beta gamma")
+    store.upsert([chunk], FakeEmbedder().embed_passages([chunk.text]))
+    items = VectorRetriever(FakeEmbedder(), store).retrieve("alpha", 1)
+    assert items[0].chunk_id == chunk.chunk_id

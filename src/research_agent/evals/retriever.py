@@ -20,6 +20,10 @@ class RetrievedItem(BaseModel):
     page: int  # 1-based
     text: str = ""  # the retrieved passage; used for passage-level matching from Phase 3
     score: float = 0.0
+    # Concept: identity. Fusing two ranked lists (Phase 5) must recognise that the vector
+    # retriever and the BM25 retriever returned the SAME chunk. arxiv_id and page are not
+    # enough (a page holds several chunks), so each item may carry its chunk's id.
+    chunk_id: str = ""
 
 
 # Concept: typing.Protocol is structural typing. A class counts as a Retriever if it has

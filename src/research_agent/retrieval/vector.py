@@ -143,6 +143,7 @@ class VectorRetriever:
                 page=chunk.page,
                 text=chunk.text,
                 score=score,
+                chunk_id=chunk.chunk_id,
             )
             for chunk, score in self._store.search(vector, k)
         ]
