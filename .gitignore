@@ -25,7 +25,8 @@ __pycache__/
 
 # ---- Data and experiment output ----
 # Downloaded papers, parsed text and index files can be large and are rebuilt by the code.
-data/
+data/*
+!data/corpus_manifest.json
 # Eval run logs and results are generated outputs, not source.
 evals/runs/
 

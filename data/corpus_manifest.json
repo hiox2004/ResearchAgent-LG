@@ -1,0 +1,906 @@
+{
+  "content_hash": "ea9fecb29ae8d786014d8ddc7769edf37759b7c3b37571b26a9806aca3fe0a99",
+  "entries": {
+    "1706.03762v7": {
+      "arxiv_id": "1706.03762",
+      "arxiv_version": 7,
+      "fetched_at": "2026-12-19T11:22:44.951625Z",
+      "pdf_path": "pdfs/1706.03762v7.pdf",
+      "pdf_sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+      "published": "2017-06-12T17:57:34Z",
+      "query": "seed:foundations"
+    },
+    "1910.14424v1": {
+      "arxiv_id": "1910.14424",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:23:06.900315Z",
+      "pdf_path": "pdfs/1910.14424v1.pdf",
+      "pdf_sha256": "965b33b6ae391eb381d592947dd70c9347aad393f31db6bf65c591f4c10abfc2",
+      "published": "2019-10-31T12:45:40Z",
+      "query": "seed:reranking"
+    },
+    "2002.08909v1": {
+      "arxiv_id": "2002.08909",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:23:32.193780Z",
+      "pdf_path": "pdfs/2002.08909v1.pdf",
+      "pdf_sha256": "0ec1a7ab3de5514c6d3baa8af0322816d4ee7cd4c14b9f2c450cbc9da9e6b363",
+      "published": "2020-02-10T18:40:59Z",
+      "query": "seed:rag"
+    },
+    "2004.04906v3": {
+      "arxiv_id": "2004.04906",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:23:03.582891Z",
+      "pdf_path": "pdfs/2004.04906v3.pdf",
+      "pdf_sha256": "3e67fc1a9977715acf722d85f0b7d124b03715e975f6310a4d6c12094190912f",
+      "published": "2020-04-10T04:53:17Z",
+      "query": "seed:rag"
+    },
+    "2004.12832v2": {
+      "arxiv_id": "2004.12832",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:23:00.476811Z",
+      "pdf_path": "pdfs/2004.12832v2.pdf",
+      "pdf_sha256": "2e487d9b96e3c2e5e286d843e98a066adc0442faa3a6e8ddbd1771221bf9ae14",
+      "published": "2020-04-27T14:21:03Z",
+      "query": "seed:reranking"
+    },
+    "2005.11401v4": {
+      "arxiv_id": "2005.11401",
+      "arxiv_version": 4,
+      "fetched_at": "2026-12-19T11:23:56.116349Z",
+      "pdf_path": "pdfs/2005.11401v4.pdf",
+      "pdf_sha256": "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233",
+      "published": "2020-05-22T21:34:34Z",
+      "query": "seed:rag"
+    },
+    "2010.10176v1": {
+      "arxiv_id": "2010.10176",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:43.737180Z",
+      "pdf_path": "pdfs/2010.10176v1.pdf",
+      "pdf_sha256": "d7014fbbab2bb44fe64ceff638a0f34392fe7a89e97b029a27037b625ca3b672",
+      "published": "2020-10-20T10:18:20Z",
+      "query": "search:memory"
+    },
+    "2102.02557v1": {
+      "arxiv_id": "2102.02557",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:14.474459Z",
+      "pdf_path": "pdfs/2102.02557v1.pdf",
+      "pdf_sha256": "48128664c5a6bc769a1828fe3c6acf3bf3f276cc5487ec9332294dbd9e7a0a1a",
+      "published": "2021-02-04T11:47:03Z",
+      "query": "search:memory"
+    },
+    "2104.08663v4": {
+      "arxiv_id": "2104.08663",
+      "arxiv_version": 4,
+      "fetched_at": "2026-12-19T11:22:55.567406Z",
+      "pdf_path": "pdfs/2104.08663v4.pdf",
+      "pdf_sha256": "1925755aeb627123d1a63c66f02e5aa2432f7e92751a02bea7c8c3b6bbb6ec33",
+      "published": "2021-04-17T23:29:55Z",
+      "query": "seed:evaluation"
+    },
+    "2109.00301v3": {
+      "arxiv_id": "2109.00301",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:28:33.527621Z",
+      "pdf_path": "pdfs/2109.00301v3.pdf",
+      "pdf_sha256": "2c00db62facdbd86cbcc611bdd51ae2b28925469d73109c63cfd7ba15d4d5bb9",
+      "published": "2021-09-01T10:51:58Z",
+      "query": "search:memory"
+    },
+    "2112.01488v3": {
+      "arxiv_id": "2112.01488",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:24:15.189202Z",
+      "pdf_path": "pdfs/2112.01488v3.pdf",
+      "pdf_sha256": "46e0a2712eabf9e0b9486120356a2110f65516fa7e0d75c35e9ee3eef9ea78c0",
+      "published": "2021-12-02T18:38:50Z",
+      "query": "seed:reranking"
+    },
+    "2112.04426v3": {
+      "arxiv_id": "2112.04426",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:24:11.553031Z",
+      "pdf_path": "pdfs/2112.04426v3.pdf",
+      "pdf_sha256": "1b3e89b589b73d51ca76cb7d98f22fa5438f8b13e05363613bc6b3199f9777f4",
+      "published": "2021-12-08T17:32:34Z",
+      "query": "seed:rag"
+    },
+    "2201.11903v6": {
+      "arxiv_id": "2201.11903",
+      "arxiv_version": 6,
+      "fetched_at": "2026-12-19T11:22:41.518607Z",
+      "pdf_path": "pdfs/2201.11903v6.pdf",
+      "pdf_sha256": "7d9f878c23b460e4566aa4ec9201b1abfb3b8faefb2b1356e411cb90fef72a12",
+      "published": "2022-01-28T02:33:07Z",
+      "query": "seed:agents"
+    },
+    "2210.03629v3": {
+      "arxiv_id": "2210.03629",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:22:51.735712Z",
+      "pdf_path": "pdfs/2210.03629v3.pdf",
+      "pdf_sha256": "f285b0971ae4a790e402fb93966bed3adde2cf0a04977d08b2b40d6ab0cace69",
+      "published": "2022-10-06T01:00:32Z",
+      "query": "seed:agents"
+    },
+    "2212.10496v1": {
+      "arxiv_id": "2212.10496",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:23:10.443328Z",
+      "pdf_path": "pdfs/2212.10496v1.pdf",
+      "pdf_sha256": "dc0ae3c5584ed146beee122e6a9ad9c48547dde048d53e9be8435d8f1d354531",
+      "published": "2022-12-20T18:09:52Z",
+      "query": "seed:rag"
+    },
+    "2302.04761v1": {
+      "arxiv_id": "2302.04761",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:23:13.808340Z",
+      "pdf_path": "pdfs/2302.04761v1.pdf",
+      "pdf_sha256": "6d7483d94653008e40c2058a1c22441c92e3713dae278b6361e8efc447c99522",
+      "published": "2023-02-09T16:49:57Z",
+      "query": "seed:agents"
+    },
+    "2303.11366v4": {
+      "arxiv_id": "2303.11366",
+      "arxiv_version": 4,
+      "fetched_at": "2026-12-19T11:23:52.949652Z",
+      "pdf_path": "pdfs/2303.11366v4.pdf",
+      "pdf_sha256": "6059b6f89fea9959bd3dab553fbb97756a3dfb1b15e3cbab2fbf3ab6664333bd",
+      "published": "2023-03-20T18:08:50Z",
+      "query": "seed:agents"
+    },
+    "2304.03442v2": {
+      "arxiv_id": "2304.03442",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:23:49.609316Z",
+      "pdf_path": "pdfs/2304.03442v2.pdf",
+      "pdf_sha256": "1b31e77fb24d25d7598f2c49e955d12a28b95a6dabad34acdac40f44bfb7a139",
+      "published": "2023-04-07T01:55:19Z",
+      "query": "seed:memory"
+    },
+    "2304.06762v3": {
+      "arxiv_id": "2304.06762",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:27:07.583142Z",
+      "pdf_path": "pdfs/2304.06762v3.pdf",
+      "pdf_sha256": "c1c0bdbac75a3a8661a3d14714347172752bcca1c483963cd097cb427b1bd446",
+      "published": "2023-04-13T18:04:19Z",
+      "query": "search:evaluation"
+    },
+    "2305.11462v1": {
+      "arxiv_id": "2305.11462",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:07.567856Z",
+      "pdf_path": "pdfs/2305.11462v1.pdf",
+      "pdf_sha256": "1233a59e391b106d151fbf61b1d1df29d9e141a35a950638c7ccbf0bb10e74a4",
+      "published": "2023-05-19T06:30:19Z",
+      "query": "search:memory"
+    },
+    "2306.05685v4": {
+      "arxiv_id": "2306.05685",
+      "arxiv_version": 4,
+      "fetched_at": "2026-12-19T11:23:59.453693Z",
+      "pdf_path": "pdfs/2306.05685v4.pdf",
+      "pdf_sha256": "1574982845157569b85c1214bfa9987000384d7a5e3b5fbdcc5a29afec59cb81",
+      "published": "2023-06-09T05:55:52Z",
+      "query": "seed:evaluation"
+    },
+    "2306.07174v1": {
+      "arxiv_id": "2306.07174",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:29.689578Z",
+      "pdf_path": "pdfs/2306.07174v1.pdf",
+      "pdf_sha256": "6036d59b87763ef304b2bef4e6bc1ee295abf83604b88fd5b854d46ba2ca4f61",
+      "published": "2023-06-12T15:13:39Z",
+      "query": "search:memory"
+    },
+    "2307.02738v3": {
+      "arxiv_id": "2307.02738",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:28:26.316464Z",
+      "pdf_path": "pdfs/2307.02738v3.pdf",
+      "pdf_sha256": "a7e024e16bcd486676a8e92276a00845332c0ac1baf76b29f3433511cca15a63",
+      "published": "2023-07-06T02:51:54Z",
+      "query": "search:memory"
+    },
+    "2307.03172v3": {
+      "arxiv_id": "2307.03172",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:22:31.281329Z",
+      "pdf_path": "pdfs/2307.03172v3.pdf",
+      "pdf_sha256": "653b29619eae2ae4b361d7bdcdc06db4bedcb1b0eabe31814036beca8c1af0b1",
+      "published": "2023-07-06T17:54:11Z",
+      "query": "seed:memory"
+    },
+    "2308.00352v7": {
+      "arxiv_id": "2308.00352",
+      "arxiv_version": 7,
+      "fetched_at": "2026-12-19T11:23:28.753001Z",
+      "pdf_path": "pdfs/2308.00352v7.pdf",
+      "pdf_sha256": "17582e47647fac8eaa3681feade41c8408310c4133acc5c6823565fbe880e1ac",
+      "published": "2023-08-01T07:49:10Z",
+      "query": "seed:orchestration"
+    },
+    "2308.08155v2": {
+      "arxiv_id": "2308.08155",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:24:07.351774Z",
+      "pdf_path": "pdfs/2308.08155v2.pdf",
+      "pdf_sha256": "fcf8b1acae6b1bd6f14c92463caa9726828bf998234ba9f10c2411087897c96b",
+      "published": "2023-08-16T05:57:52Z",
+      "query": "seed:orchestration"
+    },
+    "2308.11432v7": {
+      "arxiv_id": "2308.11432",
+      "arxiv_version": 7,
+      "fetched_at": "2026-12-19T11:23:37.437337Z",
+      "pdf_path": "pdfs/2308.11432v7.pdf",
+      "pdf_sha256": "8709507742c260a5a92b4690ffc0459a0ab9af16dc7a5478d253a6e7b57bf23a",
+      "published": "2023-08-22T13:30:37Z",
+      "query": "seed:agents"
+    },
+    "2309.01431v2": {
+      "arxiv_id": "2309.01431",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:24:26.257929Z",
+      "pdf_path": "pdfs/2309.01431v2.pdf",
+      "pdf_sha256": "cbabe586b43efcf21ad1801117fa959032dee5cdb9ca4f0e80ba038a762a0c97",
+      "published": "2023-09-04T08:28:44Z",
+      "query": "search:rag"
+    },
+    "2309.15088v1": {
+      "arxiv_id": "2309.15088",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:58.858720Z",
+      "pdf_path": "pdfs/2309.15088v1.pdf",
+      "pdf_sha256": "df6072acec4ea813d0aa259bbc5f198fbc789f5309912aefac0a36895ed9b31a",
+      "published": "2023-09-26T17:31:57Z",
+      "query": "search:reranking"
+    },
+    "2309.15217v2": {
+      "arxiv_id": "2309.15217",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:24:18.501567Z",
+      "pdf_path": "pdfs/2309.15217v2.pdf",
+      "pdf_sha256": "6c24762a3f277fd120ed1adf34b01420ecf92f18ff6d1b5435fa0a09cb804ecb",
+      "published": "2023-09-26T19:23:54Z",
+      "query": "seed:evaluation"
+    },
+    "2310.08560v2": {
+      "arxiv_id": "2310.08560",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:22:34.656557Z",
+      "pdf_path": "pdfs/2310.08560v2.pdf",
+      "pdf_sha256": "9f674bcff69c86f11c813dcfad613d8841f5f8ed17979e3c4df06a91df7762e0",
+      "published": "2023-10-12T17:51:32Z",
+      "query": "seed:memory"
+    },
+    "2310.11511v1": {
+      "arxiv_id": "2310.11511",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:23:40.720786Z",
+      "pdf_path": "pdfs/2310.11511v1.pdf",
+      "pdf_sha256": "d9eaa1398abac0df67a9d0933a5bf8b6d9d83d2e72da2a486073cd842dd52978",
+      "published": "2023-10-17T18:18:32Z",
+      "query": "seed:rag"
+    },
+    "2311.00587v2": {
+      "arxiv_id": "2311.00587",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:26:40.501599Z",
+      "pdf_path": "pdfs/2311.00587v2.pdf",
+      "pdf_sha256": "186c590c2e09a2af19b0824e30762257e1f0dc9b1090aeed9bea02dc7342c3ec",
+      "published": "2023-11-01T15:32:50Z",
+      "query": "search:evaluation"
+    },
+    "2311.06595v3": {
+      "arxiv_id": "2311.06595",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:26:30.122505Z",
+      "pdf_path": "pdfs/2311.06595v3.pdf",
+      "pdf_sha256": "73f6f527b2afb420750245c1dc61584440a68a451d602eb8a4d3972a2a031757",
+      "published": "2023-11-11T15:40:21Z",
+      "query": "search:evaluation"
+    },
+    "2311.09476v2": {
+      "arxiv_id": "2311.09476",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:22:38.055753Z",
+      "pdf_path": "pdfs/2311.09476v2.pdf",
+      "pdf_sha256": "16f092b08cce88da551a15a978b51721199e93dc95df406089813411fa51ebec",
+      "published": "2023-11-16T00:39:39Z",
+      "query": "seed:evaluation"
+    },
+    "2312.10997v5": {
+      "arxiv_id": "2312.10997",
+      "arxiv_version": 5,
+      "fetched_at": "2026-12-19T11:23:17.817101Z",
+      "pdf_path": "pdfs/2312.10997v5.pdf",
+      "pdf_sha256": "396a0fadeb4cd40f5c8ccc36b73a0815f6cb4d7f6bfa53b6c48c1f9aba7c7e02",
+      "published": "2023-12-18T07:47:33Z",
+      "query": "seed:rag"
+    },
+    "2312.12430v3": {
+      "arxiv_id": "2312.12430",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:27:31.084771Z",
+      "pdf_path": "pdfs/2312.12430v3.pdf",
+      "pdf_sha256": "218a8c155abc9a6bb067f93fa143d20c7840fac39496a49319e5d0db4ea39f18",
+      "published": "2023-12-19T18:56:52Z",
+      "query": "search:reranking"
+    },
+    "2312.16098v1": {
+      "arxiv_id": "2312.16098",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:20.555151Z",
+      "pdf_path": "pdfs/2312.16098v1.pdf",
+      "pdf_sha256": "72eb0d0bb26c6c10e16c0edaf29bcc868f1070904d0289f6a25ea9c69b72746c",
+      "published": "2023-12-26T15:53:25Z",
+      "query": "search:reranking"
+    },
+    "2401.05998v1": {
+      "arxiv_id": "2401.05998",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:55.570582Z",
+      "pdf_path": "pdfs/2401.05998v1.pdf",
+      "pdf_sha256": "3ecb43c5431ca3e1ff92f2cd963b8cd1b34f6c9032ea01337a46360a41c4de37",
+      "published": "2024-01-11T15:57:38Z",
+      "query": "search:orchestration"
+    },
+    "2401.15884v3": {
+      "arxiv_id": "2401.15884",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:24:02.832434Z",
+      "pdf_path": "pdfs/2401.15884v3.pdf",
+      "pdf_sha256": "975aa1fd3c1b603126e93ff99d6504858b61301bf1d34c9df88ebe53a0b026cb",
+      "published": "2024-01-29T04:36:39Z",
+      "query": "seed:rag"
+    },
+    "2402.03216v5": {
+      "arxiv_id": "2402.03216",
+      "arxiv_version": 5,
+      "fetched_at": "2026-12-19T11:22:48.354041Z",
+      "pdf_path": "pdfs/2402.03216v5.pdf",
+      "pdf_sha256": "eb38e53565da260dc1f3d49708f45441936447a7f3c7d7ef025ff62ea3e1e575",
+      "published": "2024-02-05T17:26:49Z",
+      "query": "seed:reranking"
+    },
+    "2402.04559v4": {
+      "arxiv_id": "2402.04559",
+      "arxiv_version": 4,
+      "fetched_at": "2026-12-19T11:25:35.326473Z",
+      "pdf_path": "pdfs/2402.04559v4.pdf",
+      "pdf_sha256": "2a4015e2c972094e13cf02aa52bf91fa5dc7056d962adc87021d756aec418d97",
+      "published": "2024-02-07T03:37:19Z",
+      "query": "search:agents"
+    },
+    "2402.05863v1": {
+      "arxiv_id": "2402.05863",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:48.883539Z",
+      "pdf_path": "pdfs/2402.05863v1.pdf",
+      "pdf_sha256": "6c82190ab65f6b1bfaac3b016a10eb09be7d856354b929452209d0b8496ff828",
+      "published": "2024-02-08T17:51:48Z",
+      "query": "search:agents"
+    },
+    "2402.11626v1": {
+      "arxiv_id": "2402.11626",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:08.564359Z",
+      "pdf_path": "pdfs/2402.11626v1.pdf",
+      "pdf_sha256": "0734f9f464406658473aa63fde3b96b4c0d38dc926a0acb01cc3efae1f1d22b7",
+      "published": "2024-02-18T15:41:31Z",
+      "query": "search:rag"
+    },
+    "2402.16288v1": {
+      "arxiv_id": "2402.16288",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:40.405168Z",
+      "pdf_path": "pdfs/2402.16288v1.pdf",
+      "pdf_sha256": "bce2347d1ba0266dff9c27db3474a65c54198f3d07ef9fe5116122dabf68bae8",
+      "published": "2024-02-26T04:09:53Z",
+      "query": "search:memory"
+    },
+    "2403.05307v1": {
+      "arxiv_id": "2403.05307",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:23.571088Z",
+      "pdf_path": "pdfs/2403.05307v1.pdf",
+      "pdf_sha256": "f285129be154a326d58d3c23c0f8a48dfe547b1da0fa304f8d8c203fe3875ba7",
+      "published": "2024-03-08T13:34:20Z",
+      "query": "search:agents"
+    },
+    "2403.14197v1": {
+      "arxiv_id": "2403.14197",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:40.080216Z",
+      "pdf_path": "pdfs/2403.14197v1.pdf",
+      "pdf_sha256": "b967d87a0d5fce42274f33fa15eba70f4a93734df1a8c5359fa45ec859454f89",
+      "published": "2024-03-21T07:47:57Z",
+      "query": "search:rag"
+    },
+    "2403.16435v1": {
+      "arxiv_id": "2403.16435",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:34.395706Z",
+      "pdf_path": "pdfs/2403.16435v1.pdf",
+      "pdf_sha256": "b99c55946deb234ea82e018a7e8581a07f2f877f56903dfd488e6d28da2ac616",
+      "published": "2024-03-25T05:31:22Z",
+      "query": "search:reranking"
+    },
+    "2405.13002v1": {
+      "arxiv_id": "2405.13002",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:57.905515Z",
+      "pdf_path": "pdfs/2405.13002v1.pdf",
+      "pdf_sha256": "c7271545025e69f6ff9960f417df34ddab9a8e479804721f535ebeefaa6c6768",
+      "published": "2024-05-12T09:48:28Z",
+      "query": "search:rag"
+    },
+    "2405.19893v1": {
+      "arxiv_id": "2405.19893",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:29.663723Z",
+      "pdf_path": "pdfs/2405.19893v1.pdf",
+      "pdf_sha256": "28d13216b0f94f8a469b0b145db4a1b18e590857f3c6e147ea889fd5108860a5",
+      "published": "2024-05-30T09:50:38Z",
+      "query": "search:rag"
+    },
+    "2406.01893v2": {
+      "arxiv_id": "2406.01893",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:29:06.732189Z",
+      "pdf_path": "pdfs/2406.01893v2.pdf",
+      "pdf_sha256": "2b3d92de86db6263f21a2d0e44284db2b338b3af903461cfc76132ed70e14a40",
+      "published": "2024-06-04T01:57:37Z",
+      "query": "search:orchestration"
+    },
+    "2406.03790v2": {
+      "arxiv_id": "2406.03790",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:24:22.837761Z",
+      "pdf_path": "pdfs/2406.03790v2.pdf",
+      "pdf_sha256": "69374ae3707ffdc64aa709dda18f86a2cf35cd4cade8808e237dd35ea9383034",
+      "published": "2024-06-06T07:01:50Z",
+      "query": "search:rag"
+    },
+    "2406.12433v4": {
+      "arxiv_id": "2406.12433",
+      "arxiv_version": 4,
+      "fetched_at": "2026-12-19T11:27:16.158924Z",
+      "pdf_path": "pdfs/2406.12433v4.pdf",
+      "pdf_sha256": "8cb129dc761a5ead78680e844cc4fc128d4e87b281ea7a7cf197570f87ff65ba",
+      "published": "2024-06-18T09:29:18Z",
+      "query": "search:reranking"
+    },
+    "2406.16167v1": {
+      "arxiv_id": "2406.16167",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:43.349844Z",
+      "pdf_path": "pdfs/2406.16167v1.pdf",
+      "pdf_sha256": "5d0cb8f7c6c62e16fa69da247d259f29aa27541f8baf681d784b4596eb2ab8e8",
+      "published": "2024-06-23T17:18:19Z",
+      "query": "search:rag"
+    },
+    "2406.17305v2": {
+      "arxiv_id": "2406.17305",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:26:52.918678Z",
+      "pdf_path": "pdfs/2406.17305v2.pdf",
+      "pdf_sha256": "263ead6081e9fd63c774340b005a32a754ee93f790e2a6ea4e1756a10741e89c",
+      "published": "2024-06-25T06:24:50Z",
+      "query": "search:evaluation"
+    },
+    "2407.01231v1": {
+      "arxiv_id": "2407.01231",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:45.156432Z",
+      "pdf_path": "pdfs/2407.01231v1.pdf",
+      "pdf_sha256": "66f96049a46fc6eddd79db94c5742e989d7b6a0e612188ff8e0a34abac3c2b2f",
+      "published": "2024-07-01T12:22:46Z",
+      "query": "search:agents"
+    },
+    "2407.03955v1": {
+      "arxiv_id": "2407.03955",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:26:26.410502Z",
+      "pdf_path": "pdfs/2407.03955v1.pdf",
+      "pdf_sha256": "1ea82a78f8f4ebe2563d9a7b5f41bee194667ce40f92e7ae9e69030f8bcf441e",
+      "published": "2024-07-04T14:20:12Z",
+      "query": "search:evaluation"
+    },
+    "2410.06932v1": {
+      "arxiv_id": "2410.06932",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:28.150217Z",
+      "pdf_path": "pdfs/2410.06932v1.pdf",
+      "pdf_sha256": "eb0a3dd21848cdec157a15fd0acd6f985646aaeedbf55b99bb50a95026b9580c",
+      "published": "2024-10-09T14:26:20Z",
+      "query": "search:agents"
+    },
+    "2410.10813v2": {
+      "arxiv_id": "2410.10813",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:28:10.977177Z",
+      "pdf_path": "pdfs/2410.10813v2.pdf",
+      "pdf_sha256": "05c5d055201466a241a56e082cdd02d39ad566fa04b3804891983e4e069a3fda",
+      "published": "2024-10-14T17:59:44Z",
+      "query": "search:memory"
+    },
+    "2410.14569v3": {
+      "arxiv_id": "2410.14569",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:25:57.987786Z",
+      "pdf_path": "pdfs/2410.14569v3.pdf",
+      "pdf_sha256": "2ca27b53448b1de3d18522565dee376ced7b8fc0f8ab45205f1379fca6fcf7a9",
+      "published": "2024-10-18T16:16:34Z",
+      "query": "search:agents"
+    },
+    "2410.15667v1": {
+      "arxiv_id": "2410.15667",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:26:33.480564Z",
+      "pdf_path": "pdfs/2410.15667v1.pdf",
+      "pdf_sha256": "6198506ff5700dd6a430423b53363bb533b54168fa6381b131817480a980bca6",
+      "published": "2024-10-21T06:11:38Z",
+      "query": "search:evaluation"
+    },
+    "2411.00437v2": {
+      "arxiv_id": "2411.00437",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:24:50.495284Z",
+      "pdf_path": "pdfs/2411.00437v2.pdf",
+      "pdf_sha256": "1f5acd093c8c21685186077cece420c42a86e6c00027d869899f52c19efee0e1",
+      "published": "2024-11-01T08:02:09Z",
+      "query": "search:rag"
+    },
+    "2411.05508v2": {
+      "arxiv_id": "2411.05508",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:28:02.219321Z",
+      "pdf_path": "pdfs/2411.05508v2.pdf",
+      "pdf_sha256": "6f8ddbcf1a6d084f56fb333a30431e8a067514b711fb5f2cc33b984a6c1e902c",
+      "published": "2024-11-08T12:08:17Z",
+      "query": "search:reranking"
+    },
+    "2502.01113v3": {
+      "arxiv_id": "2502.01113",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:24:46.975920Z",
+      "pdf_path": "pdfs/2502.01113v3.pdf",
+      "pdf_sha256": "7b21153c7f1d9bd16125800720e1ce5fe9a480a0b934ccef48c901be94153635",
+      "published": "2025-02-03T07:04:29Z",
+      "query": "search:rag"
+    },
+    "2504.10286v2": {
+      "arxiv_id": "2504.10286",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:25:52.636042Z",
+      "pdf_path": "pdfs/2504.10286v2.pdf",
+      "pdf_sha256": "2f1a29a690e11369b9941d045575b2f86c8f66861b598684bac0a94c0234ef30",
+      "published": "2025-04-14T14:53:31Z",
+      "query": "search:agents"
+    },
+    "2504.12342v2": {
+      "arxiv_id": "2504.12342",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:26:23.131376Z",
+      "pdf_path": "pdfs/2504.12342v2.pdf",
+      "pdf_sha256": "b59de0e97a3cc9c4b7f4a763a6fa8eb85de73e7787939cf7c448b3a328ee99b3",
+      "published": "2025-04-15T07:25:40Z",
+      "query": "search:evaluation"
+    },
+    "2505.13757v2": {
+      "arxiv_id": "2505.13757",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:27:45.241104Z",
+      "pdf_path": "pdfs/2505.13757v2.pdf",
+      "pdf_sha256": "4018f4874cfb1bb34daad9ffabddb130b418911eec8db26d9b1e54b049044e28",
+      "published": "2025-05-19T22:10:27Z",
+      "query": "search:reranking"
+    },
+    "2505.14462v2": {
+      "arxiv_id": "2505.14462",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:26:48.794019Z",
+      "pdf_path": "pdfs/2505.14462v2.pdf",
+      "pdf_sha256": "42316c8118e5245a519aa9d126431d327fff4babe38393dd2de1d23f3db9932b",
+      "published": "2025-05-20T14:57:16Z",
+      "query": "search:evaluation"
+    },
+    "2506.00066v1": {
+      "arxiv_id": "2506.00066",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:29:03.384413Z",
+      "pdf_path": "pdfs/2506.00066v1.pdf",
+      "pdf_sha256": "13d09def93bd05f3e5ffabbae3ac8ce15fc3b62082048e059aed1b1349ee121f",
+      "published": "2025-05-29T13:57:00Z",
+      "query": "search:orchestration"
+    },
+    "2506.01475v1": {
+      "arxiv_id": "2506.01475",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:26:19.041797Z",
+      "pdf_path": "pdfs/2506.01475v1.pdf",
+      "pdf_sha256": "c9d96f5d7cf7c35917aa884f39a0ba4da9020adccc32c6568d18308f99b700ff",
+      "published": "2025-06-02T09:35:07Z",
+      "query": "search:agents"
+    },
+    "2506.03487v3": {
+      "arxiv_id": "2506.03487",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:27:41.461496Z",
+      "pdf_path": "pdfs/2506.03487v3.pdf",
+      "pdf_sha256": "c9f97faa8db40e9b5b80bc6f07715f9a8ed8b9d0c31d73c14eea64d4d0f9af4e",
+      "published": "2025-06-04T02:00:44Z",
+      "query": "search:reranking"
+    },
+    "2507.22606v1": {
+      "arxiv_id": "2507.22606",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:29:45.742388Z",
+      "pdf_path": "pdfs/2507.22606v1.pdf",
+      "pdf_sha256": "e0fb33268ff714f076f5d55fc59a8de11c56a4b82e2ca63196b018d8c4c1b446",
+      "published": "2025-07-30T12:22:30Z",
+      "query": "search:orchestration"
+    },
+    "2508.12282v1": {
+      "arxiv_id": "2508.12282",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:26:56.589802Z",
+      "pdf_path": "pdfs/2508.12282v1.pdf",
+      "pdf_sha256": "adf45ea2441507fd37aa0c95b4cc3a03ae0c43c0f0bf6a7e38405f2f82ea5fa1",
+      "published": "2025-08-17T08:12:59Z",
+      "query": "search:evaluation"
+    },
+    "2509.04537v3": {
+      "arxiv_id": "2509.04537",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:26:07.423066Z",
+      "pdf_path": "pdfs/2509.04537v3.pdf",
+      "pdf_sha256": "b1f311b641b607ab0ec7454fb1d991d1a1c648255041db410b28efc95a478d75",
+      "published": "2025-09-04T08:09:42Z",
+      "query": "search:agents"
+    },
+    "2509.07163v1": {
+      "arxiv_id": "2509.07163",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:27.384949Z",
+      "pdf_path": "pdfs/2509.07163v1.pdf",
+      "pdf_sha256": "4aa80e944f4d641c2853d877cb5c87f3d3f5e97f6059152dc7c740191dd27e8e",
+      "published": "2025-09-08T19:24:09Z",
+      "query": "search:reranking"
+    },
+    "2509.10467v1": {
+      "arxiv_id": "2509.10467",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:01.944422Z",
+      "pdf_path": "pdfs/2509.10467v1.pdf",
+      "pdf_sha256": "4f4e7009a45be28060eb1390302d2bae06715b5e47ed3f5b750a005250da92b2",
+      "published": "2025-08-22T14:24:48Z",
+      "query": "search:rag"
+    },
+    "2510.04851v1": {
+      "arxiv_id": "2510.04851",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:29:10.472064Z",
+      "pdf_path": "pdfs/2510.04851v1.pdf",
+      "pdf_sha256": "41095dcda9fc4cf1da6ead4bcc473bd4b5cf3cbeb92408cce7ea19a266d936b6",
+      "published": "2025-10-06T14:39:53Z",
+      "query": "search:orchestration"
+    },
+    "2510.08601v1": {
+      "arxiv_id": "2510.08601",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:51.598830Z",
+      "pdf_path": "pdfs/2510.08601v1.pdf",
+      "pdf_sha256": "e1b44d089f7b5c695cee53dc99a29ce9835c89e282f71e19ade96b13dcbd1ff2",
+      "published": "2025-10-07T03:32:53Z",
+      "query": "search:memory"
+    },
+    "2512.16236v1": {
+      "arxiv_id": "2512.16236",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:23.966315Z",
+      "pdf_path": "pdfs/2512.16236v1.pdf",
+      "pdf_sha256": "4dea08e5631e4b1dd0e976a6c47b041a9a81b86fc96b7587a954f8a166b6dfda",
+      "published": "2025-12-18T06:29:37Z",
+      "query": "search:reranking"
+    },
+    "2601.01885v3": {
+      "arxiv_id": "2601.01885",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:28:36.981021Z",
+      "pdf_path": "pdfs/2601.01885v3.pdf",
+      "pdf_sha256": "03ccd0aeabb6ee742d376034ec95ef5a692cbbb6a9af9cf3f2371260b8c61622",
+      "published": "2026-01-05T08:24:16Z",
+      "query": "search:memory"
+    },
+    "2601.11903v1": {
+      "arxiv_id": "2601.11903",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:29:37.071579Z",
+      "pdf_path": "pdfs/2601.11903v1.pdf",
+      "pdf_sha256": "ae40748989b71f6b4d5eb5561c0cd0d386039dbdb9ef522b4c7089e2394b0200",
+      "published": "2026-01-17T04:09:02Z",
+      "query": "search:orchestration"
+    },
+    "2601.18733v1": {
+      "arxiv_id": "2601.18733",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:29:33.747392Z",
+      "pdf_path": "pdfs/2601.18733v1.pdf",
+      "pdf_sha256": "cd30d133a40d7978f3374674d008c73ca2ad6d984e5c1fcd72acc0d2f54b1579",
+      "published": "2026-01-26T17:56:19Z",
+      "query": "search:orchestration"
+    },
+    "2601.20623v1": {
+      "arxiv_id": "2601.20623",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:48.898923Z",
+      "pdf_path": "pdfs/2601.20623v1.pdf",
+      "pdf_sha256": "d87c8feb58e3939a7df8348b6303ec1168b13179d85f0dbafd96ee0cdfadfec1",
+      "published": "2026-01-28T13:57:14Z",
+      "query": "search:reranking"
+    },
+    "2603.04647v1": {
+      "arxiv_id": "2603.04647",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:32.975539Z",
+      "pdf_path": "pdfs/2603.04647v1.pdf",
+      "pdf_sha256": "2b8315a21a2a1d026f93a0a1a701ce89c9a12cfe4848d2f18ab7f733cd7b165c",
+      "published": "2026-03-04T22:21:04Z",
+      "query": "search:rag"
+    },
+    "2603.14217v3": {
+      "arxiv_id": "2603.14217",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:27:00.203025Z",
+      "pdf_path": "pdfs/2603.14217v3.pdf",
+      "pdf_sha256": "464bbc84613512087fe9e08c1e1757f46e7d157b751b83cf070e7253fc40d3e1",
+      "published": "2026-03-15T04:36:16Z",
+      "query": "search:evaluation"
+    },
+    "2603.22823v3": {
+      "arxiv_id": "2603.22823",
+      "arxiv_version": 3,
+      "fetched_at": "2026-12-19T11:26:10.794455Z",
+      "pdf_path": "pdfs/2603.22823v3.pdf",
+      "pdf_sha256": "6c3bd1bd9fab29da93ab7bbad312d2e19600303da86f8644344bda7e89795869",
+      "published": "2026-03-24T05:50:58Z",
+      "query": "search:agents"
+    },
+    "2604.07274v1": {
+      "arxiv_id": "2604.07274",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:26:37.071555Z",
+      "pdf_path": "pdfs/2604.07274v1.pdf",
+      "pdf_sha256": "414bf41c46363b3e01c00406c194251e064e18315cfe319166f19374d1373ab6",
+      "published": "2026-04-08T16:37:22Z",
+      "query": "search:evaluation"
+    },
+    "2606.28450v1": {
+      "arxiv_id": "2606.28450",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:14.840010Z",
+      "pdf_path": "pdfs/2606.28450v1.pdf",
+      "pdf_sha256": "a4475936bf89a4b1c8f8a79e1f7873e79b1f6d5c756bd48fbf54b43f9ebc819a",
+      "published": "2026-06-26T09:32:11Z",
+      "query": "search:agents"
+    },
+    "2606.30906v2": {
+      "arxiv_id": "2606.30906",
+      "arxiv_version": 2,
+      "fetched_at": "2026-12-19T11:28:59.989865Z",
+      "pdf_path": "pdfs/2606.30906v2.pdf",
+      "pdf_sha256": "e7d98aaedf3d12ef79cbd22590f7d480fd45b053c91ef852100c1ff018372a8e",
+      "published": "2026-06-29T20:56:37Z",
+      "query": "search:orchestration"
+    },
+    "2607.01852v1": {
+      "arxiv_id": "2607.01852",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:36.339174Z",
+      "pdf_path": "pdfs/2607.01852v1.pdf",
+      "pdf_sha256": "c7ddcaa62cf3f4f911e0fb9b6bbe85c3973bde45fb1070b29f43c26cbaaeffd9",
+      "published": "2026-07-02T08:12:35Z",
+      "query": "search:rag"
+    },
+    "2607.14574v1": {
+      "arxiv_id": "2607.14574",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:26:14.136585Z",
+      "pdf_path": "pdfs/2607.14574v1.pdf",
+      "pdf_sha256": "c2d86e4220c79a9071811d420b5104c7f6614e1baf82d8b402da5b3000748bab",
+      "published": "2026-07-16T05:11:42Z",
+      "query": "search:agents"
+    },
+    "2607.18152v1": {
+      "arxiv_id": "2607.18152",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:52.224730Z",
+      "pdf_path": "pdfs/2607.18152v1.pdf",
+      "pdf_sha256": "f2042d44e93a37e31c4b5dfaec20b902611181467e8074bca9116877faa1aeef",
+      "published": "2026-07-20T16:50:20Z",
+      "query": "search:reranking"
+    },
+    "2607.24767v1": {
+      "arxiv_id": "2607.24767",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:24:53.910549Z",
+      "pdf_path": "pdfs/2607.24767v1.pdf",
+      "pdf_sha256": "0151004faae838698767ac620c4ca83acb5fb96cc531ba3dcaa430b03f45ef30",
+      "published": "2026-06-08T13:55:14Z",
+      "query": "search:rag"
+    },
+    "2607.25297v1": {
+      "arxiv_id": "2607.25297",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:25:18.280097Z",
+      "pdf_path": "pdfs/2607.25297v1.pdf",
+      "pdf_sha256": "a751221fbd9754be12e1c5ebb683ec80ae02dc362b5c688a6d8e26bcb2339503",
+      "published": "2026-07-28T05:17:34Z",
+      "query": "search:agents"
+    },
+    "2607.27919v1": {
+      "arxiv_id": "2607.27919",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:48.207555Z",
+      "pdf_path": "pdfs/2607.27919v1.pdf",
+      "pdf_sha256": "31568201d2496c27338111420a38b33b10e02ac796fd91d7f0683fb368a5b0fe",
+      "published": "2026-07-30T09:30:03Z",
+      "query": "search:memory"
+    },
+    "2608.08143v1": {
+      "arxiv_id": "2608.08143",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:03.995479Z",
+      "pdf_path": "pdfs/2608.08143v1.pdf",
+      "pdf_sha256": "3b56362ee36b8a878c0a4b510cc124496a778db0f811947f47a519c9b5dcbde3",
+      "published": "2026-08-08T14:04:12Z",
+      "query": "search:evaluation"
+    },
+    "2608.11788v1": {
+      "arxiv_id": "2608.11788",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:18.914655Z",
+      "pdf_path": "pdfs/2608.11788v1.pdf",
+      "pdf_sha256": "962bb8484768c81c7a819bc3962cca01250437183b8ed3b1028c7df8e0eb66c3",
+      "published": "2026-08-12T08:28:44Z",
+      "query": "search:memory"
+    },
+    "2609.02366v1": {
+      "arxiv_id": "2609.02366",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:11.680306Z",
+      "pdf_path": "pdfs/2609.02366v1.pdf",
+      "pdf_sha256": "cebc6b18d1825de9133393cbe7adffb0b4d42c57153c853cb4bfe15ab082c01f",
+      "published": "2026-09-02T09:37:16Z",
+      "query": "search:evaluation"
+    },
+    "2609.36577v1": {
+      "arxiv_id": "2609.36577",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:28:22.637442Z",
+      "pdf_path": "pdfs/2609.36577v1.pdf",
+      "pdf_sha256": "a3ba4100abe1ab6e3730d91fa66d0e7fd2097e821374e4dc451c61d856dc7032",
+      "published": "2026-09-29T02:55:07Z",
+      "query": "search:memory"
+    },
+    "2610.32318v1": {
+      "arxiv_id": "2610.32318",
+      "arxiv_version": 1,
+      "fetched_at": "2026-12-19T11:27:55.576445Z",
+      "pdf_path": "pdfs/2610.32318v1.pdf",
+      "pdf_sha256": "c3cf9e73b5dbb914874a7ab9e7602e639d94a048ff54f568b7201ad001c7443c",
+      "published": "2026-10-23T08:16:13Z",
+      "query": "search:reranking"
+    }
+  },
+  "snapshot_version": "eval-snapshot-v1"
+}
