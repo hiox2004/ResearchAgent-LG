@@ -1,0 +1,1501 @@
+{
+  "version": "gold-v2",
+  "snapshot_version": "eval-snapshot-v1",
+  "review_status": "drafted and audited by agents (Opus audit pass against the PDF pages + blind cross-check by separate Sonnet reviewers; partly verdicts rewritten and re-reviewed); mechanically verified (quotes on their pages, copy and duplicate filters, chunk coverage); not human-reviewed",
+  "questions": [
+    {
+      "id": "n001",
+      "question": "In the 2020 retrieval-augmented seq2seq models, how do the per-sequence and per-token variants differ in how they use the retrieved documents?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 3,
+          "quote": "In one approach, RAG-Sequence, the model uses the same document to predict each target token. The second approach, RAG-Token, can predict each target token based on a different document.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "n002",
+      "question": "When the Wikipedia index was swapped between a 2016 and a 2018 dump to answer questions about world leaders, what accuracy did the model reach with each matching index?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 8,
+          "quote": "RAG answers 70% correctly using the 2016 index for 2016 world leaders and 68% using the 2018 index for 2018 world leaders.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n003",
+      "question": "When the learned dense retriever of a retrieval-augmented generator was replaced by BM25, on which task did BM25 do best, and what explanation was given?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 7,
+          "quote": "For FEVER, BM25 performs best, perhaps since FEVER claims are heavily entity-centric and thus well-suited for word overlap-based retrieval.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n004",
+      "question": "How are the critique labels put into the generator's training data in the approach that trains one LM to emit retrieval and critique tokens, and what overhead does this avoid?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2310.11511",
+          "page": 2,
+          "quote": "are inserted offline into the original corpus by a trained critic model. This eliminates the need to host a critic model during training, reducing overhead.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n005",
+      "question": "What text unit counts as one segment in the experiments of the model that predicts retrieval and critique tokens segment by segment?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2310.11511",
+          "page": 3,
+          "quote": "In this paper, we treat one sentence as a segment in our experiments, but our framework is applicable to any segment unit (i.e., sub-sentence).",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n006",
+      "question": "How was the learning rate scheduled when training the original attention-only translation model, and how many warmup steps were used?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "1706.03762",
+          "page": 7,
+          "quote": "This corresponds to increasing the learning rate linearly for the first warmup_steps training steps, and decreasing it thereafter proportionally to the inverse square root of the step number. We used warmup_steps = 4000.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n007",
+      "question": "What effect did label smoothing have on perplexity when training the attention-only translation model, and what did it improve?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "1706.03762",
+          "page": 8,
+          "quote": "This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n008",
+      "question": "When the number of attention heads was varied at constant computation, how did a single head and a very large number of heads compare with the best setting?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "1706.03762",
+          "page": 9,
+          "quote": "While single-head attention is 0.9 BLEU worse than the best setting, quality also drops off with too many heads.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n009",
+      "question": "In the corrective retrieval method's inference algorithm, what knowledge is passed to the generator when the evaluator's confidence is ambiguous?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2401.15884",
+          "page": 5,
+          "quote": "else if Confidence == [AMBIGUOUS] then 10 Internal_Knowledge = Knowledge_Refine(x, D) 11 External_Knowledge = Web_Search(W Rewrites x for searching) 12 k = Internal_Knowledge + External_Knowledge",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n010",
+      "question": "How did the chunk-retrieval language model with a 2-trillion-token database limit test set leakage between its training data and evaluation documents?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2112.04426",
+          "page": 3,
+          "quote": "To limit test set leakage, we compute the 13-gram Jaccard similarity between train and test documents using the MinHash scheme and remove all training documents with high similarity (0.8 or higher) to a validation or test set document.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n012",
+      "question": "Two retrieval-augmented models keep the document side of their retriever frozen: the 2020 BART-based generator and DeepMind's trillion-token chunk retriever. What reason does each give?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 4,
+          "quote": "Updating the document encoder BERTd during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [20].",
+          "group": ""
+        },
+        {
+          "arxiv_id": "2112.04426",
+          "page": 2,
+          "quote": "We use a frozen model to avoid having to periodically re-compute embeddings over the entire database during training.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n013",
+      "question": "How few labeled training examples did a BERT dual-encoder retriever need to beat BM25 on the Natural Questions development set?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2004.04906",
+          "page": 6,
+          "quote": "As is shown, a dense passage retriever trained using only 1,000 examples already outperforms BM25.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2004.04906",
+          "page": 5,
+          "quote": "Our DPR trained using 1,000 examples already outperforms BM25.",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n014",
+      "question": "Why did a learned dense retriever do worse than BM25 on SQuAD while beating it on the other open-domain QA datasets?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2004.04906",
+          "page": 5,
+          "quote": "We conjecture that the lower performance on SQuAD is due to two reasons. First, the annotators wrote questions after seeing the passage. As a result, there is a high lexical overlap between passages and questions, which gives BM25 a clear advantage. Second, the data was collected from only 500+ Wikipedia articles and thus the distribution of training examples is extremely biased",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n015",
+      "question": "When training a dual-encoder retriever with in-batch negatives, what happened when one versus two extra BM25 hard negatives were added?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2004.04906",
+          "page": 6,
+          "quote": "We find that adding a single BM25 negative passage improves the result substantially while adding two does not help further.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n016",
+      "question": "If a retriever's document encoder keeps changing during language-model pre-training, how can the nearest-neighbour search index be kept usable?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2002.08909",
+          "page": 4,
+          "quote": "Our solution is to “refresh” the index by asynchronously re-embedding and re-indexing all documents every several hundred training steps.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n017",
+      "question": "Which masking strategy did retrieval-augmented masked-language-model pre-training use so that predicting the masked tokens requires world knowledge?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2002.08909",
+          "page": 5,
+          "quote": "To focus on problems that require world knowledge, we mask salient spans such as “United Kingdom” or “July 1969”.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n018",
+      "question": "In REALM, how does the model handle masked tokens that do not need any retrieved knowledge to be predicted?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2002.08909",
+          "page": 5,
+          "quote": "We model this by adding an empty null document ∅to the top k retrieved documents, allowing appropriate credit to be assigned to a consistent sink when no retrieval is necessary.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n019",
+      "question": "Compared with pure chain-of-thought, what does an agent that interleaves reasoning, actions and observations gain and lose, according to its HotpotQA error analysis?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 6,
+          "quote": "while interleaving reasoning, action and observation steps improves ReAct’s groundedness and trustworthiness, such a structural constraint also reduces its flexibility in formulating reasoning steps, leading to more reasoning error rate than CoT.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n020",
+      "question": "What frequent failure loop was observed in agents that alternate thoughts and Wikipedia actions?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 6,
+          "quote": "We note that there is one frequent error pattern specific to ReAct, in which the model repetitively generates the previous thoughts and actions",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n021",
+      "question": "A language model that teaches itself to call APIs from a handful of demonstrations was given which set of tools?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2302.04761",
+          "page": 1,
+          "quote": "We incorporate a range of tools, including a calculator, a Q&A system, a search engine, a translation system, and a calendar.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n023",
+      "question": "When a model annotates its own training text with candidate API calls, by what criterion are calls kept?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2302.04761",
+          "page": 3,
+          "quote": "adding the API call and its result reduces the loss by at least τf, compared to not doing any API call or obtaining no result from it.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n025",
+      "question": "What pass@1 accuracy did an agent that learns from verbal self-reflection reach on HumanEval, and what did GPT-4 score?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2303.11366",
+          "page": 1,
+          "quote": "Reflexion achieves a 91% pass@1 accuracy on the HumanEval coding benchmark, surpassing the previous state-of-the-art GPT-4 that achieves 80%.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n027",
+      "question": "According to the 2023 survey of LLM-based autonomous agents, which four modules make up an agent, and what is the profiling module for?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2308.11432",
+          "page": 4,
+          "quote": "which is composed of a profiling module, a memory module, a planning module, and an action module. The purpose of the profiling module is to identify the role of the agent.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n028",
+      "question": "What limits how much an LLM agent can keep in short-term memory?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2308.11432",
+          "page": 6,
+          "quote": "In practice, implementing short-term memory is straightforward and can enhance an agent’s ability to perceive recent or contextually sensitive behaviors and observations. However, the limited context window of LLMs restricts incorporating comprehensive",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n029",
+      "question": "At roughly what model size does adding step-by-step reasoning to few-shot exemplars start to help, and what goes wrong with smaller models?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2201.11903",
+          "page": 4,
+          "quote": "chain-of-thought prompting does not positively impact performance for small models, and only yields performance gains when used with models of ∼100B parameters. We qualitatively found that models of smaller scale produced fluent but illogical chains of thought, leading to lower performance than standard prompting.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n030",
+      "question": "What did prompting a 540B-parameter model with a few reasoning exemplars achieve on GSM8K, relative to a finetuned GPT-3?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2201.11903",
+          "page": 1,
+          "quote": "prompting a PaLM 540B with just eight chain-of-thought exemplars achieves state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n031",
+      "question": "How is the faithfulness score computed in the reference-free RAG evaluation framework that integrates with LlamaIndex and LangChain?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2309.15217",
+          "page": 3,
+          "quote": "The final faithfulness score, F, is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n032",
+      "question": "In Ragas, what is the context relevance dimension meant to capture?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2309.15217",
+          "page": 3,
+          "quote": "context relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n034",
+      "question": "How many Wikipedia pages was the WikiEval dataset built from?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2309.15217",
+          "page": 4,
+          "quote": "we first selected 50 Wikipedia pages covering events that have happened since the start of",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "n035",
+      "question": "What statistical technique does the RAG-evaluation framework that fine-tunes lightweight judges on synthetic data use to correct judge errors and give confidence intervals?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2311.09476",
+          "page": 2,
+          "quote": "ARES scores the different RAG systems being assessed using prediction-powered inference (PPI; Angelopoulos et al. 2023) to improve model-based evaluation accuracy and provide statistical confidence intervals for RAG scoring.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2311.09476",
+          "page": 1,
+          "quote": "ARES provides confidence intervals for its scoring by leveraging prediction-powered inference (PPI; Angelopoulos et al. 2023).",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n036",
+      "question": "In ARES, which model generates the synthetic queries and answers, and which model is fine-tuned as the judge?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2311.09476",
+          "page": 5,
+          "quote": "For generating our synthetic datasets, we use FLAN-T5 XXL (Chung et al., 2022). We selected DeBERTa-v3-Large (He et al., 2021) for our fine-tuned LLM judge.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "n037",
+      "question": "Two 2023 automated RAG evaluation frameworks, one prompt-based and one with fine-tuned judges, score the same three quality dimensions. What are they?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2309.15217",
+          "page": 3,
+          "quote": "We focus in particular three quality aspects, which we argue are of central importance. First, faithfulness refers to the idea that the answer should be grounded in the given context.",
+          "group": ""
+        },
+        {
+          "arxiv_id": "2311.09476",
+          "page": 2,
+          "quote": "it defines three separate judge models to perform three classification tasks (context relevance, answer faithfulness, and answer relevance).",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n038",
+      "question": "How often did GPT-4's verdicts on chatbot answers agree with human preferences, and how does that compare with agreement among humans?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 1,
+          "quote": "strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2306.05685",
+          "page": 10,
+          "quote": "strong LLMs can achieve an agreement rate of over 80%, on par with the level of agreement among human experts",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n039",
+      "question": "What is verbosity bias in an LLM judge?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 5,
+          "quote": "Verbosity bias is when an LLM judge favors longer, verbose responses, even if they are not as clear, high-quality, or accurate as shorter alternatives.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n040",
+      "question": "In the MT-Bench study, why do LLM judges struggle to grade math and reasoning answers?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 6,
+          "quote": "LLMs are known to have limited math and reasoning capability [10], which results in its failure of grading such questions because they do not know the correct answers.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n041",
+      "question": "Why might a zero-shot retrieval benchmark assembled from 18 existing datasets unfairly favour BM25-style lexical retrievers?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2104.08663",
+          "page": 2,
+          "quote": "there can be a strong lexical bias present in datasets included within the benchmark, likely as lexical models are pre-dominantly used during the annotation or creation of datasets.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2104.08663",
+          "page": 8,
+          "quote": "Many BEIR datasets are found to be subject to a lexical bias, i.e. a lexical based retrieval system like TF-IDF or BM25 has been used to retrieve the candidates for annotation.",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n042",
+      "question": "Does a retriever's in-domain MS MARCO score predict how well it generalizes zero-shot to other domains?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2104.08663",
+          "page": 6,
+          "quote": "In-domain performance is not a good indicator for out-of-domain generalization. We observe BM25 heavily underperforms neural approaches by 7-18 points on in-domain MS MARCO.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n043",
+      "question": "When used to re-rank, how much faster than BERT-based rankers is the BERT ranker that encodes query and document separately and matches tokens with MaxSim?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2004.12832",
+          "page": 2,
+          "quote": "it delivers over 170× speedup (and requires 14,000× fewer FLOPs) relative to existing BERT-based models",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2004.12832",
+          "page": 7,
+          "quote": "by over 170× in latency and 13,900× in FLOPs",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n044",
+      "question": "By how much did residual compression and denoised supervision shrink the space footprint of a token-level multi-vector retriever?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2112.01488",
+          "page": 1,
+          "quote": "while reducing the space footprint of late interaction models by 6-10×.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2112.01488",
+          "page": 2,
+          "quote": "to reduce the space footprint of late interaction by 6-10× while preserving quality.",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n045",
+      "question": "What is the main storage drawback of token-level multi-vector retrievers compared with single-vector ones?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2112.01488",
+          "page": 1,
+          "quote": "existing late interaction systems impose an order-of-magnitude larger space footprint than single-vector models, as they must store billions of small vectors for web-scale collections.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n047",
+      "question": "What cost does training a compressed late-interaction retriever with large-scale distillation and hard negatives add, compared with the original training recipe?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2112.01488",
+          "page": 10,
+          "quote": "large-scale distillation with hard negatives increases system complexity and accordingly increases training cost, when compared with the straightforward training paradigm of the original ColBERT model.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n048",
+      "question": "Which three retrieval functionalities can a single multi-lingual embedding model trained with self-knowledge distillation perform at once?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2402.03216",
+          "page": 1,
+          "quote": "It can simultaneously accomplish the three common retrieval functionalities: dense retrieval, multi-vector retrieval, and sparse retrieval.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n049",
+      "question": "What is the longest input, in tokens, that the M3 embedding model can process?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2402.03216",
+          "page": 1,
+          "quote": "spanning from short sentences to long documents of up to 8,192 tokens.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n050",
+      "question": "What serves as the teacher signal in self-knowledge distillation for a multi-function embedding model?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2402.03216",
+          "page": 1,
+          "quote": "we propose a novel self-knowledge distillation approach, where the relevance scores from different retrieval functionalities can be integrated as the teacher signal",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n051",
+      "question": "Which three signals does a believable agent's memory retrieval combine to decide which memories to surface?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2304.03442",
+          "page": 2,
+          "quote": "A memory retrieval model combines relevance, recency, and importance to surface the records needed to inform the agent’s moment-to-moment behavior.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n052",
+      "question": "How is the recency of a memory scored in the agent architecture with a memory stream?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2304.03442",
+          "page": 9,
+          "quote": "we treat recency as an exponential decay function over the number of sandbox game hours since the memory was last retrieved.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n054",
+      "question": "What operating-system idea is borrowed to give an LLM the illusion of a context window larger than its real one?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2310.08560",
+          "page": 1,
+          "quote": "we propose virtual context management, a technique drawing inspiration from hierarchical memory systems in traditional operating systems which provide the illusion of an extended virtual memory via paging between physical memory and disk.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n055",
+      "question": "With which underlying model did the self-managing-memory LLM system perform much worse, and why?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2310.08560",
+          "page": 7,
+          "quote": "MemGPT has significantly degraded performance using GPT-3.5, due to its limited function calling capabilities, and performs best using GPT-4.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "n056",
+      "question": "Are extended-context versions of language models better at using information in their input than the standard versions?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2307.03172",
+          "page": 2,
+          "quote": "we find that models often have identical performance to their extended-context counterparts, indicating that extended-context models are not necessarily better at using their input context",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n057",
+      "question": "In the worst case, how did GPT-3.5-Turbo's multi-document QA accuracy with 20 or 30 documents compare with answering without any documents?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2307.03172",
+          "page": 5,
+          "quote": "in the worst case, performance in 20- and 30-document settings is lower than performance without any input documents (i.e., closed-book performance; 56.1%).",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n058",
+      "question": "What is 'conversation programming' in the 2023 Microsoft multi-agent framework?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2308.08155",
+          "page": 2,
+          "quote": "A fundamental insight of AutoGen is to simplify and unify complex LLM application workflows as multi-agent conversations. So AutoGen adopts a programming paradigm centered around these inter-agent conversations. We refer to this paradigm as conversation programming",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n059",
+      "question": "In the multi-agent software-company framework driven by standardized operating procedures, how do agents share information with each other?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2308.00352",
+          "page": 4,
+          "quote": "Agents use a shared message pool to publish structured messages. They can also subscribe to relevant messages based on their profiles.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "n060",
+      "question": "What state-of-the-art pass@1 numbers did MetaGPT report on its two code generation benchmarks?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2308.00352",
+          "page": 2,
+          "quote": "we use publicly available HumanEval (Chen et al., 2021a) and MBPP (Austin et al., 2021) for evaluations. Notably, in code generation benchmarks, MetaGPT achieves a new state-of-the-art (SoTA) with 85.9% and 87.7% in Pass@1.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n062",
+      "question": "Into which three stages does the 2023 survey of RAG for LLMs divide the development of the RAG research paradigm?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2312.10997",
+          "page": 2,
+          "quote": "The RAG research paradigm is continuously evolving, and we categorize it into three stages: Naive RAG, Advanced RAG, and Modular RAG",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "n063",
+      "question": "According to the 2023 RAG survey, what goes wrong in the retrieval phase of naive RAG?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2312.10997",
+          "page": 3,
+          "quote": "The retrieval phase often struggles with precision and recall, leading to the selection of misaligned or irrelevant chunks",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "n065",
+      "question": "Self-RAG and CRAG both judge whether retrieved passages are relevant. Where does that judgment come from in each at inference time?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2310.11511",
+          "page": 3,
+          "quote": "SELF-RAG processes passages in parallel and filters out irrelevant ones through self-reflection, without relying on external models at inference.",
+          "group": ""
+        },
+        {
+          "arxiv_id": "2401.15884",
+          "page": 4,
+          "quote": "A retrieval evaluator is constructed to evaluate the relevance of the retrieved documents to the input",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "n066",
+      "question": "How do the DPR paper and the BEIR benchmark differ in their verdict on dense retrievers versus BM25?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2004.04906",
+          "page": 5,
+          "quote": "With the exception of SQuAD, DPR performs consistently better than BM25 on all datasets.",
+          "group": ""
+        },
+        {
+          "arxiv_id": "2104.08663",
+          "page": 2,
+          "quote": "More efficient approaches e.g. based on dense or sparse embeddings can substantially underperform traditional lexical models like BM25.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "n067",
+      "question": "Which earlier finding about long contexts does the Ragas paper cite to motivate penalizing long retrieved contexts, and where is that finding stated originally?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2309.15217",
+          "page": 3,
+          "quote": "when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023).",
+          "group": ""
+        },
+        {
+          "arxiv_id": "2307.03172",
+          "page": 1,
+          "quote": "performance degrades significantly when models must access and use information located in the middle of its input context.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qd01",
+      "question": "In the 2020 retrieval-augmented models that pair a DPR retriever with a seq2seq generator, which pre-trained model is used as the generator and how many parameters does it have?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 3,
+          "quote": "We use BART-large [32], a pre-trained seq2seq transformer [58] with 400M parameters.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "qd02",
+      "question": "In the original RAG paper, how many words long is each passage in the Wikipedia document index?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 4,
+          "quote": "Each Wikipedia article is split into disjoint 100-word chunks, to make a total of 21M documents.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qd03",
+      "question": "In Self-RAG, how does the model deal with several retrieved passages at inference time without relying on a separate filtering model?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2310.11511",
+          "page": 3,
+          "quote": "SELF-RAG processes passages in parallel and filters out irrelevant ones through self-reflection, without relying on external models at inference.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2310.11511",
+          "page": 4,
+          "quote": "To generate each segment, SELF-RAG processes multiple passages in parallel and uses its own generated reflection tokens to enforce soft constraints (Section 3.3) or hard control (Algorithm 1) over the generated task output.",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qd04",
+      "question": "In Self-RAG, what is the job of the special tokens the model generates?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2310.11511",
+          "page": 3,
+          "quote": "These reflection tokens (Table 1) signal the need for retrieval or confirm the output’s relevance, support, or completeness.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2310.11511",
+          "page": 1,
+          "quote": "Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qd05",
+      "question": "In the base configuration of the original Transformer, how many parallel attention heads does multi-head attention use?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "1706.03762",
+          "page": 5,
+          "quote": "In this work we employ h = 8 parallel attention layers, or heads.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qd07",
+      "question": "What does a lightweight retrieval evaluator estimate about the documents retrieved for a query, and which three knowledge actions can its confidence trigger?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2401.15884",
+          "page": 4,
+          "quote": "A retrieval evaluator is constructed to evaluate the relevance of the retrieved documents to the input, and estimate a confidence degree based on which different knowledge retrieval actions of {Correct, Incorrect, Ambiguous} can be triggered.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2401.15884",
+          "page": 2,
+          "quote": "lightweight retrieval evaluator is designed to assess the overall quality of retrieved documents for a query. This serves as a crucial component in RAG, contributing to informative generation by reviewing and evaluating the relevance and reliability of the retrieved documents. A confidence degree is quantified based on which different knowledge retrieval actions of {Correct, Incorrect, Ambiguous} can be triggered.",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "qd09",
+      "question": "In the Transformer paper, what drawback comes with restricting self-attention to a local window for very long sequences?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "1706.03762",
+          "page": 7,
+          "quote": "To improve computational performance for tasks involving very long sequences, self-attention could be restricted to considering only a neighborhood of size r in the input sequence centered around the respective output position. This would increase the maximum path length to O(n/r).",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qd10",
+      "question": "Over what range of model sizes did retrieving from a database of trillions of tokens give a constant improvement in language modelling?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2112.04426",
+          "page": 2,
+          "quote": "Retro provides a constant gain for models ranging from 150M to 7B parameters, and Retro can be improved at evaluation time by increasing the database size and the number of retrieved neighbours.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "qd11",
+      "question": "In the RAG survey's basic pipeline, what happens to source documents during the indexing step?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2312.10997",
+          "page": 3,
+          "quote": "Documents are split into chunks, encoded into vectors, and stored in a vector database.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qd12",
+      "question": "In the HyDE paper's web search results, which compared systems were trained with relevance judgments on the MS MARCO collection?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2212.10496",
+          "page": 5,
+          "quote": "DPR, ANCE and ContrieverFT are in-domain supervised models that are finetuned on MS MARCO training data.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe01",
+      "question": "In the ReAct paper, which approach was reported as the best overall on the knowledge-intensive tasks, and what does that approach combine?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 3,
+          "quote": "The best approach overall is a combination of ReAct and CoT that allows for the use of both internal knowledge and externally obtained information during reasoning.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe02",
+      "question": "On the two interactive decision-making benchmarks in the ReAct paper, what absolute success-rate margins over imitation and RL baselines does it report?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 1,
+          "quote": "ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2210.03629",
+          "page": 3,
+          "quote": "On ALFWorld and WebShop, two or even one-shot ReAct prompting is able to outperform imitation or reinforcement learning methods trained with 103 ∼105 task instances, with an absolute improvement of 34% and 10% in success rates respectively",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe03",
+      "question": "How many hand-written reasoning exemplars did the chain-of-thought paper compose for its main prompt set?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2201.11903",
+          "page": 3,
+          "quote": "As most of the datasets only have an evaluation split, we manually composed a set of eight few-shot exemplars with chains of thought for prompting",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2201.11903",
+          "page": 4,
+          "quote": "we used this single set of eight chain of thought exemplars for all benchmarks except AQuA",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe04",
+      "question": "In the Reflexion framework, what form does environment feedback take after it is turned into a reflection, and where does that text go for the next attempt?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2303.11366",
+          "page": 2,
+          "quote": "Reflexion converts binary or scalar feedback from the environment into verbal feedback in the form of a textual summary, which is then added as additional context for the LLM agent in the next episode.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qe05",
+      "question": "What paradigm does MetaGPT use to give different roles to its agents?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2308.00352",
+          "page": 1,
+          "quote": "MetaGPT utilizes an assembly line paradigm to assign diverse roles to various agents, efficiently breaking down complex tasks into subtasks involving many agents working together.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe06",
+      "question": "In MemGPT, what special keyword argument does the model output so that it can chain several function calls in one turn?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2310.08560",
+          "page": 3,
+          "quote": "The LLM can request immediate follow-up LLM inference to chain function calls together by generating a special keyword argument (request heartbeat=true) in its output",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qe07",
+      "question": "In AutoGen, what are the two common usage modes of its built-in agents, and what does each one do?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2308.08155",
+          "page": 3,
+          "quote": "each representing a common usage mode, i.e., acting as an AI assistant (backed by LLMs) and acting as a human proxy to solicit human input or execute code/function calls (backed by humans and/or tools).",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe08",
+      "question": "When a reasoning-and-acting agent queries its simple Wikipedia API with a search action, what does it get back if the entity has a page?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 4,
+          "quote": "which returns the ﬁrst 5 sentences from the corresponding entity wiki page if it exists",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "qe09",
+      "question": "What three models make up the verbal-reinforcement agent framework, and what does each one do?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2303.11366",
+          "page": 3,
+          "quote": "utilizing three distinct models: an actor, denoted as Ma, which generates text and actions; an evaluator model, represented by Me, that scores the outputs produced by Ma; and a self-reflection model, denoted as Msr, which generates verbal reinforcement cues to assist the actor in self-improvement.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "qe10",
+      "question": "In the ReAct paper, does a 'thought' (an action in the space of language) affect the external environment or produce observation feedback?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 3,
+          "quote": "which we will refer to as a thought or a reasoning trace, does not affect the external environment, thus leading to no observation feedback.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qe11",
+      "question": "Compare Reflexion and Toolformer: which one trains a model to learn tool use, and which one improves an agent through text-based feedback without changing its weights?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "2303.11366",
+          "page": 1,
+          "quote": "We propose Reflexion, a novel framework to reinforce language agents not by updating weights, but instead through linguistic feedback.",
+          "group": ""
+        },
+        {
+          "arxiv_id": "2302.04761",
+          "page": 1,
+          "quote": "We introduce Toolformer, a model trained to decide which APIs to call, when to call them, what arguments to pass, and how to best incorporate the results into future token prediction.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qe12",
+      "question": "What limitation does the Reflexion paper acknowledge about its core optimization approach?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2303.11366",
+          "page": 9,
+          "quote": "At its core, Reflexion is an optimization technique that uses natural language to do policy optimization. Policy optimization is a powerful approach to improve action choice through experience, but it may still succumb to non-optimal local minima solutions.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qf01",
+      "question": "According to the LLM-as-a-judge paper, what are the two main advantages of using a strong LLM to evaluate chatbot answers?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 4,
+          "quote": "LLM-as-a-judge offers two key benefits: scalability and explainability.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qf02",
+      "question": "How many multi-turn questions does the MT-Bench benchmark contain?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 3,
+          "quote": "We create MT-bench, a benchmark consisting of 80 high-quality multi-turn questions.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qf03",
+      "question": "When an LLM is used to judge two answers, what is position bias?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 4,
+          "quote": "Position bias is when an LLM exhibits a propensity to favor certain positions over others.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "qf04",
+      "question": "What does 'late interaction' mean when scoring a query against a passage with BERT encoders?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2004.12832",
+          "page": 2,
+          "quote": "Under late interaction, q and d are separately encoded into two sets of contextual embeddings, and relevance is evaluated using cheap and pruning-friendly computations between both sets",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2112.01488",
+          "page": 1,
+          "quote": "late interaction models produce multi-vector representations at the granularity of each token and decompose relevance modeling into scalable token-level computations.",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "qf06",
+      "question": "Which families of retrieval models does the BEIR paper find achieve the best zero-shot performance on average, and what trade-off comes with them?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2104.08663",
+          "page": 1,
+          "quote": "Our results show BM25 is a robust baseline and re-ranking and late-interaction based models on average achieve the best zero-shot performances, however, at high computational costs.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2104.08663",
+          "page": 2,
+          "quote": "we find a trade-off between the performances and the computational cost: computationally expensive models, like re-ranking models and late interaction model perform the best.",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qf07",
+      "question": "In the ARES framework, how many annotated datapoints are needed in the human preference validation set?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2311.09476",
+          "page": 4,
+          "quote": "a human preference validation set of 150 annotated datapoints or more",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2311.09476",
+          "page": 2,
+          "quote": "a human preference validation set of approximately 150 annotated datapoints or more",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2311.09476",
+          "page": 3,
+          "quote": "a human preference validation set of approximately 150 annotated datapoints (or more)",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": true
+    },
+    {
+      "id": "qf09",
+      "question": "In the Generative Agents paper, what are generative agents?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2304.03442",
+          "page": 1,
+          "quote": "Figure 1: Generative agents are believable simulacra of human behavior for interactive applications.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2304.03442",
+          "page": 3,
+          "quote": "Generative agents, believable simulacra of human behavior that are dynamically conditioned on agents’ changing experiences and environment.",
+          "group": "a"
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    },
+    {
+      "id": "qf10",
+      "question": "How does a language model's accuracy change when the relevant information sits in the middle of a long input context rather than at its start or end?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2307.03172",
+          "page": 1,
+          "quote": "performance degrades significantly when models must access and use information located in the middle of its input context.",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2307.03172",
+          "page": 2,
+          "quote": "performance significantly degrades when models must access and use information in the middle of their input context",
+          "group": "a"
+        },
+        {
+          "arxiv_id": "2307.03172",
+          "page": 5,
+          "quote": "suffer degraded performance when forced to use information within the middle of its input context.",
+          "group": "a"
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "qf11",
+      "question": "In a BM25 then BERT then BERT multi-stage ranking pipeline, how do the pointwise and pairwise BERT stages frame the ranking problem?",
+      "qtype": "comparison",
+      "expected": [
+        {
+          "arxiv_id": "1910.14424",
+          "page": 1,
+          "quote": "The monoBERT model treats document ranking as a binary classification problem over individual candidate documents, while the duoBERT model adopts a pairwise classification approach that considers pairs of candidate documents.",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": false
+    },
+    {
+      "id": "qf12",
+      "question": "What drawback does the pairwise-comparison form of LLM-as-a-judge have as the number of compared models grows?",
+      "qtype": "limitation",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 4,
+          "quote": "the pairwise comparison may lack scalability when the number of players increases, given that the number of possible pairs grows quadratically",
+          "group": ""
+        }
+      ],
+      "split": "dev",
+      "names_source": true
+    }
+  ]
+}

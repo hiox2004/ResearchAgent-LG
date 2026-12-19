@@ -1,0 +1,90 @@
+{"id": "qd01", "verdict": "yes", "reason": "Passage names BART-large as the seq2seq generator with 400M parameters; the DPR/2020 framing comes from the question, but the generator and size are fully answered.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage gives BART-large, 400M, but never mentions the DPR retriever, end-to-end fine-tuning or generator role, so the match to the question's setting is inferred."}
+{"id": "qd02", "verdict": "yes", "reason": "Passage states 100-word chunks.", "round": 1}
+{"id": "qd03", "verdict": "yes", "reason": "Both alternatives say passages are processed in parallel and reflection is used for filtering. Alternative 0 is the more explicit one, since it states the no-external-model point directly.", "round": 1}
+{"id": "qd04", "verdict": "yes", "reason": "Both say reflection tokens signal need for retrieval and critique relevance/support/quality.", "round": 1}
+{"id": "qd05", "verdict": "yes", "reason": "h = 8 heads.", "round": 1}
+{"id": "qd07", "verdict": "yes", "reason": "Both alternatives state the evaluator assesses relevance of retrieved documents via a confidence degree and list Correct/Incorrect/Ambiguous actions.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage 0 answers both parts. Passage 1 mentions confidence and the three actions but not that the evaluator estimates document relevance."}
+{"id": "qd09", "verdict": "yes", "reason": "Maximum path length increases to O(n/r).", "round": 1}
+{"id": "qd10", "verdict": "yes", "reason": "150M to 7B parameters.", "round": 1}
+{"id": "n001", "verdict": "yes", "reason": "Contrasts RAG-Sequence (same document for every token) with RAG-Token (different document per token).", "round": 1}
+{"id": "n002", "verdict": "yes", "reason": "Gives 70% (2016) and 68% (2018).", "round": 1}
+{"id": "n003", "verdict": "yes", "reason": "States FEVER is where BM25 performs best, with the entity-centric / word-overlap explanation.", "round": 1}
+{"id": "n004", "verdict": "yes", "reason": "Critique labels inserted offline by a critic model, avoiding hosting a critic during training.", "round": 1}
+{"id": "n005", "verdict": "yes", "reason": "One sentence per segment.", "round": 1}
+{"id": "n006", "verdict": "yes", "reason": "Gives the schedule (linear warmup, then inverse-square-root decay) and warmup_steps = 4000.", "round": 1}
+{"id": "n007", "verdict": "yes", "reason": "Label smoothing hurts perplexity but improves accuracy and BLEU.", "round": 1}
+{"id": "n008", "verdict": "yes", "reason": "Single head 0.9 BLEU worse than best; too many heads also degrades quality.", "round": 1}
+{"id": "n009", "verdict": "yes", "reason": "The algorithm lines show the ambiguous branch passes internal knowledge (refined) plus external web-search knowledge concatenated. Line numbers inline are readable.", "round": 2, "round1_verdict": "partly", "round1_reason": "The passage is a single algorithm line (k = Internal + External Knowledge) and never says this is the ambiguous-confidence branch. The reader must infer that from outside the text."}
+{"id": "n010", "verdict": "yes", "reason": "Uses 13-gram Jaccard similarity via MinHash and removes training documents with similarity of 0.8 or higher to validation or test documents.", "round": 1}
+{"id": "n012", "verdict": "yes", "reason": "RAG: updating document encoder requires costly index refresh; RETRO: avoids recomputing embeddings over the whole database.", "round": 1}
+{"id": "n013", "verdict": "yes", "reason": "1,000 examples; both alternatives state it (question says 'few' but does not leak number).", "round": 1}
+{"id": "n014", "verdict": "yes", "reason": "Passage gives both reasons: high lexical overlap because questions were written after seeing passages, and a biased distribution from only 500+ Wikipedia articles.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage begins 'First,' and gives only one reason (lexical overlap from questions written after seeing passages); any further reason is missing, so the 'why' may be incomplete."}
+{"id": "n015", "verdict": "yes", "reason": "One BM25 negative improves results substantially; two give no further gain.", "round": 1}
+{"id": "n016", "verdict": "yes", "reason": "The index is refreshed by asynchronously re-embedding and re-indexing all documents every few hundred steps.", "round": 1}
+{"id": "n017", "verdict": "yes", "reason": "States salient span masking to require world knowledge.", "round": 1}
+{"id": "n018", "verdict": "yes", "reason": "An empty null document is added to the retrieved set as a sink.", "round": 1}
+{"id": "qd11", "verdict": "yes", "reason": "Chunked, encoded into vectors, stored in a vector database.", "round": 1}
+{"id": "qd12", "verdict": "yes", "reason": "Names DPR, ANCE and ContrieverFT as fine-tuned on MS MARCO.", "round": 1}
+{"id": "qe01", "verdict": "yes", "reason": "The best approach is the ReAct+CoT combination, using both internal knowledge and external information.", "round": 1}
+{"id": "qe02", "verdict": "yes", "reason": "Both alternatives give 34% and 10% absolute success-rate gains over imitation and RL. The first gives the imitation/RL mapping and the second gives the ALFWorld/WebShop mapping. Each alone suffices for the margins.", "round": 2, "round1_verdict": "partly", "round1_reason": "Alternative 0 fully answers (34% over imitation, 10% over RL). Alternative 1 gives only '34% and 10% respectively' with no baselines or benchmarks named, so on its own it cannot answer."}
+{"id": "qe03", "verdict": "yes", "reason": "Both passages state eight manually composed chain-of-thought exemplars.", "round": 1}
+{"id": "qe04", "verdict": "yes", "reason": "Feedback becomes a textual summary that is added as context for the agent in the next episode.", "round": 1}
+{"id": "qe05", "verdict": "yes", "reason": "Assembly line paradigm.", "round": 1}
+{"id": "qe06", "verdict": "yes", "reason": "Passage names request_heartbeat=true as the keyword argument enabling chained function calls.", "round": 1}
+{"id": "qe07", "verdict": "yes", "reason": "Gives both modes: AI assistant (LLM-backed) and human proxy soliciting human input or executing code/function calls.", "round": 1}
+{"id": "qe08", "verdict": "yes", "reason": "Returns first 5 sentences of the entity's wiki page.", "round": 1}
+{"id": "qe09", "verdict": "yes", "reason": "Names actor, evaluator, self-reflection model with each role.", "round": 1}
+{"id": "qe10", "verdict": "yes", "reason": "Passage says a thought does not affect the external environment and yields no observation feedback.", "round": 2, "round1_verdict": "partly", "round1_reason": "The passage only calls a thought a 'reasoning trace' and says it does not affect the environment. It gives no real definition of what a thought is (the starting clause is cut off). The question is reasonably answerable but thin."}
+{"id": "qe11", "verdict": "yes", "reason": "Reflexion: linguistic feedback without weight updates; Toolformer: trained to call APIs. Both passages required and present.", "round": 1}
+{"id": "qe12", "verdict": "yes", "reason": "States Reflexion is policy optimization that may succumb to non-optimal local minima.", "round": 1}
+{"id": "qf01", "verdict": "yes", "reason": "States the two benefits: scalability and explainability.", "round": 1}
+{"id": "qf02", "verdict": "yes", "reason": "MT-bench has 80 multi-turn questions.", "round": 1}
+{"id": "qf03", "verdict": "yes", "reason": "Position bias is an LLM's propensity to favor certain positions over others.", "round": 1}
+{"id": "qf04", "verdict": "yes", "reason": "Alt 0 clearly defines late interaction (separate encoding, cheap interaction between embedding sets). Alt 1 is a looser description (token-level multi-vector), less explicit about separate encoding.", "round": 1}
+{"id": "qf06", "verdict": "yes", "reason": "Re-ranking and late-interaction models best, at high computational cost.", "round": 1}
+{"id": "qf07", "verdict": "yes", "reason": "All three alternatives state ~150 or more annotated datapoints for the human preference validation set.", "round": 1}
+{"id": "qf09", "verdict": "yes", "reason": "Both passages define generative agents as believable simulacra of human behavior; question is a bit vague but names the paper.", "round": 1}
+{"id": "qf10", "verdict": "yes", "reason": "All alternatives state performance degrades significantly for information in the middle.", "round": 1}
+{"id": "qf11", "verdict": "yes", "reason": "Passage states monoBERT is pointwise binary classification and duoBERT is pairwise classification over pairs.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage 0 answers (binary classification of single docs vs pairwise). Passage 1 only describes monoBERT scoring and says nothing about pairwise framing."}
+{"id": "qf12", "verdict": "yes", "reason": "Lack of scalability due to quadratic growth of pairs.", "round": 1}
+{"id": "n019", "verdict": "yes", "reason": "ReAct gains groundedness and trustworthiness but loses reasoning flexibility, giving a higher reasoning error rate than CoT.", "round": 1}
+{"id": "n020", "verdict": "yes", "reason": "Describes repetitive generation of previous thoughts and actions as the frequent error.", "round": 1}
+{"id": "n021", "verdict": "yes", "reason": "Lists the tools: calculator, Q&A system, search engine, translation system, calendar.", "round": 1}
+{"id": "n023", "verdict": "yes", "reason": "Kept if call and result reduce loss by at least threshold tau_f.", "round": 1}
+{"id": "n025", "verdict": "yes", "reason": "Reflexion reaches 91% pass@1 on HumanEval against GPT-4's 80%.", "round": 1}
+{"id": "n027", "verdict": "yes", "reason": "Names the four modules (profiling, memory, planning, action) and says profiling identifies the agent's role.", "round": 1}
+{"id": "n028", "verdict": "yes", "reason": "Identifies the limited LLM context window as the restriction on short-term memory.", "round": 1}
+{"id": "n029", "verdict": "yes", "reason": "Gives ~100B parameters and that smaller models produce fluent but illogical chains of thought.", "round": 1}
+{"id": "n030", "verdict": "yes", "reason": "PaLM 540B with eight CoT exemplars reaches state of the art on GSM8K, surpassing finetuned GPT-3 with a verifier.", "round": 1}
+{"id": "n031", "verdict": "yes", "reason": "Passage gives F = |V|/|S| (supported statements over total statements); fraction layout is garbled but readable from the definitions. The statement-extraction step is not in the text but the computation is answered.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage only explains the symbols |V| and |S| from the formula; the formula itself (ratio) and statement extraction step are not shown, so the answer needs inference."}
+{"id": "n032", "verdict": "yes", "reason": "Defines context relevance as retrieved context being focused with minimal irrelevant information.", "round": 1}
+{"id": "n034", "verdict": "yes", "reason": "Passage states 50 Wikipedia pages were selected for the dataset.", "round": 2, "round1_verdict": "partly", "round1_reason": "Gives 50 pages but the sentence is truncated at 'since the start of', so the time period (year) is missing."}
+{"id": "n035", "verdict": "yes", "reason": "Both name prediction-powered inference for confidence intervals.", "round": 1}
+{"id": "n036", "verdict": "yes", "reason": "Names FLAN-T5 XXL for generation and DeBERTa-v3-Large as judge.", "round": 1}
+{"id": "n037", "verdict": "yes", "reason": "The ARES passage names the three dimensions; the Ragas passage is truncated but consistent. Together sufficient.", "round": 1}
+{"id": "n038", "verdict": "yes", "reason": "Both alternatives state over 80% agreement, same as among humans.", "round": 1}
+{"id": "n039", "verdict": "yes", "reason": "Direct definition: the judge favors longer, verbose responses even when they are less clear or accurate.", "round": 1}
+{"id": "n040", "verdict": "yes", "reason": "LLM judges have limited math and reasoning ability, so they fail to grade such questions because they don't know the correct answers.", "round": 1}
+{"id": "n041", "verdict": "yes", "reason": "Both alternatives state that BEIR has a lexical bias because lexical systems were used to build or annotate the datasets. Each answers on its own.", "round": 1}
+{"id": "n042", "verdict": "yes", "reason": "States in-domain performance is not a good indicator of out-of-domain generalization.", "round": 1}
+{"id": "n043", "verdict": "yes", "reason": "Both give over 170x speedup (latency) vs BERT-based models.", "round": 1}
+{"id": "n044", "verdict": "yes", "reason": "6-10x reduction in both passages.", "round": 1}
+{"id": "n045", "verdict": "yes", "reason": "Says late-interaction systems have an order-of-magnitude larger space footprint than single-vector models because they store billions of small vectors.", "round": 1}
+{"id": "n047", "verdict": "yes", "reason": "Increased system complexity and training cost versus original ColBERT.", "round": 1}
+{"id": "n048", "verdict": "yes", "reason": "Names dense, multi-vector and sparse retrieval.", "round": 1}
+{"id": "n049", "verdict": "yes", "reason": "Passage states inputs of up to 8,192 tokens.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage 0 states up to 8,192 tokens. Passage 1 only says capability is maintained within 8192 tokens, an inferred rather than direct statement of the maximum."}
+{"id": "n050", "verdict": "yes", "reason": "Relevance scores from different retrieval functionalities, integrated, are the teacher signal.", "round": 1}
+{"id": "n051", "verdict": "yes", "reason": "Passage lists relevance, recency and importance.", "round": 2, "round1_verdict": "partly", "round1_reason": "Passage 0 names relevance, recency, importance. Passage 1 is truncated and only defines recency, so it does not answer alone."}
+{"id": "n052", "verdict": "yes", "reason": "Exponential decay over game hours since last retrieval.", "round": 1}
+{"id": "n054", "verdict": "yes", "reason": "Names virtual context management inspired by OS paging between memory and disk.", "round": 1}
+{"id": "n055", "verdict": "yes", "reason": "MemGPT degrades significantly with GPT-3.5 because of its limited function-calling capability.", "round": 1}
+{"id": "n056", "verdict": "yes", "reason": "Directly says extended-context models often perform identically and are not necessarily better at using input context.", "round": 1}
+{"id": "n057", "verdict": "yes", "reason": "Passage says worst-case 20/30-document performance is lower than closed-book (56.1%). It does not name GPT-3.5-Turbo itself, but the question supplies the model and the comparison is answered.", "round": 2, "round1_verdict": "partly", "round1_reason": "Alternative 0 fully answers (20 and 30 documents fall below the 56.1% closed-book score). Alternative 1 does not mention 20 or 30 documents or the worst case, so on its own it does not answer."}
+{"id": "n058", "verdict": "yes", "reason": "Defines conversation programming as the paradigm centered on inter-agent conversations.", "round": 1}
+{"id": "n059", "verdict": "yes", "reason": "Shared message pool with publish/subscribe of structured messages.", "round": 1}
+{"id": "n060", "verdict": "yes", "reason": "Passage gives 85.9% and 87.7% Pass@1 in the order HumanEval then MBPP; the mapping is implied by the order and is minor.", "round": 2, "round1_verdict": "partly", "round1_reason": "Gives 85.9% and 87.7% but never says which is HumanEval vs MBPP; mapping requires outside knowledge/order inference."}
+{"id": "n062", "verdict": "yes", "reason": "Names the three stages: Naive RAG, Advanced RAG, Modular RAG.", "round": 1}
+{"id": "n063", "verdict": "yes", "reason": "The retrieval phase struggles with precision and recall, selecting misaligned or irrelevant chunks.", "round": 1}
+{"id": "n065", "verdict": "yes", "reason": "Self-RAG: self-reflection, no external model; CRAG: a separate retrieval evaluator. Together they answer the comparison.", "round": 1}
+{"id": "n066", "verdict": "yes", "reason": "DPR beats BM25 on all but SQuAD; BEIR finds dense models can substantially underperform BM25.", "round": 1}
+{"id": "n067", "verdict": "yes", "reason": "Ragas passage cites Liu et al. 2023 on LLMs struggling with long contexts, and the Lost-in-the-Middle passage states the finding originally. Both passages are required and together answer both parts.", "round": 1}
