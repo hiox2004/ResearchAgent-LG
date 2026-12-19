@@ -1,0 +1,109 @@
+{
+  "n_questions": 33,
+  "k": 5,
+  "level": "paper",
+  "overall": {
+    "recall": {
+      "mean": 0.9848484848484849,
+      "ci_low": 0.9545454545454546,
+      "ci_high": 1.0
+    },
+    "mrr": {
+      "mean": 0.9606060606060606,
+      "ci_low": 0.896969696969697,
+      "ci_high": 1.0
+    },
+    "ndcg": {
+      "mean": 0.9585130228354988,
+      "ci_low": 0.9096297745698787,
+      "ci_high": 1.0
+    }
+  },
+  "by_qtype": {
+    "single-fact": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 0.9277777777777777,
+        "ci_low": 0.8111111111111111,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 0.9454323644892221,
+        "ci_low": 0.85680099604703,
+        "ci_high": 1.0
+      }
+    },
+    "numeric": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      }
+    },
+    "definition": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      }
+    },
+    "limitation": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      }
+    },
+    "comparison": {
+      "recall": {
+        "mean": 0.5,
+        "ci_low": 0.5,
+        "ci_high": 0.5
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 0.6131471927654584,
+        "ci_low": 0.6131471927654584,
+        "ci_high": 0.6131471927654584
+      }
+    }
+  }
+}

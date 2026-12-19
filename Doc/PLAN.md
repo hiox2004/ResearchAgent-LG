@@ -2,7 +2,7 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** Phases 0-2 done. Phase 3 (parse and chunk) next.
+- **Status:** Phases 0-4 done. Phase 5 (hybrid search and reranking) next.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
 - **Last updated:** 2026-12-19
 

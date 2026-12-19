@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-19T14:44:22.218788+00:00",
+  "git_sha": "28d1f0040ed24c9b1455fb25bf922427805eaff1",
+  "git_dirty": false,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "config": {
+    "retriever": "vector",
+    "k": 5,
+    "level": "paper"
+  },
+  "extra": {
+    "corpus_hash": "ea9fecb29ae8d786014d8ddc7769edf37759b7c3b37571b26a9806aca3fe0a99",
+    "gold_version": "gold-v1",
+    "gold_snapshot": "eval-snapshot-v1",
+    "gold_review_status": "agent-drafted, mechanically verified (quotes exist on their pages), independently cross-checked by a second agent; not human-reviewed"
+  }
+}

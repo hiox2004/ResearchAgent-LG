@@ -1,0 +1,109 @@
+{
+  "n_questions": 33,
+  "k": 5,
+  "level": "paper",
+  "overall": {
+    "recall": {
+      "mean": 0.9545454545454546,
+      "ci_low": 0.8787878787878788,
+      "ci_high": 1.0
+    },
+    "mrr": {
+      "mean": 0.9494949494949495,
+      "ci_low": 0.8686868686868687,
+      "ci_high": 1.0
+    },
+    "ndcg": {
+      "mean": 0.942822642205014,
+      "ci_low": 0.8636363636363636,
+      "ci_high": 1.0
+    }
+  },
+  "by_qtype": {
+    "single-fact": {
+      "recall": {
+        "mean": 0.9444444444444444,
+        "ci_low": 0.8333333333333334,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 0.9444444444444444,
+        "ci_low": 0.8333333333333334,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 0.9444444444444444,
+        "ci_low": 0.8333333333333334,
+        "ci_high": 1.0
+      }
+    },
+    "numeric": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      }
+    },
+    "definition": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      }
+    },
+    "limitation": {
+      "recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "mrr": {
+        "mean": 0.7777777777777778,
+        "ci_low": 0.3333333333333333,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 0.8333333333333334,
+        "ci_low": 0.5,
+        "ci_high": 1.0
+      }
+    },
+    "comparison": {
+      "recall": {
+        "mean": 0.5,
+        "ci_low": 0.5,
+        "ci_high": 0.5
+      },
+      "mrr": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "ndcg": {
+        "mean": 0.6131471927654584,
+        "ci_low": 0.6131471927654584,
+        "ci_high": 0.6131471927654584
+      }
+    }
+  }
+}
