@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     # QDRANT_URL=http://localhost:6333 to use the server from docker-compose.yml instead.
     qdrant_url: str = ""
 
+    # Concept: the local LLM server. Ollama listens on this port by default. The default
+    # model is the grader/router candidate that wins the component eval (changed in one
+    # place, recorded in every run manifest).
+    ollama_url: str = "http://localhost:11434"
+    llm_model: str = "llama3.2:3b"
+
     # Concept: field_validator. Runs after the value is loaded and can clean it up.
     # A relative DATA_DIR in .env means "relative to the repo", not to whatever
     # folder the command was started from. Otherwise the same .env would point at

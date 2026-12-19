@@ -20,6 +20,7 @@ dependencies = [
     "bm25s>=0.3.17",
     "fastembed>=0.10.0",
     "httpx>=0.27",             # modern HTTP client (sync and async)
+    "langgraph>=1.3.5",
     "pydantic>=2.7",           # data validation using Python type hints
     "pydantic-settings>=2.3",  # loads config from environment variables and .env files
     "pymupdf>=2.3",
