@@ -87,3 +87,33 @@ class Chunk(BaseModel):
     parser_version: str
     chunker_version: str
     source_type: str = "paper"
+
+
+# --- Phase 7: grounding -------------------------------------------------------------------
+# Concept: an Evidence record is a CLAIM about where text came from. It carries enough to be
+# re-checked without trusting whoever produced it: the chunk id, the exact quote, and the
+# hashes that tie the quote to a specific chunk text and a specific PDF file.
+class Evidence(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    chunk_id: str
+    arxiv_id: str
+    arxiv_version: int
+    page: int
+    section: str = ""
+    quote: str  # a span copied from the chunk text; must be verifiable verbatim
+    chunk_content_hash: str  # sha256 of the chunk text the quote came from
+    pdf_sha256: str  # the PDF the chunk came from (links to the corpus manifest)
+    source_type: str = "paper"
+    url: str = ""  # e.g. the arXiv abs URL, for humans
+    published: str = ""  # ISO date of version 1, so readers can judge how current it is
+
+
+class EvidencePack(BaseModel):
+    """What the loop hands to a future answer step: the question plus checkable evidence."""
+
+    model_config = ConfigDict(frozen=True)
+
+    request_id: str
+    question: str
+    evidence: list[Evidence]
