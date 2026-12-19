@@ -136,3 +136,26 @@ def test_hyphenation_difference_between_quote_and_page_is_tolerated(tmp_path):
     path = tmp_path / "h.pdf"
     doc.save(path)
     assert verify_quote(path, 1, "We study retrieval-augmented generation for question answering.")
+
+
+def test_quote_wrapping_inside_one_column_of_a_two_column_page(tmp_path: Path) -> None:
+    # Concept: a two-column page. Each column is one paragraph of two lines, and the two
+    # columns share the same line heights. Read line by line, the page interleaves them
+    # ("left 1, right 1, left 2, right 2"), so a sentence that wraps inside the left column
+    # is broken up by right-column words. The verifier must still find it, because the
+    # paragraph (block) reading keeps the column together.
+    doc = pymupdf.open()
+    page = doc.new_page()
+    # insert_textbox fills a rectangle with wrapped text, giving one block per column.
+    left = pymupdf.Rect(40, 60, 290, 120)
+    right = pymupdf.Rect(320, 60, 570, 120)
+    page.insert_textbox(left, "the evaluator scores each retrieved document and then")
+    page.insert_textbox(right, "unrelated words from the other column of this page")
+    pdf = tmp_path / "two_col.pdf"
+    doc.save(pdf)
+    doc.close()
+    quote = "the evaluator scores each retrieved document and then"
+    assert verify_quote(pdf, 1, quote) is True
+    assert find_quote_pages(pdf, quote) == [1]
+    # A quote stitched across the two columns is still not on the page as written.
+    assert verify_quote(pdf, 1, "the evaluator unrelated words") is False

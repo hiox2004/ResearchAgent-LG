@@ -11,11 +11,15 @@ Three levels of strictness:
 - "passage": the right paper, the right page, AND the retrieved text actually covers the
   gold quote. This is the level that tests whether a chunk contains the answer, and it
   only makes sense once real chunks exist (Phase 3 onward).
+
+Targets: each expected passage is its own target unless it shares a `group` with others,
+in which case the group is one target found by any of its members (gold-v2 alternatives,
+see gold.answer_targets). Recall is the share of targets found.
 """
 
 from typing import Literal
 
-from research_agent.evals.gold import ExpectedPassage
+from research_agent.evals.gold import ExpectedPassage, answer_targets
 from research_agent.evals.quote_check import normalize
 from research_agent.evals.retriever import RetrievedItem
 
@@ -65,23 +69,29 @@ def _matches(item: RetrievedItem, passage: ExpectedPassage, level: Level) -> boo
     return quote_overlap(item.text, passage.quote) >= PASSAGE_OVERLAP_THRESHOLD
 
 
-def _distinct_targets(expected: list[ExpectedPassage], level: Level) -> list[ExpectedPassage]:
+def _level_key(p: ExpectedPassage, level: Level) -> tuple:
+    if level == "paper":
+        return (p.arxiv_id,)
+    if level == "page":
+        return (p.arxiv_id, p.page)
+    return (p.arxiv_id, p.page, normalize(p.quote))
+
+
+def _distinct_targets(
+    expected: list[ExpectedPassage], level: Level
+) -> list[list[ExpectedPassage]]:
     # Concept: two expected passages on the same paper are one target at paper level, and
     # on the same page are one target at page level. Without this, a question whose two
     # quotes sit on one page could never reach recall 1.0 with a single chunk.
-    seen: set[tuple] = set()
-    targets: list[ExpectedPassage] = []
-    for p in expected:
-        key = (
-            (p.arxiv_id,)
-            if level == "paper"
-            else (p.arxiv_id, p.page)
-            if level == "page"
-            else (p.arxiv_id, p.page, normalize(p.quote))
-        )
+    # Each target is a list of alternatives (see gold.answer_targets); a target is keyed by
+    # the set of its members' keys, so a repeated target is counted once.
+    seen: set[frozenset] = set()
+    targets: list[list[ExpectedPassage]] = []
+    for alternatives in answer_targets(expected):
+        key = frozenset(_level_key(p, level) for p in alternatives)
         if key not in seen:
             seen.add(key)
-            targets.append(p)
+            targets.append(alternatives)
     return targets
 
 
@@ -102,7 +112,7 @@ def relevance_flags(
             # Concept: each target can be found only once. A retriever that returns five
             # chunks of the correct paper must not score five hits; otherwise returning
             # many chunks from one paper would inflate recall and nDCG.
-            if not found[i] and _matches(item, target, level):
+            if not found[i] and any(_matches(item, p, level) for p in target):
                 found[i] = True
                 hit = 1
                 break

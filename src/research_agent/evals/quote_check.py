@@ -6,8 +6,12 @@ page of a PDF. `find_quote_pages` lists every page that contains a quote. Why: a
 question is only useful if its answer can be found in the paper. A quote copied from
 a PDF comes out with ligatures ("ﬁ"), line-break hyphens and odd spacing, so a plain
 string comparison would reject correct quotes. Normalizing both sides first makes the
-check fair. How it fits: the gold-set builder calls verify_quote once per question,
-so the page text is cached (see `_cached_page_texts`) to avoid reparsing the PDF.
+check fair. Each page is read in two orders (by line and by paragraph block), because
+line order interleaves the columns of a two-column paper; see `_cached_page_texts`.
+Until gold-v2 only line order was used, which silently rejected any quote that wrapped
+inside one column and biased the gold set toward single-column papers. How it fits:
+the gold-set builder calls verify_quote once per question, so the page text is cached
+(see `_cached_page_texts`) to avoid reparsing the PDF.
 """
 
 import functools
@@ -15,7 +19,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from research_agent.ingestion.pdf_text import page_texts
+from research_agent.ingestion.pdf_text import page_block_texts, page_texts
 
 # Concept: minimum length. A quote of two or three words (for example "the model")
 # appears on almost every page, so finding it proves nothing. Requiring 20 normalized
@@ -74,19 +78,33 @@ def normalize(text: str) -> str:
     return _WHITESPACE.sub(" ", text).strip()
 
 
-@functools.lru_cache(maxsize=64)
-def _cached_page_texts(pdf_path_str: str) -> tuple[str, ...]:
-    """Read and normalize all pages of one PDF, once per path per process."""
+@functools.lru_cache(maxsize=128)
+def _cached_page_texts(pdf_path_str: str) -> tuple[tuple[str, ...], ...]:
+    """Read and normalize all pages of one PDF, once per path per process.
+
+    Each page is a tuple of its readings: line order first, then block (paragraph) order.
+    """
     # Concept: lru_cache. Decorating a function remembers its result for each argument
     # value. The verifier is called once per question, and every call would otherwise
     # reparse the same PDF. The key must be hashable, so we key on the path as a string
-    # and return a tuple (a list would be mutable and could be changed by a caller).
+    # and return tuples (a list would be mutable and could be changed by a caller).
     # Normalizing here, once, also means each later check is a plain substring test.
-    return tuple(normalize(text) for text in page_texts(Path(pdf_path_str)))
+    # Concept: two reading orders of the same page. Line order interleaves the two
+    # columns of a two-column paper, so a quote that wraps over lines inside one column
+    # is only contiguous in block order (see pdf_text.page_block_texts). Accepting either
+    # reading is not more lenient about *what* is on the page: the quote must still be
+    # copied verbatim from that page; it only stops the column layout from hiding it.
+    path = Path(pdf_path_str)
+    by_lines = page_texts(path)
+    by_blocks = page_block_texts(path)
+    return tuple(
+        (normalize(lines), normalize(blocks))
+        for lines, blocks in zip(by_lines, by_blocks, strict=True)
+    )
 
 
 def _contains(page_text: str, normalized_quote: str) -> bool:
-    """Substring test that also tolerates hyphenation differences."""
+    """Substring test on one text, tolerating hyphenation differences."""
     if normalized_quote in page_text:
         return True
     # Concept: a fallback comparison. A line-broken "retrieval-" + "augmented" is stored
@@ -95,6 +113,11 @@ def _contains(page_text: str, normalized_quote: str) -> bool:
     # those equal. It is slightly more lenient, which is acceptable here: the quote is
     # already at least 20 characters, so a hyphen-free match is still specific evidence.
     return normalized_quote.replace("-", "") in page_text.replace("-", "")
+
+
+def _contains_any(page_readings: tuple[str, ...], normalized_quote: str) -> bool:
+    """True if the quote is in any reading (line order or block order) of the page."""
+    return any(_contains(text, normalized_quote) for text in page_readings)
 
 
 def verify_quote(pdf_path: Path, page: int, quote: str) -> bool:
@@ -111,7 +134,7 @@ def verify_quote(pdf_path: Path, page: int, quote: str) -> bool:
     # also rejects page 0 and negative numbers, which index from the end in Python.
     if not 1 <= page <= len(pages):
         return False
-    return _contains(pages[page - 1], normalized_quote)
+    return _contains_any(pages[page - 1], normalized_quote)
 
 
 def find_quote_pages(pdf_path: Path, quote: str) -> list[int]:
@@ -125,5 +148,5 @@ def find_quote_pages(pdf_path: Path, quote: str) -> list[int]:
     return [
         number
         for number, text in enumerate(_cached_page_texts(str(pdf_path)), start=1)
-        if _contains(text, normalized_quote)
+        if _contains_any(text, normalized_quote)
     ]

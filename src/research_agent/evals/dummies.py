@@ -10,7 +10,7 @@ them exactly like a real one.
 
 import random
 
-from research_agent.evals.gold import GoldSet
+from research_agent.evals.gold import GoldSet, answer_targets
 from research_agent.evals.retriever import RetrievedItem
 
 
@@ -31,11 +31,13 @@ class OracleRetriever:
         # real zero score and quietly hide a mismatch between the runner and the set.
         if question is None:
             raise KeyError(f"oracle has no gold answer for question {query!r}")
-        # Each expected passage becomes one retrieved item, with its quote as the text
-        # and score 1.0. The cut to k mirrors what a real retriever does: best k only.
+        # Each answer target becomes one retrieved item: its first alternative, with the
+        # quote as the text and score 1.0. Returning every alternative would put extra,
+        # non-scoring items above later targets and lower nDCG, so the oracle would no
+        # longer be perfect. The cut to k mirrors what a real retriever does.
         return [
-            RetrievedItem(arxiv_id=p.arxiv_id, page=p.page, text=p.quote, score=1.0)
-            for p in question.expected[:k]
+            RetrievedItem(arxiv_id=t[0].arxiv_id, page=t[0].page, text=t[0].quote, score=1.0)
+            for t in answer_targets(question.expected)[:k]
         ]
 
 

@@ -14,9 +14,14 @@ Filters, in order:
    question that is a copy of the answer makes retrieval trivially easy for keyword search.
 4. duplicate: the same question text, or the same answer passage, is kept only once.
 5. review: an independent reviewer must have judged the quote as answering the question.
+
+After filtering, gold-v2 also assigns a held-out split (`assign_splits`): about two
+thirds "dev" (look at it, tune on it) and one third "test" (report final claims on it,
+never tune on it). See evals/gold/README.md for the rule.
 """
 
 import json
+import random
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -130,10 +135,66 @@ def build_gold(
     return report
 
 
-def to_gold_set(report: BuildReport, version: str, snapshot_version: str) -> GoldSet:
+# Concept: a fixed seed. The split must be the same every time the set is rebuilt, or a
+# question could silently move from test to dev and leak into tuning.
+SPLIT_SEED = 20261220
+TEST_EVERY = 3  # one question in three goes to test
+
+
+def _strata(q: GoldQuestion) -> list[tuple[str, object]]:
+    """The attributes a split must stay balanced on, each as a (kind, value) pair."""
+    return [
+        ("qtype", q.qtype),
+        ("paper", q.expected[0].arxiv_id),
+        ("cross_paper", len({p.arxiv_id for p in q.expected}) > 1),
+        ("names_source", q.names_source),
+    ]
+
+
+def assign_splits(
+    questions: list[GoldQuestion], seed: int = SPLIT_SEED, every: int = TEST_EVERY
+) -> list[GoldQuestion]:
+    """Return copies of the questions with `split` set to "dev" or "test" (1 in `every`).
+
+    Concept: balanced (stratified) assignment by greedy deficit. Questions are visited in
+    a seeded random order. For each one we ask, for every stratum it belongs to (its type,
+    its paper, cross-paper or not, names-its-paper or not): how far is that stratum's test
+    count behind its fair share (1/every of the questions seen so far)? If the deficits
+    add up to more than zero, the question goes to test. A plain random draw can by chance
+    put most of one paper or one question type on one side; this keeps every stratum close
+    to the target ratio at once, and the fixed seed makes it reproducible.
+    """
+    rng = random.Random(seed)
+    order = sorted(questions, key=lambda q: q.id)
+    rng.shuffle(order)
+    target = 1 / every
+    seen: Counter = Counter()
+    in_test: Counter = Counter()
+    split_of: dict[str, str] = {}
+    for q in order:
+        strata = _strata(q)
+        deficit = sum(target * (seen[s] + 1) - in_test[s] for s in strata)
+        is_test = deficit > 0
+        for s in strata:
+            seen[s] += 1
+            in_test[s] += is_test
+        split_of[q.id] = "test" if is_test else "dev"
+    return sorted(
+        (q.model_copy(update={"split": split_of[q.id]}) for q in questions), key=lambda q: q.id
+    )
+
+
+def to_gold_set(
+    report: BuildReport,
+    version: str,
+    snapshot_version: str,
+    review_status: str = REVIEW_STATUS,
+    questions: list[GoldQuestion] | None = None,
+) -> GoldSet:
+    """Wrap the kept questions (or `questions`, e.g. after assign_splits) in a GoldSet."""
     return GoldSet(
         version=version,
         snapshot_version=snapshot_version,
-        review_status=REVIEW_STATUS,
-        questions=report.kept,
+        review_status=review_status,
+        questions=report.kept if questions is None else questions,
     )

@@ -11,13 +11,17 @@ Usage:
     uv run python scripts/show_pages.py 2005.11401
     uv run python scripts/show_pages.py 2005.11401 --pages 1-3 --max-chars 6000
     uv run python scripts/show_pages.py 2005.11401 --pages 1,4,7
+    uv run python scripts/show_pages.py 2212.10496 --pages 3 --order blocks
+
+Use --order blocks for two-column papers: line order interleaves the two columns, block
+order keeps each paragraph together (and is how the chunker and quote checker read it).
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-from research_agent.ingestion.pdf_text import page_texts, pdf_for_arxiv_id
+from research_agent.ingestion.pdf_text import page_block_texts, page_texts, pdf_for_arxiv_id
 
 # Pages shown when --pages is not given: the title and abstract are usually on page 1
 # and the introduction starts on page 2, which is enough to write most questions.
@@ -62,6 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=6000,
         help="cut each page's text after this many characters (default 6000)",
     )
+    parser.add_argument(
+        "--order",
+        choices=["lines", "blocks"],
+        default="lines",
+        help="reading order: 'lines' (default) or 'blocks' (paragraphs; best for two columns)",
+    )
     return parser
 
 
@@ -74,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     pdf_path: Path = pdf_for_arxiv_id(args.arxiv_id)
-    texts = page_texts(pdf_path)
+    texts = page_block_texts(pdf_path) if args.order == "blocks" else page_texts(pdf_path)
     total = len(texts)
 
     if args.pages is None:

@@ -2,6 +2,12 @@
 
 Usage:  uv run python scripts/run_eval.py --retriever oracle
         uv run python scripts/run_eval.py --retriever random --k 5 --level paper
+        uv run python scripts/run_eval.py --retriever hybrid-rerank \
+            --gold evals/gold/gold_v2.json --level passage --split dev
+
+Concept: dev/test split. Tune and compare variants with --split dev. Report final claims
+with --split test, and never change anything because of a test number (see
+evals/gold/README.md). The default "all" scores every question, as before.
 
 Concept: a thin edge, the same pattern as fetch_papers.py. This script only reads
 arguments, loads the files, picks a retriever and prints the result. The scoring logic
@@ -16,7 +22,7 @@ from pathlib import Path
 
 from research_agent.config import ROOT, settings
 from research_agent.evals.dummies import EmptyRetriever, OracleRetriever, RandomRetriever
-from research_agent.evals.gold import load_gold
+from research_agent.evals.gold import load_gold, select_split
 from research_agent.evals.runner import run_eval
 from research_agent.graph.build import GraphRetriever, build_graph
 from research_agent.graph.nodes import Nodes
@@ -129,13 +135,21 @@ def main() -> None:
         "--runs-dir", type=Path, default=ROOT / "evals" / "runs", help="where run folders go"
     )
     parser.add_argument("--llm-model", default=None, help="Ollama model for loop-* retrievers")
+    parser.add_argument(
+        "--split",
+        choices=["dev", "test", "all"],
+        default="all",
+        help="score only one held-out split of the gold set (default: all questions)",
+    )
     args = parser.parse_args()
 
     setup_logging()
     # One request id for the whole run, so every log line can be filtered together.
     bind_request_id()
 
-    gold = load_gold(args.gold)
+    # select_split filters the questions and tags the version ("gold-v2:dev"), so the run
+    # manifest records exactly which questions were scored.
+    gold = select_split(load_gold(args.gold), args.split)
 
     # The corpus manifest is the receipt of the frozen PDFs. Loading it with the gold set's
     # snapshot name refuses to score a corpus that is not the one the questions were written
@@ -157,6 +171,7 @@ def main() -> None:
         runs_dir=args.runs_dir,
         extra={
             "corpus_hash": corpus.content_hash(),
+            "gold_split": args.split,
             "llm_model": (args.llm_model or settings.llm_model)
             if args.retriever.startswith("loop-")
             else None,
