@@ -86,6 +86,7 @@ What this does not show: nothing here tests answer quality, since no answer is g
 
 ## 5. Known weaknesses (stated up front)
 
+0. The two loop runs in section 3b were made before the loop code was committed, so their manifests record `git_dirty: true`. The code has since been committed unchanged; a clean re-run is the way to remove this caveat. All earlier runs have `git_dirty: false`.
 1. Gold set is agent-drafted, not human-reviewed, and small (33).
 2. Same gold set drives both model selection and evaluation; no held-out split yet.
 3. Docker/Qdrant server mode untested (embedded mode used throughout).
