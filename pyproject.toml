@@ -1,0 +1,75 @@
+# ============================================================
+# pyproject.toml: the single config file for this project.
+# Python packaging (PEP 621) and every tool (pytest, ruff, pyright)
+# read their settings from here, so there is one place to look.
+# uv reads the [project] and [dependency-groups] tables.
+# ============================================================
+
+# ---- Project metadata -----------------------------------------
+# [project] is the standard, tool-neutral way to describe a Python package.
+[project]
+name = "research-agent"
+version = "0.1.0"
+description = "RAG + LangGraph research assistant over ML/AI papers"
+requires-python = ">=3.11"   # minimum Python version; uv will refuse older interpreters
+
+# Runtime dependencies: installed for everyone who uses the package.
+# The ">=" lower bounds say "this version or newer"; uv.lock pins exact versions.
+dependencies = [
+    "arxiv>=2.1",              # client for the arXiv paper search API
+    "httpx>=0.27",             # modern HTTP client (sync and async)
+    "pydantic>=2.7",           # data validation using Python type hints
+    "pydantic-settings>=2.3",  # loads config from environment variables and .env files
+    "structlog>=24.1",         # structured (key=value or JSON) logging
+]
+
+# ---- Development dependencies ---------------------------------
+# [dependency-groups] (PEP 735) is uv's standard place for dev-only tools.
+# Unlike [project.optional-dependencies], these are NOT published to end users.
+# `uv sync` installs the "dev" group by default, so you get them automatically.
+[dependency-groups]
+dev = [
+    "pytest>=8",          # runs the test suite
+    "ruff>=0.5",          # fast linter and formatter in one tool
+    "pre-commit>=3.7",    # runs checks automatically before each git commit
+    "pyright>=1.1.370",   # static type checker
+]
+
+# ---- Build system ---------------------------------------------
+# Tells Python how to turn this source tree into an installable package.
+# setuptools is the build tool; build_meta is its entry point that pip/uv call.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# "src layout": the code lives in src/research_agent/, not at the repo root.
+# Why: without it, running Python from the project root can import the raw
+# folder directly, so tests may pass on code that was never installed.
+# With src/, the package is only importable after installation, which matches
+# how it behaves for real users.
+[tool.setuptools.packages.find]
+where = ["src"]   # look for importable packages inside src/
+
+# ---- Testing (pytest) -----------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]   # where pytest looks for test_*.py files when run with no path
+
+# ---- Linting and formatting (ruff) ----------------------------
+[tool.ruff]
+line-length = 100                                  # max characters per line (formatter and E501 use this)
+src = ["src", "tests", "scripts", "evals"]         # folders ruff treats as first-party code (for import sorting)
+
+[tool.ruff.lint]
+# Each letter is a rule family. Turning on a family enables all its checks.
+select = [
+    "E",   # pycodestyle errors: basic style and syntax-level problems
+    "F",   # pyflakes: unused imports, undefined names, and other real bugs
+    "I",   # isort: keeps import lines sorted and grouped consistently
+    "B",   # flake8-bugbear: common Python pitfalls (e.g. mutable default arguments)
+    "UP",  # pyupgrade: rewrites old syntax to the modern form for requires-python
+]
+
+# ---- Type checking (pyright) ----------------------------------
+[tool.pyright]
+include = ["src"]              # only check our package, not generated or third-party code
+typeCheckingMode = "basic"     # "basic" catches clear type errors without strict noise; raise to "strict" later

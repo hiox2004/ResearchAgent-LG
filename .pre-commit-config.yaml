@@ -1,0 +1,26 @@
+# ============================================================
+# .pre-commit-config.yaml: checks that run automatically before each git commit.
+# pre-commit is a tool that runs these hooks on the files you staged. If a hook
+# fixes a file or fails, the commit stops so you can review and re-add it.
+# Install the hooks once with: uv run pre-commit install
+# ============================================================
+
+repos:
+  # ---- Ruff: lint and format Python code ----
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9   # pinned version, so every machine runs the same ruff rules
+    hooks:
+      - id: ruff
+        args: [--fix]   # auto-fix safe lint problems (e.g. unused imports) instead of only reporting them
+      - id: ruff-format # rewrites code layout (quotes, spacing, line breaks) to one consistent style
+
+  # ---- General file hygiene checks ----
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer     # ensures each file ends with exactly one newline
+      - id: trailing-whitespace   # removes invisible spaces at the end of lines
+      - id: check-added-large-files
+        # Blocks files over 1000 KB from being committed. This keeps stray PDFs and
+        # model files out of git history, where they would bloat the repo forever.
+        args: ["--maxkb=1000"]

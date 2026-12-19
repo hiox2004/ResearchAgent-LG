@@ -1,0 +1,335 @@
+# ResearchAgent-LG: Project Plan
+
+An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
+
+- **Status:** Planning. No code yet.
+- **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
+- **Last updated:** 2026-12-19
+
+---
+
+## 1. Goals
+
+1. Ask a research question from a chat client (Claude Code / Claude Desktop) and get a report whose every claim cites a real, verifiable passage.
+2. Build a personal knowledge base of ML/AI papers (arXiv) and, later, recent updates (lab blogs, new papers).
+3. Practice market-standard skills: RAG, LangGraph, MCP, FastAPI, vector DBs, Docker, CI, observability, evals.
+4. Produce a portfolio-grade result: a README with a **results table** showing what each change did to quality.
+
+### Non-goals
+
+- Multi-user scale or a production SaaS.
+- A fully autonomous "deep research" mode (a 3B model can't plan or write at that quality; the chat client's model does that).
+- Paid APIs or paid infrastructure.
+
+---
+
+## 2. Guiding principles
+
+| Principle                         | What it means in practice                                                                                                        |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Eval-driven development** | The eval set and runner exist before retrieval code. Every change is accepted or rejected by the metrics table.                  |
+| **Provenance everywhere**   | Every chunk carries document id, content hash, page, section, parser/chunker/embedding versions. Any claim traces to a PDF page. |
+| **Observable by default**   | Structured logs, request ids, per-node traces from the first graph.                                                              |
+| **Reproducible**            | Pinned deps, temperature 0 for graders, corpus manifest, run manifest per eval.                                                  |
+| **Untrusted content**       | Retrieved text is data, never instructions. Prompt-injection tests are part of the suite.                                        |
+| **Thin edges, fat core**    | MCP and API layers hold no logic. All behavior lives in the core package, so any front end can be added later.                   |
+| **Small steps**             | Each phase ends with a checkpoint you can run and explain.                                                                       |
+
+---
+
+## 3. Architecture
+
+### 3.1 Layers
+
+```
+CLIENT      Claude Desktop / Claude Code / MCP Inspector   (planning + final writing)
+              | MCP (Streamable HTTP, localhost)
+MCP LAYER   FastMCP: search_evidence, ingest_source, ingest_status,
+              list_sources, get_source, save_note, recall_notes
+              | HTTP
+API LAYER   FastAPI + Pydantic: routes, job queue, config, request ids
+              |
+GRAPHS      Retrieve-and-verify (LangGraph)    Ingestion (LangGraph + worker)
+              |
+MODELS      Local LLM 3B Q4 (Ollama, GPU): grade / route / rewrite
+            Embeddings bge-small (CPU)   Reranker cross-encoder (CPU)
+            Optional free-tier API behind the same interface
+              |
+STORAGE     Qdrant (chunks)  Postgres (jobs, notes, checkpoints, metadata)  Redis (cache)
+SOURCES     arXiv, Semantic Scholar, web search (free tier), user files
+CROSS-CUT   Docker Compose, CI, Langfuse tracing, eval harness
+```
+
+### 3.2 Model split (hybrid)
+
+| Work                                             | Where                              | Why                                                              |
+| ------------------------------------------------ | ---------------------------------- | ---------------------------------------------------------------- |
+| Plan sub-questions, write the final cited report | Chat client's model (subscription) | Needs strong reasoning and long-form writing                     |
+| Route, grade relevance, rewrite queries          | Local 3B model                     | Narrow yes/no or short-output tasks, run many times per question |
+| Embedding, reranking                             | Local, CPU                         | Small models, no VRAM contention                                 |
+
+### 3.3 Retrieve-and-verify graph
+
+```
+Route -> Retrieve (BM25 + vectors -> top 20 -> rerank -> top 5) -> Grade
+  evidence thin?  -> Rewrite -> Retrieve   (max 2-3 loops)
+  still thin?     -> External search -> ingest -> Retrieve
+  enough          -> Evidence Pack (JSON: chunks + source id + page + URL + versions)
+```
+
+### 3.4 Ingestion graph
+
+```
+Fetch -> Parse -> Chunk (by section) -> Dedup -> Embed -> Upsert
+```
+
+Async, idempotent, status polled by job id. Human-approval interrupt for large sources.
+
+### 3.5 MCP tools
+
+| Tool                             | Purpose                                                    |
+| -------------------------------- | ---------------------------------------------------------- |
+| `search_evidence(query, k)`    | Run the retrieve-and-verify graph, return an evidence pack |
+| `ingest_source(url_or_path)`   | Start ingestion, return job id                             |
+| `ingest_status(job_id)`        | Poll a job                                                 |
+| `list_sources()`               | What is in the corpus                                      |
+| `get_source(id, page)`         | Full passage behind a citation                             |
+| `save_note` / `recall_notes` | Long-term memory across sessions                           |
+
+---
+
+## 4. Quality, observability and traceability
+
+### 4.1 Layered evals
+
+| Layer      | Measures                                                  | Metrics                         |
+| ---------- | --------------------------------------------------------- | ------------------------------- |
+| Retrieval  | Did the right chunk come back?                            | recall@k, MRR, nDCG             |
+| Component  | Router and grader accuracy vs labeled examples            | precision / recall              |
+| Grounding  | Every claim supported; quoted spans exist in cited chunks | citation validity, faithfulness |
+| End to end | Full question to correct cited answer                     | pass rate on gold set           |
+
+- **Gold set:** 30-50 hand-verified questions with expected source passages. LLM-proposed questions (via the chat subscription) are allowed, but each is verified against the PDF by hand.
+- **Run log:** every eval run stores config, git sha, corpus manifest hash, metrics. A comparison table of runs is the portfolio centerpiece.
+- **Regression gate:** CI fails if retrieval metrics drop beyond a set tolerance.
+
+### 4.2 Provenance and traceability
+
+- Chunk fields: `doc_id`, `content_hash`, `page`, `section`, `parser_version`, `chunker_version`, `embedding_model`.
+- Evidence packs pass all provenance fields through to the client.
+- **Citation verifier:** checks quoted text exists in the cited chunk.
+- Vector collection names include embedding model and chunker version. Changing either forces a clean re-index.
+
+### 4.3 Observability
+
+- JSON structured logs with a request id spanning MCP -> API -> graph nodes -> model calls.
+- Langfuse (self-hosted, free) tracing per graph node: inputs, outputs, latency, token counts.
+- Metrics worth watching: latency percentiles, loop counts, grader rejection rate, cache hit rate.
+
+### 4.4 Reproducibility
+
+Pinned dependencies and lockfile, temperature 0 for graders, **corpus manifest** (ids, hashes, fetch dates), **run manifest** saved with each eval.
+
+### 4.5 Reliability
+
+Idempotent ingestion, retries with backoff, timeouts, failed-document records instead of silent skips, checkpointed graph state, loop caps.
+
+### 4.6 Security and hygiene
+
+- Prompt-injection defenses: retrieved text marked untrusted in prompts, never triggers tool calls, adversarial test chunks in the suite.
+- Secrets via env only, validated tool arguments, read-only by default.
+- Ruff, a type checker (pyright or mypy), pytest, pre-commit, CI.
+- Short decision records (ADRs) for key choices.
+
+---
+
+## 5. Repository layout
+
+```
+ResearchAgent-LG/
+├── pyproject.toml
+├── .env.example
+├── .gitignore
+├── docker-compose.yml          # Qdrant, Postgres, Redis, Langfuse (later phases)
+├── README.md                   # overview + results table
+├── Doc/
+│   ├── PLAN.md                 # this file
+│   └── decisions/              # ADRs: 001-chunking.md, ...
+│
+├── src/research_agent/
+│   ├── config.py               # all settings
+│   ├── schemas.py              # Paper, Chunk, Evidence (shared shapes)
+│   ├── observability/          # logging, tracing, request ids
+│   ├── provenance/             # hashing, versions, citation verifier
+│   ├── ingestion/              # fetch, parse, chunk, embed, store
+│   ├── retrieval/              # vector search, BM25, rerank
+│   ├── models/                 # LLM / embedding / reranker wrappers
+│   ├── graph/                  # state, nodes, graph wiring
+│   ├── api/                    # FastAPI app
+│   └── mcp_server/             # MCP tool layer
+│
+├── scripts/                    # runnable entry points
+├── evals/
+│   ├── gold/                   # verified questions + expected sources
+│   ├── runner.py
+│   └── runs/                   # one folder per run
+├── data/                       # raw PDFs, parsed text, manifests (git-ignored)
+└── tests/
+```
+
+Rule: `src/` is importable logic, `scripts/` is things you run, `evals/` measures quality, `data/` is never committed.
+
+---
+
+## 6. Technology choices
+
+| Area          | Choice                                                | Reason                                            |
+| ------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| Language      | Python 3.11+                                          | Ecosystem                                         |
+| Orchestration | LangGraph                                             | Stateful graphs, checkpointing, human-in-the-loop |
+| Vector DB     | Qdrant (pgvector as alternative)                      | Free, Docker, hybrid support                      |
+| Local LLM     | Ollama, 3B Q4 (e.g. Qwen2.5 3B, Llama 3.2 3B)         | Fits 4 GB VRAM                                    |
+| Embeddings    | bge-small (or similar) on CPU                         | Small, solid                                      |
+| Reranker      | Small cross-encoder on CPU                            | Cheap precision gain                              |
+| PDF parsing   | Start simple (PyMuPDF), evaluate Docling/Unstructured | Parsing quality drives retrieval quality          |
+| API           | FastAPI + Pydantic                                    | Standard                                          |
+| MCP           | Python MCP SDK / FastMCP                              | Standard                                          |
+| Tracing       | Langfuse self-hosted                                  | Free, LangGraph-friendly                          |
+| Eval metrics  | Own retrieval metrics + Ragas/DeepEval for grounding  | Control plus convenience                          |
+| Infra         | Docker Compose, GitHub Actions                        | Standard                                          |
+| Packaging/env | uv                                                    | Fast, lockfile (uv.lock) for reproducibility      |
+
+Model names are starting points and are decided by eval results, not preference.
+
+---
+
+## 7. Phased roadmap
+
+Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (what the metrics did).
+
+### Phase 0: Foundations
+
+- uv environment: `uv sync` installs dependencies from the lockfile. `uv.lock` is committed. `pyproject.toml`, `.gitignore`, `.env.example`, `config.py`, editable install.
+- Add: structured logging setup, ruff, pytest, pre-commit, run-manifest helper.
+- **Checkpoint:** `from research_agent.config import settings` works; `uv run pytest` and `uv run ruff check .` run clean.
+
+### Phase 1: Corpus
+
+- `schemas.py` (`Paper`), arXiv client, `scripts/fetch_papers.py`.
+- Add: **corpus manifest** (arxiv_id, content hash, fetch date, query used).
+- Fetch ~100 papers across RAG, agents, evaluation, reranking, memory, orchestration.
+- **Checkpoint:** metadata JSON + PDFs on disk; manifest written; re-running changes nothing.
+
+### Phase 2: Gold eval set and runner (before any retrieval)
+
+- Read enough of the corpus to write 30-50 questions with expected papers/passages.
+- Store in `evals/gold/`; define the schema; write `evals/runner.py` with retrieval metrics (recall@k, MRR, nDCG) and a run-log format.
+- **Checkpoint:** runner executes against a dummy retriever and writes a run folder.
+
+### Phase 3: Parse and chunk
+
+- Parse PDFs, split by section, attach full provenance fields and versions.
+- Unit tests for the chunker; inspect bad parses (tables, equations, two-column).
+- **Checkpoint:** chunks file per paper; chunker tests pass; ADR 001 records chunking choices.
+
+### Phase 4: Embed, store, baseline
+
+- `docker-compose.yml` with Qdrant; embedding wrapper; versioned collections.
+- Baseline vector-only retrieval.
+- **Checkpoint / eval delta:** first logged baseline numbers.
+
+### Phase 5: Hybrid search and reranking
+
+- Add BM25 and a cross-encoder reranker. Ablate each separately.
+- **Eval delta:** table showing vector vs hybrid vs hybrid+rerank.
+
+### Phase 6: LangGraph retrieve-and-verify loop
+
+- State, nodes (route, retrieve, grade, rewrite, external search, evidence pack), loop caps, checkpointing.
+- Langfuse tracing on from the first run.
+- Component evals for router and grader against labeled examples.
+- **Eval delta:** end-to-end retrieval with and without the verify loop; grader accuracy.
+
+### Phase 7: Grounding and citation verification
+
+- Evidence pack schema with provenance; citation verifier; grounding evals.
+- Prompt-injection test chunks in `tests/`.
+- **Eval delta:** citation validity rate; injection tests pass.
+
+### Phase 8: API
+
+- FastAPI wrapper, request-id middleware, timeouts, retries, error shapes.
+- **Checkpoint:** API contract tests pass.
+
+### Phase 9: MCP server
+
+- FastMCP tools, tuned tool descriptions, job-id pattern for slow work.
+- Test each tool with MCP Inspector, then end to end with Claude Code, then Claude Desktop.
+- **Checkpoint:** a real research question answered from Claude with verifiable citations.
+
+### Phase 10: Async ingestion and memory
+
+- Ingestion graph with worker, job status, idempotency, failed-document records, human-approval interrupt.
+- Notes memory (`save_note` / `recall_notes`) in Postgres.
+
+### Phase 11: Hardening and delivery
+
+- GitHub Actions: lint, type check, tests, eval regression gate.
+- Docker Compose for the whole stack; README with results table; ADRs finalized.
+- Optional: tunnel or deployment for Claude.ai / ChatGPT with OAuth.
+
+### Phase 12: Latest-updates feed
+
+- Scheduled ingestion of new arXiv papers in chosen categories, Hugging Face daily papers, and lab blogs.
+- Digest tool: "what is new this week on topic X".
+
+---
+
+## 8. Risks and mitigations
+
+| Risk                                            | Mitigation                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| PDF parsing quality is poor on tables/equations | Inspect parses early (Phase 3), compare parsers via evals, accept and document limits        |
+| 3B grader makes mistakes                        | Strict structured output, measured error rate, conservative thresholds, loop caps            |
+| 4 GB VRAM contention                            | Embeddings and reranker on CPU; one local LLM loaded at a time; watch GPU usage during evals |
+| Gold set is too small or biased                 | Hand-verify everything; expand over time; track set version in run manifests                 |
+| Prompt injection via papers or web              | Untrusted-content framing, no tool calls from retrieved text, adversarial tests              |
+| arXiv rate limits                               | 3 s delay, caching, idempotent fetch                                                         |
+| Free-tier API limits or terms change            | Keep providers behind one interface; project works without them                              |
+| Client tool timeouts                            | Job-id pattern for anything slow                                                             |
+| Remote clients can't reach localhost            | Defer; use local clients first, tunnel or deploy at the end                                  |
+
+---
+
+## 9. Definition of done
+
+- A question asked in Claude returns a report whose citations each resolve to a real chunk, verified by the citation verifier.
+- README shows a results table: baseline vs hybrid vs rerank vs verify loop, with recall@k / MRR / citation validity.
+- CI passes and blocks retrieval regressions.
+- Every answer is traceable: request id -> trace -> chunk -> PDF page.
+- Whole stack starts with `docker compose up` plus one documented command.
+- Decision records explain the main design choices.
+
+---
+
+## 10. Working agreement
+
+- Build in the order above. Do not start retrieval before the eval runner exists.
+- At each checkpoint, stop, run it, and make sure you can explain why each file exists.
+- Record non-obvious choices as short ADRs in `Doc/decisions/`.
+- Update this file when the plan changes, and bump the "Last updated" date.
+- Every source file carries teaching comments: a module docstring (what it does, why it exists, how it fits) and inline comments that explain *why* and name the concept. This applies to all future phases.
+- Use uv for all dependency and environment management. Never `pip install`.
+
+### Tooling commands
+
+| Task                       | Command                          |
+| -------------------------- | -------------------------------- |
+| Install deps from lockfile | `uv sync`                        |
+| Add a runtime dependency   | `uv add <pkg>`                   |
+| Add a dev dependency       | `uv add --dev <pkg>`             |
+| Run tests                  | `uv run pytest`                  |
+| Lint                       | `uv run ruff check .`            |
+| Format                     | `uv run ruff format .`           |
+| Type check                 | `uv run pyright`                 |
+| Run a script               | `uv run python scripts/<name>.py` |
