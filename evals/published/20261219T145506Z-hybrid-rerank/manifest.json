@@ -1,0 +1,18 @@
+{
+  "created_at": "2026-12-19T14:55:07.001335+00:00",
+  "git_sha": "327697a101a9da4f8ead5c760800f28e69655c65",
+  "git_dirty": false,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "config": {
+    "retriever": "hybrid-rerank",
+    "k": 5,
+    "level": "paper"
+  },
+  "extra": {
+    "corpus_hash": "ea9fecb29ae8d786014d8ddc7769edf37759b7c3b37571b26a9806aca3fe0a99",
+    "gold_version": "gold-v1",
+    "gold_snapshot": "eval-snapshot-v1",
+    "gold_review_status": "agent-drafted, mechanically verified (quotes exist on their pages), independently cross-checked by a second agent; not human-reviewed"
+  }
+}

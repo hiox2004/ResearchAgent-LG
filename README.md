@@ -2,7 +2,7 @@
 
 A research assistant over ML/AI papers, served over MCP (Model Context Protocol) so a chat client such as Claude Desktop or Claude Code can ask it questions. It is built on RAG (retrieval-augmented generation) and LangGraph, and it is designed to be measurable, traceable and reproducible from the first commit. The goal is a report where every claim points to a real passage in a real paper. It runs at zero cost, with local models only.
 
-> **Status: early build.** Phases 0 to 4 are done. Retrieval, the MCP server and the results table do not exist yet. Full plan: [Doc/PLAN.md](Doc/PLAN.md).
+> **Status: early build.** Phases 0 to 5 are done. Retrieval, the MCP server and the results table do not exist yet. Full plan: [Doc/PLAN.md](Doc/PLAN.md).
 
 ## Status
 
@@ -13,8 +13,8 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 2 | Gold eval set and runner | Done |
 | 3 | Parse and chunk | Done |
 | 4 | Embed, store, vector baseline | Done (Qdrant embedded mode; Docker server mode not yet tested) |
-| 5 | Hybrid search and reranking | Next |
-| 6 | LangGraph retrieve-and-verify loop | Planned |
+| 5 | Hybrid search and reranking | Done |
+| 6 | LangGraph retrieve-and-verify loop | Next |
 | 7 | Grounding and citation verification | Planned |
 | 8 | FastAPI layer | Planned |
 | 9 | MCP server | Planned |
@@ -31,15 +31,25 @@ All rows: k=5, 33 gold questions, corpus `eval-snapshot-v1`. Values are means wi
 | Run | Level | recall@5 | MRR | nDCG | citation validity |
 | --- | ----- | -------- | --- | ---- | ----------------- |
 | Random (floor) | passage | 0.000 | 0.000 | 0.000 | n/a |
-| Vector (bge-small-en-v1.5) | paper | 0.955 [0.88, 1.00] | 0.949 | 0.943 | n/a |
-| Vector (bge-small-en-v1.5) | page | 0.773 [0.62, 0.91] | 0.527 | 0.581 | n/a |
-| **Vector (bge-small-en-v1.5)** | **passage** | **0.621 [0.45, 0.79]** | **0.431** | **0.471** | n/a |
+| Vector (bge-small-en-v1.5) | passage | 0.621 [0.45, 0.79] | 0.431 | 0.471 | n/a |
 | Vector + BGE query instruction | passage | 0.682 [0.53, 0.85] | 0.466 | 0.512 | n/a |
-| Hybrid (BM25 + vector) | passage | not yet measured | | | |
-| Hybrid + rerank | passage | not yet measured | | | |
+| BM25 | passage | 0.773 [0.62, 0.91] | 0.519 | 0.579 | n/a |
+| Hybrid (BM25 + vector, RRF) | passage | 0.773 [0.62, 0.91] | 0.596 | 0.638 | n/a |
+| Vector + rerank | passage | 0.833 [0.70, 0.94] | 0.657 | 0.698 | n/a |
+| **Hybrid + rerank** | **passage** | **0.894 [0.79, 0.99]** | **0.663** | **0.717** | n/a |
 | Verify loop | passage | not yet measured | | | |
 
-The query-instruction variant is **inconclusive**: its intervals overlap the baseline at every level, so no claim is made. The gold set is agent-drafted and not human-reviewed, so treat absolute numbers as indicative and compare rows against each other. Run folders with manifests are in `evals/published/`.
+Paired comparisons at passage level (per-question differences, 95% bootstrap interval, `scripts/compare_runs.py`):
+
+| Change | recall@5 | Verdict |
+| ------ | -------- | ------- |
+| Vector to BM25 | +0.15 [0.00, +0.30] | not significant |
+| Vector to hybrid | +0.15 [+0.06, +0.27] | significant (recall, MRR, nDCG) |
+| BM25 to hybrid | +0.00 [-0.15, +0.15] | not significant: fusion adds nothing provable over BM25 here |
+| Hybrid to hybrid + rerank | +0.12 [+0.03, +0.24] | significant for recall only |
+| **Vector to hybrid + rerank** | **+0.27 [+0.12, +0.42]** | **significant (recall, MRR, nDCG)** |
+
+Page-level and paper-level rows for every variant are in `evals/published/`. The query-instruction variant is **inconclusive**: its intervals overlap the baseline at every level, so no claim is made. The gold set is agent-drafted and not human-reviewed, so treat absolute numbers as indicative and compare rows against each other. Run folders with manifests are in `evals/published/`.
 
 The remaining rows fill in as phases land.
 
