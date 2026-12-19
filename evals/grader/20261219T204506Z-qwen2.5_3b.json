@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-12-19T20:45:06.104837+00:00",
+  "seed": 0,
+  "limit": 0,
+  "gold_version": "gold-v1",
+  "gold_snapshot": "eval-snapshot-v1",
+  "gold_review_status": "agent-drafted, mechanically verified (quotes exist on their pages), independently cross-checked by a second agent; not human-reviewed",
+  "corpus_hash": "ea9fecb29ae8d786014d8ddc7769edf37759b7c3b37571b26a9806aca3fe0a99",
+  "model": "qwen2.5:3b",
+  "n_pairs": 102,
+  "n_by_kind": {
+    "pos": 34,
+    "hard_neg": 34,
+    "easy_neg": 34
+  },
+  "n_failures": 0,
+  "accuracy": 0.9215686274509803,
+  "precision": 0.8823529411764706,
+  "recall": 0.8823529411764706,
+  "hard_neg_recall": 0.9117647058823529,
+  "correct_by_kind": {
+    "pos": 0.8823529411764706,
+    "hard_neg": 0.9117647058823529,
+    "easy_neg": 0.9705882352941176
+  },
+  "mean_seconds_per_call": 1.7670881833308194
+}
