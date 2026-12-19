@@ -1,0 +1,96 @@
+"""Command-line entry point: score one retriever on the gold set and save a run.
+
+Usage:  uv run python scripts/run_eval.py --retriever oracle
+        uv run python scripts/run_eval.py --retriever random --k 5 --level paper
+
+Concept: a thin edge, the same pattern as fetch_papers.py. This script only reads
+arguments, loads the files, picks a retriever and prints the result. The scoring logic
+lives in research_agent.evals, where it is tested. Each run is written to its own
+folder under evals/runs, so earlier results are never overwritten.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from research_agent.config import ROOT, settings
+from research_agent.evals.dummies import EmptyRetriever, OracleRetriever, RandomRetriever
+from research_agent.evals.gold import load_gold
+from research_agent.evals.runner import run_eval
+from research_agent.observability.logs import bind_request_id, setup_logging
+from research_agent.provenance.corpus_manifest import load_manifest
+
+# The random baseline guesses pages 1..10. Real papers can be longer, but the eval
+# questions only ever point at early pages, so this keeps the guessing fair and cheap.
+RANDOM_MAX_PAGE = 10
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--retriever", required=True, choices=["oracle", "empty", "random"])
+    parser.add_argument("--k", type=int, default=5, help="how many items to retrieve per question")
+    # "page" is the stricter default: the right paper is not enough, the right page is needed.
+    parser.add_argument("--level", choices=["paper", "page"], default="page")
+    parser.add_argument(
+        "--gold", type=Path, default=ROOT / "evals" / "gold" / "gold_v1.json", help="gold set file"
+    )
+    parser.add_argument(
+        "--runs-dir", type=Path, default=ROOT / "evals" / "runs", help="where run folders go"
+    )
+    args = parser.parse_args()
+
+    setup_logging()
+    # One request id for the whole run, so every log line can be filtered together.
+    bind_request_id()
+
+    gold = load_gold(args.gold)
+
+    # The corpus manifest is the receipt of the frozen PDFs. Loading it with the gold set's
+    # snapshot name refuses to score a corpus that is not the one the questions were written
+    # against.
+    manifest_path = settings.data_dir / "corpus_manifest.json"
+    if not manifest_path.exists():
+        # Concept: without a manifest there is no corpus hash to record, so the run would
+        # not say what it was scored on. Stop with a clear message instead.
+        sys.exit(f"no corpus manifest at {manifest_path}; run scripts/fetch_papers.py first")
+    corpus = load_manifest(manifest_path, snapshot_version=gold.snapshot_version)
+
+    if args.retriever == "oracle":
+        retriever = OracleRetriever(gold)
+    elif args.retriever == "empty":
+        retriever = EmptyRetriever()
+    else:
+        # Concept: a random baseline needs a list of everything it may pick. sorted() and the
+        # set comprehension make that list the same on every run, so the seed alone decides
+        # the picks.
+        arxiv_ids = sorted({entry.arxiv_id for entry in corpus.entries.values()})
+        candidates = [
+            (arxiv_id, page) for arxiv_id in arxiv_ids for page in range(1, RANDOM_MAX_PAGE + 1)
+        ]
+        retriever = RandomRetriever(candidates, seed=0)
+
+    run_dir = run_eval(
+        gold,
+        retriever,
+        k=args.k,
+        level=args.level,
+        runs_dir=args.runs_dir,
+        extra={"corpus_hash": corpus.content_hash()},
+    )
+
+    # Read the saved metrics back, so the printed line matches the file exactly.
+    metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+    recall = metrics["overall"]["recall"]
+    mrr = metrics["overall"]["mrr"]
+    ndcg = metrics["overall"]["ndcg"]
+    print(run_dir)
+    print(
+        f"{args.retriever} k={args.k} level={args.level} n={metrics['n_questions']}  "
+        f"recall={recall['mean']:.3f} [{recall['ci_low']:.3f}, {recall['ci_high']:.3f}]  "
+        f"mrr={mrr['mean']:.3f}  ndcg={ndcg['mean']:.3f}"
+    )
+
+
+if __name__ == "__main__":
+    main()
