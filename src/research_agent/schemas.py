@@ -53,3 +53,37 @@ class Paper(BaseModel):
         # Used as the PDF filename and as the manifest key. Putting the version in
         # the name means two editions of one paper can never overwrite each other.
         return f"{self.arxiv_id}v{self.arxiv_version}"
+
+
+# Concept: Block. The parser's output unit: one paragraph-sized piece of PDF text with
+# the facts the chunker needs (which page, how big the font was, whether it is a heading).
+# Keeping this separate from Chunk means parsing and chunking can be improved and tested
+# independently, and a bad parse can be inspected before any chunk is made.
+class Block(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    page: int  # 1-based, as printed by a PDF viewer
+    text: str
+    font_size: float  # dominant font size of the block, in points
+    is_heading: bool
+
+
+# Concept: Chunk. The unit of retrieval and of citation. Every field below exists so that
+# any answer can be traced back to an exact PDF page and the exact code that produced it
+# (see Doc/PLAN.md section 4.2). A chunk never spans two pages, so its page is exact.
+class Chunk(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    chunk_id: str  # f"{doc_id}:{chunk_index}", unique across the corpus
+    doc_id: str  # Paper.key, e.g. "2005.11401v4"
+    arxiv_id: str
+    arxiv_version: int
+    chunk_index: int  # position within the document, 0-based
+    page: int  # 1-based
+    section: str  # nearest heading above this text, or "Front matter"
+    text: str
+    content_hash: str  # sha256 of text: detects change and dedupes
+    pdf_sha256: str  # the PDF the text came from (links to the corpus manifest)
+    parser_version: str
+    chunker_version: str
+    source_type: str = "paper"
