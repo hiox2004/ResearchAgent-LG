@@ -22,6 +22,9 @@ from research_agent.ingestion.chunking import CHUNKER_VERSION
 from research_agent.models.embeddings import BGE_QUERY_INSTRUCTION, FastEmbedder
 from research_agent.observability.logs import bind_request_id, setup_logging
 from research_agent.provenance.corpus_manifest import load_manifest
+from research_agent.retrieval.bm25 import Bm25Retriever, load_corpus_chunks
+from research_agent.retrieval.fusion import HybridRetriever
+from research_agent.retrieval.rerank import CrossEncoderReranker, RerankRetriever
 from research_agent.retrieval.vector import (
     VectorRetriever,
     VectorStore,
@@ -34,12 +37,70 @@ from research_agent.retrieval.vector import (
 RANDOM_MAX_PAGE = 10
 
 
+RETRIEVERS = [
+    "oracle",
+    "empty",
+    "random",
+    "vector",
+    "vector-instruct",
+    "bm25",
+    "hybrid",
+    "vector-rerank",
+    "hybrid-rerank",
+]
+
+# Concept: how many candidates the first stage hands to fusion or the reranker. Larger than
+# the final k because later stages can only rescue what they are given (see fusion.py).
+FETCH_K = 20
+
+
+def build_retriever(name: str, gold, corpus):
+    """Construct the retriever called `name`. Dummies first, then the real ones."""
+    if name == "oracle":
+        return OracleRetriever(gold)
+    if name == "empty":
+        return EmptyRetriever()
+    if name == "random":
+        # Concept: a random baseline needs a list of everything it may pick. sorted() and
+        # the set comprehension make that list the same on every run, so the seed alone
+        # decides the picks.
+        arxiv_ids = sorted({entry.arxiv_id for entry in corpus.entries.values()})
+        candidates = [
+            (arxiv_id, page) for arxiv_id in arxiv_ids for page in range(1, RANDOM_MAX_PAGE + 1)
+        ]
+        return RandomRetriever(candidates, seed=0)
+
+    # Real retrievers are built from the same pieces, so each ablation differs from the
+    # next by exactly one component (this is what makes the comparison meaningful).
+    instruct = name == "vector-instruct"
+    embedder = FastEmbedder(query_instruction=BGE_QUERY_INSTRUCTION if instruct else "")
+    store = VectorStore(
+        make_client(), collection_name(embedder.name, CHUNKER_VERSION), embedder.dim
+    )
+    vector = VectorRetriever(embedder, store, name="vector")
+    if name in ("vector", "vector-instruct"):
+        return VectorRetriever(embedder, store, name=name)
+
+    bm25 = Bm25Retriever(load_corpus_chunks(settings.data_dir, corpus), name="bm25")
+    if name == "bm25":
+        return bm25
+    hybrid = HybridRetriever([bm25, vector], fetch_k=FETCH_K, name="hybrid")
+    if name == "hybrid":
+        return hybrid
+    reranker = CrossEncoderReranker()
+    if name == "vector-rerank":
+        return RerankRetriever(vector, reranker, fetch_k=FETCH_K, name=name)
+    if name == "hybrid-rerank":
+        return RerankRetriever(hybrid, reranker, fetch_k=FETCH_K, name=name)
+    raise ValueError(f"unknown retriever {name!r}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--retriever",
         required=True,
-        choices=["oracle", "empty", "random", "vector", "vector-instruct"],
+        choices=RETRIEVERS,
     )
     parser.add_argument("--k", type=int, default=5, help="how many items to retrieve per question")
     # "page" is the stricter default: the right paper is not enough, the right page is needed.
@@ -68,29 +129,7 @@ def main() -> None:
         sys.exit(f"no corpus manifest at {manifest_path}; run scripts/fetch_papers.py first")
     corpus = load_manifest(manifest_path, snapshot_version=gold.snapshot_version)
 
-    if args.retriever == "oracle":
-        retriever = OracleRetriever(gold)
-    elif args.retriever == "empty":
-        retriever = EmptyRetriever()
-    elif args.retriever in ("vector", "vector-instruct"):
-        # Concept: two query variants over ONE index. The BGE instruction only changes how
-        # the query is embedded, never the stored passage vectors, so both retrievers read
-        # the same collection and any score difference is due to the instruction alone.
-        instruct = args.retriever == "vector-instruct"
-        embedder = FastEmbedder(query_instruction=BGE_QUERY_INSTRUCTION if instruct else "")
-        store = VectorStore(
-            make_client(), collection_name(embedder.name, CHUNKER_VERSION), embedder.dim
-        )
-        retriever = VectorRetriever(embedder, store, name=args.retriever)
-    else:
-        # Concept: a random baseline needs a list of everything it may pick. sorted() and the
-        # set comprehension make that list the same on every run, so the seed alone decides
-        # the picks.
-        arxiv_ids = sorted({entry.arxiv_id for entry in corpus.entries.values()})
-        candidates = [
-            (arxiv_id, page) for arxiv_id in arxiv_ids for page in range(1, RANDOM_MAX_PAGE + 1)
-        ]
-        retriever = RandomRetriever(candidates, seed=0)
+    retriever = build_retriever(args.retriever, gold, corpus)
 
     run_dir = run_eval(
         gold,
