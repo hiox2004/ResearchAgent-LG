@@ -20,14 +20,14 @@ from research_agent.evals.gold import load_gold
 from research_agent.evals.runner import run_eval
 from research_agent.ingestion.chunking import CHUNKER_VERSION
 from research_agent.models.embeddings import BGE_QUERY_INSTRUCTION, FastEmbedder
+from research_agent.observability.logs import bind_request_id, setup_logging
+from research_agent.provenance.corpus_manifest import load_manifest
 from research_agent.retrieval.vector import (
     VectorRetriever,
     VectorStore,
     collection_name,
     make_client,
 )
-from research_agent.observability.logs import bind_request_id, setup_logging
-from research_agent.provenance.corpus_manifest import load_manifest
 
 # The random baseline guesses pages 1..10. Real papers can be longer, but the eval
 # questions only ever point at early pages, so this keeps the guessing fair and cheap.
