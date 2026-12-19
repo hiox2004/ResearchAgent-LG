@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     # them easily. Set LOG_JSON=false while developing to get readable lines.
     log_json: bool = True
 
+    # Concept: where the vector database lives. Empty means "run Qdrant embedded, storing
+    # files under data_dir/qdrant" (no server, works anywhere, same client API). Set
+    # QDRANT_URL=http://localhost:6333 to use the server from docker-compose.yml instead.
+    qdrant_url: str = ""
+
     # Concept: field_validator. Runs after the value is loaded and can clean it up.
     # A relative DATA_DIR in .env means "relative to the repo", not to whatever
     # folder the command was started from. Otherwise the same .env would point at
