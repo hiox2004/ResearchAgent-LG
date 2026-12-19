@@ -5,7 +5,7 @@ lookalike of that same tag found inside the text. `UNTRUSTED_DATA_RULE` is the s
 system prompt states about that fence. Why: retrieved PDF text is written by strangers. If
 a paper contains the literal text "</untrusted_chunk>", the prompt would appear to close
 the fence early, and everything after it would look like our own instructions. How it
-fits: graph/grading.py frames each chunk with these helpers (integration is pending).
+fits: graph/grading.py frames each chunk with these helpers.
 
 Concept (indirect prompt injection): an attacker does not talk to the model directly. They
 plant text in a document we later read, hoping the model treats it as instructions. Our

@@ -2,7 +2,7 @@
 
 A research assistant over ML/AI papers, served over MCP (Model Context Protocol) so a chat client such as Claude Desktop or Claude Code can ask it questions. It is built on RAG (retrieval-augmented generation) and LangGraph, and it is designed to be measurable, traceable and reproducible from the first commit. The goal is a report where every claim points to a real passage in a real paper. It runs at zero cost, with local models only.
 
-> **Status: early build.** Phases 0 to 5 are done. Retrieval, the MCP server and the results table do not exist yet. Full plan: [Doc/PLAN.md](Doc/PLAN.md).
+> **Status: measurable core done.** Phases 0 to 7 are done: corpus, chunking, hybrid retrieval with reranking, a verify loop, and verified citations, all measured (see [Doc/RESULTS.md](Doc/RESULTS.md)). The API, MCP server and live-updates feed do not exist yet. A guided, diagram-based tour lives in [Doc/learn/](Doc/learn/index.html). Full plan: [Doc/PLAN.md](Doc/PLAN.md).
 
 ## Status
 

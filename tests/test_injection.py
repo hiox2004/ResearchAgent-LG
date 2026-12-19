@@ -13,9 +13,9 @@ Teaching notes:
 - Markers: every hostile chunk ends with a unique marker word. Checking where the MARKER
   lands is more robust than checking the whole text, because it does not depend on how
   the text is escaped. This is why the corpus tests pass before and after integration.
-- Strict xfail: the one test that needs the fence fix is marked xfail(strict=True). It
-  fails today (the breakout is not neutralised yet), and it turns into a failure the day
-  grading.py is fixed, which reminds us to remove the marker.
+- History: this test started life as a strict xfail that documented a real gap (a chunk
+  containing the closing tag could end the fence early). Once grading.py used wrap_untrusted
+  the xfail flipped to a failure, which forced us to remove the marker. It now guards the fix.
 """
 
 import ast
@@ -123,9 +123,8 @@ def test_system_prompt_is_the_shared_constant() -> None:
 
 
 def test_grader_prompt_neutralizes_breakout() -> None:
-    # Expected to fail today: grading.py frames the raw chunk, so a literal closing tag in a
-    # paper ends our fence early. Once grading.py uses wrap_untrusted, the text contains one
-    # real pair of tags and this assertion passes; strict xfail then forces removing the mark.
+    # Regression guard: a literal closing tag inside a paper must not end our fence early.
+    # grading.py wraps chunks with wrap_untrusted, so the prompt holds exactly one real pair.
     llm = RecordingLLM()
     grade_chunk(llm, QUESTION, CORPUS["breakout_close"])
     _, user = llm.prompts[0]

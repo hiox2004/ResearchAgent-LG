@@ -18,4 +18,3 @@ class GraphState(TypedDict, total=False):
     retrieved: list[RetrievedItem]  # latest candidates from the retriever
     kept: list[RetrievedItem]  # candidates the grader judged relevant
     loops: int  # how many rewrite rounds have happened (loop cap)
-    done: bool

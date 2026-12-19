@@ -12,7 +12,7 @@ Every number here comes from a run folder or report committed in this repo, so a
 | Empty retriever | 0.0 on every metric | Phase 2 checkpoint |
 | Random retriever floor | 0.061 paper level, 0.0 page level | Phase 2 checkpoint |
 | Gold quotes found verbatim on the cited PDF page | 100% of kept questions (mechanical check, hyphen/ligature tolerant) | `evals/quote_check.py` |
-| Independent blind review (second agent saw only question + passage) | 34 yes, 3 partly; 3 weak questions dropped; 33 kept | `evals/gold/review_g.jsonl` |
+| Independent blind review (second agent saw only question + passage) | 36 drafts reviewed: 33 yes, 3 partly (qd06, qd08, qf08, dropped); 33 kept | `evals/gold/review_g.jsonl` |
 | Gold quotes land inside a chunk on their own page | 34 of 34 | `scripts/check_chunk_coverage.py` |
 | Graph plumbing control (loop wrapper, grader off) vs plain hybrid + rerank | identical: 0.894 / 0.663 / 0.717 | section 3 |
 
@@ -60,7 +60,7 @@ Positive = the chunk holding the gold quote. Hard negative = a chunk from the sa
 | Phi-4-mini 3.8B | 0.824 | 0.654 | 1.000 | 0.647 | 3.23 | 0 |
 | **Qwen2.5 3B** | **0.922** | **0.882** | 0.882 | **0.912** | 1.77 | 0 |
 
-Observation: Llama and Phi-4-mini say "relevant" to nearly everything (high recall, weak precision). Qwen2.5 3B is balanced and also the fastest. Chosen grader: `qwen2.5:3b`. Reports: `evals/grader/`.
+Observation: Llama and Phi-4-mini say "relevant" to nearly everything (high recall, weak precision). Qwen2.5 3B is balanced and about as fast as Llama (1.77 vs 1.75 s/call). Chosen grader: `qwen2.5:3b`. Reports: `evals/grader/`.
 
 Limits: labels are automatic; a hard negative could occasionally be relevant. Pairs come from the same gold set the loop is evaluated on, so this tests the grader and not the whole system.
 
@@ -93,7 +93,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 ## 5. Engineering facts worth citing
 
 - Reproducibility: re-running corpus fetch and chunking changes nothing (0 downloaded, 100 skipped; 0 built, 100 skipped; byte-identical manifest). Every eval run records git commit, dirty flag, corpus hash, gold version and (for loop runs) the LLM model.
-- Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (equation- or table-heavy), documented in ADR 002.
+- Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (8 with empty pages, 3 with few headings, 1 with a heading flood), documented in ADR 002.
 - Tests: 299 pass offline (no network, no GPU); ruff and pyright clean.
 - Runs behind the numbers are in `evals/published/` (23 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
 
