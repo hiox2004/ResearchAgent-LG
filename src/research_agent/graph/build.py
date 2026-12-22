@@ -20,6 +20,7 @@ Concepts worth knowing:
   each name it can return to a node (END is LangGraph's built-in "stop" marker).
 """
 
+import time
 from typing import cast
 from uuid import uuid4
 
@@ -78,14 +79,22 @@ class GraphRetriever:
     # are easy to tell apart from the plain vector, BM25 and hybrid runs.
     name = "graph-loop"
 
-    def __init__(self, graph: CompiledStateGraph, name: str = "graph-loop") -> None:
+    def __init__(
+        self, graph: CompiledStateGraph, name: str = "graph-loop", pause_seconds: float = 0.0
+    ) -> None:
         self._graph = graph
         self.name = name
+        # Concept: duty cycle. A long LLM run keeps a laptop GPU at 100%. Sleeping a little
+        # after each question lets it cool, at the cost of a longer wall-clock time. It never
+        # changes any answer, so results are identical with or without it.
+        self._pause_seconds = pause_seconds
 
     def retrieve(self, query: str, k: int) -> list[RetrievedItem]:
         # Concept: the adapter runs a full loop per question. The eval hands it the question
         # text as `query`, which becomes the first search query inside the graph.
         state = run_question(self._graph, query)
+        if self._pause_seconds > 0:
+            time.sleep(self._pause_seconds)
         # Concept: kept is already capped at the graph's k. Slicing here keeps the
         # Retriever promise "up to k items, best first" even if a caller asks for fewer.
         return state.get("kept", [])[:k]

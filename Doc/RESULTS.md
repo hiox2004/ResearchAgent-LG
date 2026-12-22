@@ -99,6 +99,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 
 ## 6. Known weaknesses (stated up front)
 
+00. The chunker drops appendices and any section after the references (ADR 002, found by the gold-v2 audit), so appendix questions are untestable. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
 0. The two loop runs in section 3b were made before the loop code was committed, so their manifests record `git_dirty: true`. The code has since been committed unchanged; a clean re-run is the way to remove this caveat. All earlier runs have `git_dirty: false`.
 1. Gold set is agent-drafted, not human-reviewed, and small (33).
 2. Same gold set drives both model selection and evaluation; no held-out split yet.

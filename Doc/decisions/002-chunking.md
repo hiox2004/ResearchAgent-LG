@@ -59,6 +59,17 @@ Changing the parser or chunker means bumping its version, which forces a clean r
 in Phase 4, a new vector collection (its name includes the chunker version). Gold coverage
 must be re-run after any such change.
 
+## Known weakness found by the gold-v2 audit (not yet fixed)
+
+Everything after a "References" heading is dropped until a heading that starts with the word
+"Appendix". Most papers label appendices "A ...", "B ..." and so on, so their appendix text
+is missing from the index. A section placed after the references (one paper's Limitations
+section) is lost too. Effect: questions about appendix content cannot be answered by this
+index, and gold-v2 deliberately contains none. Fix when it matters: end the references state
+at the next heading that looks like a lettered or numbered section, then bump
+`CHUNKER_VERSION` (forces a rebuild and a new vector collection) and re-run gold coverage.
+Not done now, because changing the chunker changes every number in the results ledger.
+
 ## Alternatives considered
 
 - **Fixed-size windows with no structure:** simpler, but mixes sections and loses exact

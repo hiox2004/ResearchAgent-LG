@@ -77,9 +77,7 @@ def _level_key(p: ExpectedPassage, level: Level) -> tuple:
     return (p.arxiv_id, p.page, normalize(p.quote))
 
 
-def _distinct_targets(
-    expected: list[ExpectedPassage], level: Level
-) -> list[list[ExpectedPassage]]:
+def _distinct_targets(expected: list[ExpectedPassage], level: Level) -> list[list[ExpectedPassage]]:
     # Concept: two expected passages on the same paper are one target at paper level, and
     # on the same page are one target at page level. Without this, a question whose two
     # quotes sit on one page could never reach recall 1.0 with a single chunk.

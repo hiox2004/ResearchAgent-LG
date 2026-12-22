@@ -36,9 +36,7 @@ def main() -> None:
     parser.add_argument("--version", default="gold-v1")
     parser.add_argument("--subdir", default="", help="folder under evals/gold with the inputs")
     parser.add_argument("--review-status", default=REVIEW_STATUS)
-    parser.add_argument(
-        "--assign-splits", action="store_true", help="add a seeded dev/test split"
-    )
+    parser.add_argument("--assign-splits", action="store_true", help="add a seeded dev/test split")
     parser.add_argument("--split-seed", type=int, default=SPLIT_SEED)
     args = parser.parse_args()
 

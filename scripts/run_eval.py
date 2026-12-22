@@ -68,7 +68,9 @@ RETRIEVERS = [
 FETCH_K = 20
 
 
-def build_retriever(name: str, gold, corpus, llm_model: str | None = None, k: int = 5):
+def build_retriever(
+    name: str, gold, corpus, llm_model: str | None = None, k: int = 5, cooldown: float = 0.0
+):
     """Construct the retriever called `name`. Dummies first, then the real ones."""
     if name == "oracle":
         return OracleRetriever(gold)
@@ -114,7 +116,7 @@ def build_retriever(name: str, gold, corpus, llm_model: str | None = None, k: in
         nodes = Nodes(
             inner, OllamaLLM(llm_model), Tracer(traces), k=k, fetch_k=FETCH_K, verify=verify
         )
-        return GraphRetriever(build_graph(nodes), name=name)
+        return GraphRetriever(build_graph(nodes), name=name, pause_seconds=cooldown)
     raise ValueError(f"unknown retriever {name!r}")
 
 
@@ -141,6 +143,9 @@ def main() -> None:
         default="all",
         help="score only one held-out split of the gold set (default: all questions)",
     )
+    parser.add_argument(
+        "--cooldown", type=float, default=0.0, help="seconds to pause after each loop question"
+    )
     args = parser.parse_args()
 
     setup_logging()
@@ -161,7 +166,7 @@ def main() -> None:
         sys.exit(f"no corpus manifest at {manifest_path}; run scripts/fetch_papers.py first")
     corpus = load_manifest(manifest_path, snapshot_version=gold.snapshot_version)
 
-    retriever = build_retriever(args.retriever, gold, corpus, args.llm_model, args.k)
+    retriever = build_retriever(args.retriever, gold, corpus, args.llm_model, args.k, args.cooldown)
 
     run_dir = run_eval(
         gold,
