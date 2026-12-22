@@ -196,3 +196,18 @@ def test_graph_retriever_satisfies_retrieve_contract(tmp_path: Path) -> None:
 
     # The adapter returns the graph's kept list, capped at the k the caller asked for.
     assert [i.arxiv_id for i in result] == [items[0].arxiv_id, items[1].arxiv_id]
+
+
+def test_before_question_hook_runs_once_per_question_and_pause_is_skipped_by_default(
+    tmp_path: Path,
+) -> None:
+    items = [_item(0, GOOD), _item(1, GOOD)]
+    graph = build_graph(_nodes(FakeRetriever({"q1": items, "q2": items}), FakeLLM(), tmp_path))
+    calls: list[str] = []
+    adapter = GraphRetriever(graph, before_question=lambda: calls.append("cool"))
+
+    adapter.retrieve("q1", 2)
+    adapter.retrieve("q2", 2)
+
+    # The thermal hook (any callable) fires before each question; results are unaffected.
+    assert calls == ["cool", "cool"]

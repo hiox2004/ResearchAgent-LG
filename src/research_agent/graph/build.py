@@ -21,6 +21,7 @@ Concepts worth knowing:
 """
 
 import time
+from collections.abc import Callable
 from typing import cast
 from uuid import uuid4
 
@@ -80,7 +81,11 @@ class GraphRetriever:
     name = "graph-loop"
 
     def __init__(
-        self, graph: CompiledStateGraph, name: str = "graph-loop", pause_seconds: float = 0.0
+        self,
+        graph: CompiledStateGraph,
+        name: str = "graph-loop",
+        pause_seconds: float = 0.0,
+        before_question: Callable[[], None] | None = None,
     ) -> None:
         self._graph = graph
         self.name = name
@@ -88,10 +93,16 @@ class GraphRetriever:
         # after each question lets it cool, at the cost of a longer wall-clock time. It never
         # changes any answer, so results are identical with or without it.
         self._pause_seconds = pause_seconds
+        # Concept: a hook. The caller can pass any function to run before each question, for
+        # example "wait until the GPU is cool". The library stays hardware-agnostic; the script
+        # that knows about nvidia-smi supplies the function.
+        self._before_question = before_question
 
     def retrieve(self, query: str, k: int) -> list[RetrievedItem]:
         # Concept: the adapter runs a full loop per question. The eval hands it the question
         # text as `query`, which becomes the first search query inside the graph.
+        if self._before_question is not None:
+            self._before_question()
         state = run_question(self._graph, query)
         if self._pause_seconds > 0:
             time.sleep(self._pause_seconds)

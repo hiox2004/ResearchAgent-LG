@@ -86,7 +86,11 @@ def test_oracle_is_perfect_with_alternatives(tmp_path: Path):
     items = OracleRetriever(gold).retrieve("What fact?", 5)
     assert [(i.arxiv_id, i.page) for i in items] == [("A", 1), ("B", 2)]
     run_dir = run_eval(
-        gold, OracleRetriever(gold), k=5, level="passage", runs_dir=tmp_path,
+        gold,
+        OracleRetriever(gold),
+        k=5,
+        level="passage",
+        runs_dir=tmp_path,
         now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
     )
     overall = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))["overall"]
@@ -132,7 +136,9 @@ def test_assign_splits_is_deterministic_and_balanced():
 
 def test_select_split_filters_and_tags_the_version():
     gold = GoldSet(
-        version="gold-v2", snapshot_version="s", review_status="r",
+        version="gold-v2",
+        snapshot_version="s",
+        review_status="r",
         questions=assign_splits(_questions(30), seed=3),
     )
     dev = select_split(gold, "dev")
@@ -147,13 +153,20 @@ def test_select_split_filters_and_tags_the_version():
 
 def test_split_run_records_split_in_manifest(tmp_path: Path):
     gold = GoldSet(
-        version="gold-v2", snapshot_version="s", review_status="r",
+        version="gold-v2",
+        snapshot_version="s",
+        review_status="r",
         questions=assign_splits(_questions(12), seed=3),
     )
     dev = select_split(gold, "dev")
     run_dir = run_eval(
-        dev, OracleRetriever(dev), k=5, level="page", runs_dir=tmp_path,
-        extra={"gold_split": "dev"}, now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
+        dev,
+        OracleRetriever(dev),
+        k=5,
+        level="page",
+        runs_dir=tmp_path,
+        extra={"gold_split": "dev"},
+        now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
     )
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["extra"]["gold_split"] == "dev"

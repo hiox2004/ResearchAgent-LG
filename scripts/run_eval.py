@@ -41,6 +41,7 @@ from research_agent.retrieval.vector import (
     collection_name,
     make_client,
 )
+from thermal import make_cooler  # sibling script; scripts/ is on sys.path when run directly
 
 # The random baseline guesses pages 1..10. Real papers can be longer, but the eval
 # questions only ever point at early pages, so this keeps the guessing fair and cheap.
@@ -69,7 +70,13 @@ FETCH_K = 20
 
 
 def build_retriever(
-    name: str, gold, corpus, llm_model: str | None = None, k: int = 5, cooldown: float = 0.0
+    name: str,
+    gold,
+    corpus,
+    llm_model: str | None = None,
+    k: int = 5,
+    cooldown: float = 0.0,
+    max_gpu_temp: int = 0,
 ):
     """Construct the retriever called `name`. Dummies first, then the real ones."""
     if name == "oracle":
@@ -116,7 +123,12 @@ def build_retriever(
         nodes = Nodes(
             inner, OllamaLLM(llm_model), Tracer(traces), k=k, fetch_k=FETCH_K, verify=verify
         )
-        return GraphRetriever(build_graph(nodes), name=name, pause_seconds=cooldown)
+        return GraphRetriever(
+            build_graph(nodes),
+            name=name,
+            pause_seconds=cooldown,
+            before_question=make_cooler(max_gpu_temp) if max_gpu_temp else None,
+        )
     raise ValueError(f"unknown retriever {name!r}")
 
 
@@ -146,6 +158,12 @@ def main() -> None:
     parser.add_argument(
         "--cooldown", type=float, default=0.0, help="seconds to pause after each loop question"
     )
+    parser.add_argument(
+        "--max-gpu-temp",
+        type=int,
+        default=0,
+        help="wait for the GPU to cool below this Celsius limit before each loop question",
+    )
     args = parser.parse_args()
 
     setup_logging()
@@ -166,7 +184,9 @@ def main() -> None:
         sys.exit(f"no corpus manifest at {manifest_path}; run scripts/fetch_papers.py first")
     corpus = load_manifest(manifest_path, snapshot_version=gold.snapshot_version)
 
-    retriever = build_retriever(args.retriever, gold, corpus, args.llm_model, args.k, args.cooldown)
+    retriever = build_retriever(
+        args.retriever, gold, corpus, args.llm_model, args.k, args.cooldown, args.max_gpu_temp
+    )
 
     run_dir = run_eval(
         gold,
