@@ -2,7 +2,7 @@
 
 Every number here comes from a run folder or report committed in this repo, so any row can be re-checked. Where a result is weak or unproven, it says so. Read the "What this does not show" notes before quoting anything.
 
-**Setup common to every row:** frozen corpus `eval-snapshot-v1` (100 papers, manifest hash `ea9fecb2...`), gold set `gold-v1` (33 questions, 34 expected passages), k=5, passage level (right paper + right page + chunk covers >= 50% of the quote). 95% intervals are seeded bootstraps over questions.
+**Setup common to sections 1 to 6 unless stated:** frozen corpus `eval-snapshot-v1` (100 papers, manifest hash `ea9fecb2...`), gold set `gold-v1` (33 questions, 34 expected passages), k=5, passage level (right paper + right page + chunk covers >= 50% of the quote). 95% intervals are seeded bootstraps over questions.
 
 ## 1. How far to trust the ruler (gold set and metrics)
 
@@ -18,7 +18,7 @@ Every number here comes from a run folder or report committed in this repo, so a
 
 Limits: the gold set was agent-drafted and not human-reviewed (recorded as `review_status` in every run manifest). 33 questions is small: intervals are wide, so compare rows against each other and do not trust absolute values. Paper-level scores (~0.95) are inflated because many questions name the paper; passage level is the honest number.
 
-## 2. Retrieval ablation (Phase 4-5)
+## 2. Retrieval ablation on gold-v1 (Phase 4-5, historical)
 
 | Retriever | recall@5 [95% CI] | MRR | nDCG |
 |---|---|---|---|
@@ -46,7 +46,41 @@ Observations that make this defensible:
 - The BGE query-instruction experiment was inconclusive (+0.06 recall, interval includes 0), so it stays off by default.
 - A Haiku agent's claim that the embedding library applies the instruction automatically was wrong: measured `query_embed == passage_embed`. Caught by measuring, and fixed with an explicit option.
 
-## 3. Retrieve-and-verify loop (Phase 6)
+## 2b. Current headline: gold-v2 (harder, held-out split)
+
+Gold-v2 has 90 questions (dev 58, test 32), 53 of which do not name their paper, built after an audit of v1 (see `evals/gold/AUDIT_v2.md`). Rule: tune on dev, report final claims on test; **nothing in this project was tuned on either split**, and each row was run once from a clean tree (`git_dirty: false`). Same corpus, k=5, passage level. Not human-reviewed (spot-check list: `evals/gold/HUMAN_SPOT_CHECK.md`).
+
+| Retriever | test recall@5 [95% CI] | test MRR | test nDCG | dev recall@5 [95% CI] | dev MRR | dev nDCG |
+|---|---|---|---|---|---|---|
+| Vector (bge-small) | 0.688 [0.52, 0.84] | 0.425 | 0.478 | 0.509 [0.39, 0.64] | 0.337 | 0.375 |
+| BM25 | 0.766 [0.62, 0.91] | 0.601 | 0.640 | 0.690 [0.58, 0.81] | 0.476 | 0.523 |
+| Hybrid (BM25 + vector, RRF) | 0.797 [0.66, 0.92] | 0.594 | 0.642 | 0.647 [0.53, 0.76] | 0.452 | 0.497 |
+| Vector + rerank | 0.781 [0.64, 0.91] | 0.652 | 0.676 | 0.612 [0.48, 0.73] | 0.462 | 0.498 |
+| Hybrid + rerank | 0.812 [0.67, 0.92] | 0.630 | 0.666 | 0.741 [0.62, 0.84] | 0.546 | 0.588 |
+| Hybrid + rerank, grader off (control) | 0.812 [0.67, 0.92] | 0.630 | 0.666 | 0.741 [0.62, 0.84] | 0.546 | 0.588 |
+| Hybrid + rerank + verify loop (Qwen2.5 3B) | 0.812 [0.67, 0.92] | 0.672 | 0.696 | not run |
+
+Paired differences (same questions; bootstrap of per-question differences; "sig" means the 95% interval excludes 0):
+
+| Change | test (n=32) recall | test MRR | dev (n=58) recall | dev MRR |
+|---|---|---|---|---|
+| Vector to BM25 | +0.078 [-0.078, +0.250] | +0.176 [-0.005, +0.364] | +0.181 [+0.034, +0.319] sig | +0.139 [+0.007, +0.267] sig |
+| Vector to hybrid | +0.109 [0.000, +0.234] | +0.169 [+0.059, +0.288] sig | +0.138 [+0.060, +0.224] sig | +0.115 [+0.034, +0.208] sig |
+| BM25 to hybrid | +0.031 [-0.062, +0.125] | -0.007 [-0.133, +0.122] | -0.043 [-0.164, +0.069] | -0.024 [-0.109, +0.055] |
+| Hybrid to hybrid + rerank | +0.016 [-0.062, +0.109] | +0.036 [-0.123, +0.193] | +0.095 [-0.026, +0.224] | +0.094 [-0.002, +0.192] |
+| BM25 to hybrid + rerank | +0.047 [-0.062, +0.156] | +0.029 [-0.122, +0.174] | +0.052 [-0.086, +0.172] | +0.070 [-0.032, +0.169] |
+| Vector to hybrid + rerank | +0.125 [0.000, +0.281] | +0.205 [+0.057, +0.363] sig | +0.233 [+0.086, +0.379] sig | +0.208 [+0.096, +0.331] sig |
+| Hybrid + rerank to verify loop | +0.000 [0.000, 0.000] | +0.042 [+0.008, +0.084] sig | not run | not run |
+
+What holds up on the harder set:
+- Everything beats plain vector search, and the gap is clearest on dev (n=58): vector to hybrid + rerank is +0.233 recall [+0.086, +0.379].
+- **Fusion adds nothing provable over BM25 alone, again** (dev: -0.043, test: +0.031, both intervals include 0).
+- **Reranking's gain is no longer proven.** On v1 it was significant for recall; on v2 hybrid to hybrid + rerank is +0.095 on dev and +0.016 on test, with intervals that include 0. It is still the best-scoring row on both splits, but "best score" is not "proven better than BM25 alone" (+0.052 and +0.047, not significant). The v1 headline of 0.894 was on an easier set and should not be quoted as the system's strength.
+- **Verify loop (clean run, Qwen2.5 3B grader, 10 s rests and a GPU-temperature guard that do not change answers):** recall is unchanged (+0.000), but ranking improves slightly and significantly on the held-out test split: MRR +0.042 [+0.008, +0.084], nDCG +0.030 [+0.006, +0.060]. Read it cautiously: the lower bounds are close to 0; about 21 paired comparisons were looked at, so one or two borderline hits can happen by chance; the effect is small; the loop only helps by dropping chunks the grader rejects, and it costs about 20 grader calls (roughly 35 s) per question. On v1 the same loop was not significant. Not run on dev.
+
+Limits: the test split has 32 questions, so its intervals are about plus or minus 0.12 and a higher test than dev score means nothing; the gold set is agent-audited, not human-reviewed; one run per row (retrieval is deterministic; the loop uses temperature 0 but GPU arithmetic could still vary slightly).
+
+## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).
 
@@ -99,10 +133,11 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 
 ## 6. Known weaknesses (stated up front)
 
-00. The chunker drops appendices and any section after the references (ADR 002, found by the gold-v2 audit), so appendix questions are untestable. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
-0. The two loop runs in section 3b were made before the loop code was committed, so their manifests record `git_dirty: true`. The code has since been committed unchanged; a clean re-run is the way to remove this caveat. All earlier runs have `git_dirty: false`.
-1. Gold set is agent-drafted, not human-reviewed, and small (33).
-2. Same gold set drives both model selection and evaluation; no held-out split yet.
-3. Docker/Qdrant server mode untested (embedded mode used throughout).
-4. The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.
-5. No generated answers yet; citation validity is measured on retrieved evidence only.
+1. Gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90) but its held-out test split has only 32 questions (intervals about plus or minus 0.12).
+2. The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2, so the v2 test split is not fully independent of that choice. The effect is probably small (model choice, not tuning of the loop), but it is not zero.
+3. About 21 paired comparisons were examined in section 2b. A borderline significant result (the loop's MRR/nDCG gain, lower bounds near 0) could be chance, and it is reported as weak evidence.
+4. The chunker drops appendices and any section after the references (ADR 002, found by the gold-v2 audit), so appendix questions are untestable. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
+5. The two gold-v1 loop runs (section 3b) were made before the loop code was committed (`git_dirty: true`). The gold-v2 loop run in section 2b is clean and supersedes them as the headline.
+6. Docker/Qdrant server mode is untested (embedded mode used throughout).
+7. The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.
+8. No generated answers yet; citation validity is measured on retrieved evidence only, and the verifier checks recorded hashes, not a fresh re-hash of the PDF on disk.

@@ -24,7 +24,7 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 
 ## Results
 
-Full ledger with limits and observations: [Doc/RESULTS.md](Doc/RESULTS.md).
+Full ledger with limits and observations: [Doc/RESULTS.md](Doc/RESULTS.md). The numbers below are on gold-v1 (33 questions, easier). The current headline, on the harder gold-v2 held-out test split, is in section 2b of the ledger: hybrid + rerank 0.812 recall@5 (test, n=32) and 0.741 (dev, n=58); fusion and reranking are not proven better than BM25 alone; the verify loop gives a small ranking gain (MRR +0.042) and no recall gain.
 
 Every metric is measured against the frozen eval corpus. Rows fill in as the phases land.
 
