@@ -21,6 +21,7 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 10 | Async ingestion and notes memory | Done, on SQLite not Postgres (ADR 004): idempotent job queue with retries and approval pause, FTS notes. Not yet wired to a live ingest worker |
 | 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
 | 12 | Latest-updates feed | Built and tested offline with fakes (ADR 005); never run against live arXiv. HF papers, blogs and GitHub issues not built |
+| 13 | Decision-support evals | Pilot only: 10 agent-drafted questions and a scorer, no scores reported (needs human-written checklists) |
 
 ## Results
 
