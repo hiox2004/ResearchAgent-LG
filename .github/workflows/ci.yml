@@ -1,0 +1,126 @@
+# ci.yml: GitHub Actions workflow. GitHub runs it on every push and pull request.
+#
+# Concept: continuous integration (CI). A server checks each change the same way every time,
+# on a clean machine, so "works on my laptop" is not the only evidence. If any step fails,
+# the pull request shows a red X and the change is not ready to merge.
+#
+# Concept: what runs here and what does not. Everything in the `test` job needs no network
+# and no GPU: the lint, format and type checks read only source files, and pytest uses small
+# fake data (tmp folders, dummy retrievers). The full retrieval eval needs the real PDF corpus
+# and local models, so it is NOT run in CI. Run it by hand on your machine:
+#
+#     uv run python scripts/run_eval.py --retriever hybrid-rerank --gold evals/gold/gold_v2.json \
+#         --level passage --split test \
+#     && uv run python scripts/regression_gate.py --run <new_run_folder>
+#
+# (The gate compares against the newest published gold-v2 test hybrid-rerank run by default.)
+
+# The workflow's name, as shown in the GitHub "Actions" tab.
+name: CI
+
+# Concept: triggers. `on` lists the events that start the workflow. `push` runs on every
+# commit pushed to any branch; `pull_request` runs when a PR is opened or updated.
+on:
+  push:
+  pull_request:
+
+# Concept: least privilege. `contents: read` lets the job read the repository and nothing
+# else, so a compromised step cannot push code or edit issues.
+permissions:
+  contents: read
+
+jobs:
+  # ---- Job 1: lint, format, type-check, and unit tests ----------------------------------
+  test:
+    # Concept: runner. `ubuntu-latest` is a fresh Linux virtual machine for each run.
+    runs-on: ubuntu-latest
+    steps:
+      # Concept: action pinning. `actions/checkout@v4` means "major version 4". The major
+      # version gets security fixes; a bare `@main` could change under you without warning.
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      # Concept: setup-uv installs the uv tool, which also installs the Python version named
+      # in .python-version (3.12). `enable-cache` reuses downloaded packages between runs.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # Concept: `--locked` installs exactly the versions in uv.lock and FAILS if uv.lock is out
+      # of date with pyproject.toml. That catches a dependency change that was never locked.
+      - name: Install dependencies (exact versions from uv.lock)
+        run: uv sync --locked
+
+      # Concept: lint. Ruff finds real bugs (unused imports, undefined names) and style problems.
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      # Concept: format check. `--check` only reports files that would change; it never edits
+      # them, so CI stays read-only. Fix locally with `uv run ruff format .`.
+      - name: Check formatting with ruff
+        run: uv run ruff format --check .
+
+      # Concept: static typing. Pyright reads type hints and reports mismatches without running
+      # the code. Its settings (which folders, how strict) live in pyproject.toml.
+      - name: Type-check with pyright
+        run: uv run pyright
+
+      # Concept: tests. `-q` prints a short summary. pyproject.toml skips tests marked `slow`
+      # (those download models), so this stays offline and fast.
+      - name: Run tests
+        run: uv run pytest -q
+
+  # ---- Job 2: check the regression gate itself, with synthetic data ----------------------
+  # Concept: a self-test that needs no data. The gate is the thing that protects retrieval
+  # quality, so we also run it end to end here on two tiny made-up runs: an equal score must
+  # pass (exit 0) and a clear drop must fail (exit 1). It only needs Python, so it runs in CI
+  # even though the real eval does not.
+  gate-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (exact versions from uv.lock)
+        run: uv sync --locked
+
+      # Concept: passing a Python program through an environment variable. The YAML block below
+      # is indented under `env:`, so YAML strips that indentation for us. This avoids a bash
+      # heredoc, which would need its closing marker at column 0 inside this YAML file.
+      - name: Run the gate on synthetic runs
+        env:
+          GATE_SELFTEST: |
+            import json, pathlib, subprocess, sys, tempfile
+
+            root = pathlib.Path(tempfile.mkdtemp())
+
+            def make_run(name, recall):
+                folder = root / name
+                folder.mkdir()
+                manifest = {
+                    "config": {"retriever": "selftest", "k": 5, "level": "passage"},
+                    "extra": {"corpus_hash": "selftest", "gold_version": "selftest"},
+                }
+                metrics = {"k": 5, "overall": {"recall": {"mean": recall}}}
+                (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+                (folder / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+                return folder
+
+            baseline = make_run("baseline", 0.8)
+            cases = [("equal", 0.8, 0), ("better", 0.9, 0), ("worse", 0.7, 1)]
+            for name, value, want in cases:
+                run_dir = make_run(name, value)
+                got = subprocess.run(
+                    [sys.executable, "scripts/regression_gate.py",
+                     "--run", str(run_dir), "--baseline", str(baseline)],
+                ).returncode
+                assert got == want, f"{name}: exit {got}, expected {want}"
+            print("gate selftest passed")
+        # Concept: `$GATE_SELFTEST` is expanded by bash into the program text above.
+        run: uv run python -c "$GATE_SELFTEST"

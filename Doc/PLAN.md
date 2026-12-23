@@ -2,7 +2,7 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** Phases 0-7 done (measurable core), gold-v2 with a held-out split in place. Next: review Doc/RESULTS.md section 2b, then Phase 8 (FastAPI layer).
+- **Status:** Phases 0-7 done (measurable core), gold-v2 with a held-out split in place. Phases 8, 9 and 11 (API, MCP, CI, gate, Dockerfile) built. Left: 10 (async ingestion, notes memory), 12 (live feed), 13 (decision-support evals), Docker image build, Claude Desktop test.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
 - **Last updated:** 2026-12-19
 

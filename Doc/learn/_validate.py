@@ -5,8 +5,23 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-VOID = {"meta", "link", "br", "hr", "img", "input", "path", "rect", "circle", "line", "polygon",
-        "ellipse", "polyline", "stop", "use"}
+VOID = {
+    "meta",
+    "link",
+    "br",
+    "hr",
+    "img",
+    "input",
+    "path",
+    "rect",
+    "circle",
+    "line",
+    "polygon",
+    "ellipse",
+    "polyline",
+    "stop",
+    "use",
+}
 
 
 class Checker(HTMLParser):

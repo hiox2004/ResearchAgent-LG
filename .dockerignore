@@ -1,0 +1,43 @@
+# .dockerignore: files Docker must NOT send to the build context.
+#
+# Concept: the build context. When you run `docker build .`, Docker first sends the whole folder
+# to the Docker engine. Anything listed here is left out, so it can never be COPYed into the
+# image by accident. Smaller context = faster builds, and fewer secrets baked into layers.
+#
+# Concept: exclude, then mount. Large or personal data (papers, the index, eval runs) is
+# excluded here and mounted as a volume at run time, so the image stays small and reusable.
+
+# ---- Local environments: rebuilt inside the image; a host .venv would not work on Linux ----
+.venv/
+
+# ---- Data and experiment output: mounted at run time, never baked in ----
+data/
+evals/runs/
+
+# ---- Secrets: API keys and personal settings must never end up in an image layer ----
+.env
+.env.*
+!.env.example
+
+# ---- Version control and tool caches: not needed to run the app ----
+.git/
+.gitignore
+.github/
+.pytest_cache/
+.ruff_cache/
+.pyright/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# ---- Editor and OS junk ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- Docker's own files: a Dockerfile is read even if it is listed, but keeping them out
+#      of the context keeps the context small ----
+Dockerfile
+.dockerignore
+docker-compose.yml

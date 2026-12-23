@@ -16,10 +16,10 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 5 | Hybrid search and reranking | Done |
 | 6 | LangGraph retrieve-and-verify loop | Done (null result: loop not significantly better; see Doc/RESULTS.md) |
 | 7 | Grounding and citation verification | Done (validity 165/165; tamper control 66/66 caught) |
-| 8 | FastAPI layer | Planned |
-| 9 | MCP server | Planned |
+| 8 | FastAPI layer | Done (`scripts/serve_api.py`; 20 contract tests) |
+| 9 | MCP server | Done (`scripts/serve_mcp.py`, see Doc/MCP.md; not yet tried from Claude Desktop) |
 | 10 | Async ingestion and notes memory | Planned |
-| 11 | Hardening and delivery (CI, Docker) | Planned |
+| 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
 | 12 | Latest-updates feed | Planned |
 
 ## Results
@@ -80,6 +80,17 @@ uv run ruff check .                   # lint
 The fetch takes about 5 minutes because arXiv asks clients to wait 3 seconds between requests. Re-running the script is safe and changes nothing once the corpus exists.
 
 PDFs are written to `data/`, which is git-ignored. Only `data/corpus_manifest.json` is committed, so anyone can check that their downloads match the hashes.
+
+## Run it
+
+After the corpus, chunks and index exist (`fetch_papers.py`, `build_chunks.py`, `index_chunks.py`):
+
+```bash
+uv run python scripts/serve_api.py     # HTTP: GET /health, GET /papers, POST /search
+uv run python scripts/serve_mcp.py     # MCP over stdio, for Claude Code or Claude Desktop (Doc/MCP.md)
+```
+
+Both return verbatim quotes with page, PDF hash and a `verified` flag, never a generated answer, so there is nothing that can invent a citation. Both run the same CPU-only hybrid + rerank retriever the eval table measures. `scripts/regression_gate.py` fails if a new eval run scores below a published baseline.
 
 ## Repo layout
 
