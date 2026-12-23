@@ -102,10 +102,20 @@
   <li>No human has read the questions. The run manifests record this as <code>review_status</code>.</li>
   <li>33 questions is small. Each question moves the averages a lot.</li>
   <li>The question mix is uneven: 18 single-fact, 6 numeric, 5 definition, 3 limitation and only 1 comparison. A comparison question is the hardest kind, so this set says little about it.</li>
-  <li>The same set was used to choose the retriever and to score it. There is no held-out split yet. <code>Doc/RESULTS.md</code> section 6 lists this as a known weakness.</li>
+  <li>The same set was used to choose the retriever and to score it. gold-v1 had no held-out split; gold-v2 has one (see below). <code>Doc/RESULTS.md</code> section 6 lists the remaining limits.</li>
 </ul>
 
-<div class="real warn"><b>In this project:</b> the answer key is <code>evals/gold/gold_v1.json</code>, loaded by <code>src/research_agent/evals/gold.py</code>. A newer <code>gold_v2</code> file with a dev/test split is being built. Every result in <code>RESULTS.md</code> so far uses <code>gold-v1</code>.</div>
+<div class="real warn"><b>In this project:</b> the original answer key is <code>evals/gold/gold_v1.json</code> (gold-v1, historical), loaded by <code>src/research_agent/evals/gold.py</code>. The current answer key is <code>evals/gold/gold_v2.json</code>, with 90 questions and a dev/test split. Its results are the headline; the gold-v1 results are kept for the record.</div>
+
+<h2>Gold-v2: four features worth copying</h2>
+<p>gold-v2 is the answer key the project now reports on. It adds four things the v1 key lacked. Each one closes a specific way a test can mislead.</p>
+<ul>
+  <li><b>Answer groups.</b> The same answer can sit in more than one place, such as the same numbers on the abstract page and in the introduction. An expected passage can now be an <b>any-of group</b>: finding any member counts as a hit, and the group counts as one target. The old schema could only say "all of these pages", so an answer that appeared on two pages could not be expressed correctly. The oracle still scores 1.0 with groups.</li>
+  <li><b>A dev/test split.</b> The 90 questions are split 58 dev and 32 test by a seeded, stratified assignment, balanced on question type, paper, cross-paper and whether the question names its paper. You tune on dev and report final claims on test. Nothing has been tuned on either split.</li>
+  <li><b>Block-order quote checking.</b> The check that a quote really sits on its cited page used to read PDF lines in order. On a two-column page, that interleaves the two columns, so any sentence that wraps inside one column could never match. As a result, v1 drew its quotes for papers such as CRAG, HyDE and ColBERT from single lines, captions and tables, and some two-column papers got no questions at all. The check now also accepts a quote found in paragraph (block) order. A quote stitched across two columns is still rejected.</li>
+  <li><b>The naming audit.</b> 32 of the 33 gold-v1 questions contained their paper's name, acronym or title words, so keyword search could find the paper for free. In gold-v2, 53 of 90 questions do not name their paper. Some v1 questions even put the answer in the paper's title; one of those was rewritten.</li>
+</ul>
+<div class="concept"><b class="tag">Concept</b> Each feature answers a question about trust: <b>groups</b> ask whether the key is fair to correct answers in several places, the <b>split</b> asks whether the tuning leaked into the score, <b>block-order checking</b> asks whether the quotes were really checkable, and the <b>naming audit</b> asks whether the questions were too easy.</div>
 
 <h2>Match levels: paper, page, passage</h2>
 <p>When a retriever returns an item, when is that item a hit? The project answers at three strictness levels, defined in <code>src/research_agent/evals/matching.py</code>:</p>
@@ -114,7 +124,7 @@
   <li><b>Page:</b> the right paper and the right page came back.</li>
   <li><b>Passage:</b> the right paper and page, and the returned text covers at least half of the gold quote.</li>
 </ul>
-<p>Paper level is inflated: many questions name the paper, so keyword search finds it almost for free (<code>RESULTS.md</code> shows paper-level scores around 0.95). Passage level asks whether the retrieved text contains the answer, so it is the honest number. Always state the level.</p>
+<p>Paper level is inflated: many questions name the paper, so keyword search finds it almost for free (on gold-v1, <code>RESULTS.md</code> shows paper-level scores around 0.95, and 32 of 33 questions named their paper). Passage level asks whether the retrieved text contains the answer, so it is the honest number. Always state the level.</p>
 
 <h2>Sanity checks before you trust a number</h2>
 <p>Before any real retriever is scored, the scoring code is tested with three fake retrievers whose scores are known in advance:</p>
@@ -155,17 +165,17 @@
 <p><b>nDCG</b>, normalised discounted cumulative gain, gives each hit a weight of 1 divided by log2(rank + 1). Here DCG is 1/log2(3) + 1/log2(5) = 0.63 + 0.43 = 1.06. The best possible list with two hits at the top would give 1 + 0.63 = 1.63. So nDCG is 1.06 / 1.63 = 0.65. It rewards order without ignoring later hits. The code is in <code>src/research_agent/evals/metrics.py</code>.</p>
 <p>The three numbers can disagree. Report all three, so a weakness cannot hide behind a favourite metric.</p>
 
-<div class="real"><b>In this project:</b> the hybrid retriever with reranking scored recall@5 0.894, MRR 0.663 and nDCG 0.717 on passage level, in <code>RESULTS.md</code> section 2. The per-question rows are in each run's <code>results.jsonl</code>.</div>
+<div class="real"><b>In this project:</b> on gold-v1 (historical), the hybrid retriever with reranking scored recall@5 0.894, MRR 0.663 and nDCG 0.717 at passage level, in <code>RESULTS.md</code> section 2. On the held-out gold-v2 test split the same retriever scores recall@5 0.812, MRR 0.630 and nDCG 0.666 (section 2b). Quote the v2 numbers. The per-question rows are in each run's <code>results.jsonl</code>.</div>
 
 <h2>Uncertainty: bootstrap intervals and paired comparisons</h2>
-<p>With 33 questions, a score of 0.89 is not a precise fact. If you had written 33 different questions, you would get a somewhat different average. A <b>bootstrap</b> estimates how much that would move. It resamples the 33 per-question scores with replacement, many times, and reads the middle 95% of the resulting averages. The code is <code>bootstrap_ci</code> in <code>metrics.py</code>, with a fixed seed so the same results always give the same interval.</p>
-<p>What does "95%" mean here? It describes the procedure: if you repeated the whole question-writing and scoring process many times, about 95 of every 100 intervals built this way would contain the true average. It does not mean there is a 95% chance this one interval contains it. Small samples give wide intervals. The vector retriever's recall was 0.621 with an interval of [0.45, 0.79]. That width is the honest size of the uncertainty.</p>
+<p>With 33 questions (gold-v1), a score of 0.89 is not a precise fact. If you had written 33 different questions, you would get a somewhat different average. A <b>bootstrap</b> estimates how much that would move. It resamples the 33 per-question scores with replacement, many times, and reads the middle 95% of the resulting averages. The code is <code>bootstrap_ci</code> in <code>metrics.py</code>, with a fixed seed so the same results always give the same interval.</p>
+<p>What does "95%" mean here? It describes the procedure: if you repeated the whole question-writing and scoring process many times, about 95 of every 100 intervals built this way would contain the true average. It does not mean there is a 95% chance this one interval contains it. Small samples give wide intervals. On gold-v1, the vector retriever's recall was 0.621 with an interval of [0.45, 0.79]. That width is the honest size of the uncertainty.</p>
 
 <div class="concept"><b class="tag">Concept</b> <b>Paired bootstrap.</b> Two retrievers answer the same questions. Instead of comparing two intervals, take each question's difference (B minus A), then bootstrap those differences. Questions that are hard for both cancel out, so small real differences become visible.</div>
 
 <figure>
   <svg viewBox="0 0 700 250" role="img" aria-label="Top: unpaired 95 percent intervals for vector recall 0.45 to 0.79 and BM25 recall 0.62 to 0.91 overlap between 0.62 and 0.79. Bottom: the paired difference BM25 minus vector is +0.15 with interval 0.00 to +0.30, which touches zero, so it is not significant.">
-    <text x="20" y="20">Unpaired: each retriever's own 95% interval (numbers from RESULTS.md section 2)</text>
+    <text x="20" y="20">gold-v1 (historical): each retriever's own 95% interval (RESULTS.md section 2)</text>
     <text x="184" y="50">Vector  0.45 to 0.79</text>
     <rect x="184.3" y="56" width="281.7" height="12" rx="3" fill="var(--muted)" opacity="0.6"/>
     <text x="325" y="84">BM25  0.62 to 0.91</text>
@@ -175,7 +185,7 @@
     <line x1="60" y1="130" x2="640" y2="130" stroke="var(--line)"/>
     <text class="small" x="60" y="146" text-anchor="middle">0.3</text><text class="small" x="225.7" y="146" text-anchor="middle">0.5</text><text class="small" x="391.4" y="146" text-anchor="middle">0.7</text><text class="small" x="557.1" y="146" text-anchor="middle">0.9</text>
 
-    <text x="20" y="170">Paired: BM25 minus vector on the same 33 questions (+0.15)</text>
+    <text x="20" y="170">Paired, gold-v1: BM25 minus vector on the same 33 questions (+0.15)</text>
     <line x1="60" y1="212" x2="640" y2="212" stroke="var(--line)"/>
     <line x1="253.3" y1="178" x2="253.3" y2="212" stroke="var(--bad)" stroke-dasharray="4 3"/>
     <text class="small" x="253.3" y="228" text-anchor="middle">0 = no difference</text>
@@ -184,23 +194,24 @@
     <text x="398.3" y="190" text-anchor="middle">+0.15  [0.00, +0.30]</text>
     <text class="small" x="60" y="244" text-anchor="middle">-0.2</text><text class="small" x="446.7" y="244" text-anchor="middle">+0.2</text><text class="small" x="640" y="244" text-anchor="middle">+0.4</text>
   </svg>
-  <figcaption>Figure 3. Illustrative layout. Two overlapping intervals (top) do not settle the question. The paired difference interval (bottom) is the test that counts. Here it touches zero, so the gain is not significant on this set.</figcaption>
+  <figcaption>Figure 3. Illustrative layout, with gold-v1 (historical) numbers. Two overlapping intervals (top) do not settle the question. The paired difference interval (bottom) is the test that counts. Here it touches zero, so the gain is not significant on this set.</figcaption>
 </figure>
 
 <p>Overlapping intervals (top) do not mean "no difference". Both retrievers were tested on the same questions, so their wobble is shared. The paired difference (bottom) removes the shared part. If its interval excludes zero, the gap is unlikely to be luck on this set. <code>scripts/compare_runs.py</code> does this for two run folders.</p>
-<p>This project shows both sides. Vector to hybrid-plus-rerank gives +0.27 with interval [+0.12, +0.42], which excludes zero on all three metrics. Vector to BM25 gives +0.15 with interval [0.00, +0.30]. That touches zero, so the report calls it not significant, even though the point estimate is the same size.</p>
+<p>This project shows both sides. On gold-v1, vector to hybrid-plus-rerank gives +0.27 with interval [+0.12, +0.42], which excludes zero on all three metrics. On gold-v2 the same comparison is +0.233 [+0.086, +0.379] on dev, still significant, but only +0.125 [0.000, +0.281] on the held-out test split, which is not significant. The dev-test gap is the reason the split exists. Vector to BM25 gives +0.15 with interval [0.00, +0.30]. That touches zero, so the report calls it not significant, even though the point estimate is the same size.</p>
 
 <div class="real"><b>In this project:</b> the paired comparisons are in <code>RESULTS.md</code> section 2, and the script is <code>scripts/compare_runs.py</code>. Its output prints "significant" or "not significant" next to every interval.</div>
 
 <h2>Null results and discipline</h2>
 <p>A null result means the test did not show a difference. It is still a result. Write it down, and do not keep tuning until the number looks good: that turns the test set into a training set, and the score stops being evidence.</p>
-<p>The project's clearest example is the retrieve-and-verify loop, a local language model that grades each candidate chunk and rewrites the query when too few pass. Its end-to-end paired result against the control (the same retriever with the grader off) was:</p>
+<p>The project's clearest example is the retrieve-and-verify loop, a local language model that grades each candidate chunk and rewrites the query when too few pass. On gold-v1 (historical), its end-to-end paired result against the control (the same retriever with the grader off) was:</p>
 <ul>
   <li>recall@5: +0.000, interval [-0.121, +0.121]</li>
   <li>MRR: +0.030, interval [-0.046, +0.121]</li>
   <li>nDCG: +0.025, interval [-0.052, +0.117]</li>
 </ul>
 <p>Every interval includes zero, so the report says "not significant on any metric". It also notes that the rewrite step fired on only 3 of 33 questions. The loop may still be worth keeping for its auditable trace, but not for this score. <code>RESULTS.md</code> section 3b has the full account.</p>
+<p>The clean gold-v2 run is the one to quote, and it tells a different story. On the held-out test split, recall is unchanged (+0.000), but ranking improves: MRR +0.042 [+0.008, +0.084] and nDCG +0.030 [+0.006, +0.060], both significant. Read that cautiously. The lower bounds sit close to zero, about 21 paired comparisons were examined in the ledger so a borderline hit can happen by chance, the effect is small, and the loop costs about 20 grader calls (roughly 35 s) per question. It was not run on dev.</p>
 <p>The ledger also says when a run was made from uncommitted code (its manifest records <code>git_dirty: true</code>). That is the same kind of honesty: state the caveat, do not hide it.</p>
 
 <h2>Common mistakes</h2>
@@ -209,6 +220,7 @@
   <li><b>Comparing two intervals by eye</b> and declaring a winner or a tie. Use the paired difference.</li>
   <li><b>Reading one metric alone.</b> Recall, MRR and nDCG measure different things. Report all three.</li>
   <li><b>Tuning on the test questions.</b> A set used to choose a method cannot also prove that method works. Hold some questions back.</li>
+  <li><b>Quoting a headline from an earlier, easier set.</b> The gold-v1 reranking gain was significant there and did not hold on gold-v2. Quote the newest split, with its interval.</li>
 </ul>
 
 <details><summary>Check yourself: why is the gold set written as page + quote and not as chunk ids?</summary><p>Chunk ids belong to one way of cutting papers, and they change when the chunker changes. A page and a verbatim quote name evidence in the source, so the same key works with any chunking method.</p></details>
@@ -216,6 +228,8 @@
 <details><summary>Check yourself: a retriever has paper-level recall 0.95 and passage-level recall 0.80. Which number is more honest, and why?</summary><p>Passage level. Paper level only checks the right paper came back, and many questions name the paper. Passage level checks that the returned text contains the answer, which is what a user needs. The gap between the two is the inflation.</p></details>
 
 <details><summary>Check yourself: interval A is [0.45, 0.79] and interval B is [0.62, 0.91]. Can you conclude B is not better than A?</summary><p>No. The overlap says nothing decisive. Take each question's score for B minus A, bootstrap those differences, and check whether that interval excludes zero. Shared hard questions cancel out, so a real gap can be significant even when the separate intervals overlap.</p></details>
+
+<details><summary>Check yourself: why keep a test split when you already have a dev split?</summary><p>Dev is where you look while you improve, so the scores on it drift upward as you pick whatever looks best. The test split stays unseen until the final report, so it is the only check that an improvement is real. In this project, the gold-v1 reranking result looked significant, and the untouched gold-v2 test split was the check that corrected it.</p></details>
 
 <footer class="pager"><a href="05-hybrid-and-reranking.html">&larr; Previous: hybrid search and reranking</a><a href="07-llm-graph-and-local-models.html">Next: the LLM graph and local models &rarr;</a></footer>
 </main>

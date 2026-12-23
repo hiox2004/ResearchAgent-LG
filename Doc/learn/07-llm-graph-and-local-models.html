@@ -181,10 +181,11 @@
 
 <div class="real warn"><b>In this project:</b> <code>src/research_agent/graph/grading.py</code> holds the prompt, the <code>Grade</code> schema (reason first, then the boolean, a cheap form of "think before you commit") and <code>grade_chunk</code>. The chunk text goes inside <code>&lt;untrusted_chunk&gt;</code> tags because PDFs are not trusted input. The grader reports are in <code>evals/grader/</code>.</div>
 
-<h2>5. The control, and the honest null result</h2>
+<h2>5. The control, and what the loop did</h2>
 <p>Here is the key question for any added component: does it help, compared with the same system without it? The project builds the loop with a switch, <code>verify=False</code>. The graph code is the same, but the grader is never called, and the top five of the retriever are kept. That is the control. The test suite checks the control by counting calls: with the switch off, the model is called zero times (<code>tests/test_graph.py</code>, <code>test_verify_false_never_calls_llm</code>).</p>
 
-<p>The control also has to match the plain retrieval it claims to be. The project shows it does: hybrid plus rerank with the grader off scores 0.894 recall@5, 0.663 MRR and 0.717 nDCG, the same as the plain retriever (section 3 of the results ledger).</p>
+<h3>5a. Gold-v1 (historical, 33 questions)</h3>
+<p>The control also has to match the plain retrieval it claims to be. On gold-v1 it does: hybrid plus rerank with the grader off scores 0.894 recall@5, 0.663 MRR and 0.717 nDCG, the same as the plain retriever (section 3 of the results ledger).</p>
 
 <table>
   <tr><th>Run (Qwen2.5 3B grader)</th><th>recall@5 [95% CI]</th><th>MRR</th><th>nDCG</th></tr>
@@ -192,23 +193,44 @@
   <tr><td>Hybrid + rerank + verify loop</td><td>0.894 [0.77, 0.99]</td><td>0.693</td><td>0.742</td></tr>
 </table>
 
-<p>The paired difference (loop minus control) is recall +0.000 [-0.121, +0.121], MRR +0.030 [-0.046, +0.121] and nDCG +0.025 [-0.052, +0.117]. <b>None of these is significant.</b> The intervals cross zero on every metric. The rewrite step fired on only 3 of 33 questions, so there was little for it to do, and each question costs about 20 grader calls (around 35 s). The project reports this as a null result and does not tune it until it looks good.</p>
+<p>On gold-v1 the paired difference (loop minus control) is recall +0.000 [-0.121, +0.121], MRR +0.030 [-0.046, +0.121] and nDCG +0.025 [-0.052, +0.117]. <b>None of these is significant.</b> The intervals cross zero on every metric. The rewrite step fired on only 3 of 33 questions, so there was little for it to do, and each question costs about 20 grader calls (around 35 s). The project reports this as a null result and does not tune it until it looks good.</p>
 
-<div class="real warn"><b>In this project:</b> <code>Doc/RESULTS.md</code>, section 3b, has the table above and the limits. Read its "What this does not show" line: no answer is generated yet, and a harder or larger gold set might separate the two arms. Also note the caveat in section 6, item 0: the two loop runs were made from uncommitted code, so their manifests say <code>git_dirty: true</code>.</div>
+<div class="real warn"><b>In this project:</b> <code>Doc/RESULTS.md</code>, section 3b, has the gold-v1 table above and the limits. Read its "What this does not show" line: no answer is generated yet, and a harder or larger gold set might separate the two arms. Also note the caveat in section 6, item 5: the two gold-v1 loop runs were made from uncommitted code, so their manifests say <code>git_dirty: true</code>.</div>
+
+<h3>5b. Gold-v2 test split (current headline, clean run)</h3>
+<p>Gold-v2 has 90 questions, split into 58 for dev and 32 for test. The rule is to tune on dev and report final claims on test. The loop was run once from a clean tree, on the test split only; it has not been run on dev. The control is hybrid plus rerank with the grader switched off.</p>
+
+<table>
+  <tr><th>Run (gold-v2 test, n=32)</th><th>recall@5 [95% CI]</th><th>MRR</th><th>nDCG</th></tr>
+  <tr><td>Hybrid + rerank, grader off (control)</td><td>0.812 [0.67, 0.92]</td><td>0.630</td><td>0.666</td></tr>
+  <tr><td>Hybrid + rerank + verify loop (Qwen2.5 3B)</td><td>0.812 [0.67, 0.92]</td><td>0.672</td><td>0.696</td></tr>
+</table>
+
+<p>The paired difference (loop minus control, same 32 questions) is recall +0.000, MRR +0.042 [+0.008, +0.084] and nDCG +0.030 [+0.006, +0.060]. The MRR and nDCG intervals exclude zero, so the ranking moved. We report this as <b>weak evidence</b>, not as a proven gain:</p>
+<ul>
+  <li>The lower bounds sit close to zero.</li>
+  <li>About 21 paired comparisons were examined (RESULTS.md, section 2b), so one or two borderline hits can happen by chance.</li>
+  <li>The effect is small, and recall did not move at all.</li>
+  <li>The loop changes only the order, by dropping chunks the grader rejects, and it costs about 20 grader calls (roughly 35 s) per question.</li>
+  <li>The grader was chosen on gold-v1 pairs, and 32 of those 33 questions reappear in v2, so the test split is not fully independent of that choice.</li>
+  <li>On gold-v1 the same loop was not significant.</li>
+</ul>
+
+<div class="real"><b>In this project:</b> the clean v2 run used a GPU thermal guard, <code>scripts/thermal.py</code>. It pauses the run when the GPU reaches 76 °C and resumes at 68 °C, and each question also gets a 10 s rest. Waiting changes how long a run takes, never what it answers. The ledger row is in <code>Doc/RESULTS.md</code>, section 2b.</div>
 
 <div class="concept"><b class="tag">What people miss</b>
 <ul>
   <li>Headline accuracy hides a grader that says "yes" to everything. Look at precision and recall together.</li>
   <li>Constrained decoding makes output <em>valid</em>, not <em>true</em>. Keep the validation step.</li>
-  <li>A zero-gain result is still a result. The loop's real value is its per-chunk signal and the trace, which were not measured here as answer quality.</li>
-  <li>The grader was chosen on the same 33-question gold set that the loop is evaluated on (RESULTS.md, section 6, item 2). That is a known weakness, not a finished proof.</li>
+  <li>A null or small result is still a result. On gold-v1 the loop was null; on gold-v2 it gave a weak ranking gain and no recall gain. Neither was measured as answer quality.</li>
+  <li>The grader was chosen on the same 33-question gold-v1 set that the loop was first evaluated on (RESULTS.md, section 6, item 2), and the v2 test split inherits part of that choice. That is a known weakness, not a finished proof.</li>
 </ul></div>
 
-<details><summary>Check yourself: why is "grader off must equal baseline" a useful test?</summary><p>Because it isolates the one thing you changed. If the switched-off loop does not reproduce plain retrieval exactly, the wrapper itself is changing results, and any gain or loss you measure is not caused by the grader. Here the control matches (0.894 / 0.663 / 0.717) and the test checks the model is never called.</p></details>
+<details><summary>Check yourself: why is "grader off must equal baseline" a useful test?</summary><p>Because it isolates the one thing you changed. If the switched-off loop does not reproduce plain retrieval exactly, the wrapper itself is changing results, and any gain or loss you measure is not caused by the grader. On gold-v1 the control matches (0.894 / 0.663 / 0.717), and the test checks the model is never called.</p></details>
 
 <details><summary>Check yourself: which of the three graders would you pick if false positives are expensive, and why?</summary><p>Qwen2.5 3B. It has the highest precision (0.882) and hard-negative rejection (0.912). Llama 3.2 3B has the weakest precision (0.532) even though its recall is 0.971: it passes many chunks that do not answer the question.</p></details>
 
-<details><summary>Check yourself: the loop has a cycle. What stops it, and what happens if the grader rejects everything?</summary><p>The <code>loops</code> counter and <code>max_loops = 2</code> stop it: after two rewrites the route node finishes. If nothing passed by then, the grade node falls back to the top five raw candidates, so the loop never returns less than plain retrieval would have. Note the caveat in RESULTS.md section 6, item 4: the fallback can return fewer than five chunks when exactly one passes.</p></details>
+<details><summary>Check yourself: the loop has a cycle. What stops it, and what happens if the grader rejects everything?</summary><p>The <code>loops</code> counter and <code>max_loops = 2</code> stop it: after two rewrites the route node finishes. If nothing passed by then, the grade node falls back to the top five raw candidates, so the loop never returns less than plain retrieval would have. Note the caveat in RESULTS.md section 6, item 7: the fallback can return fewer than five chunks when exactly one passes.</p></details>
 
 <footer class="pager"><a href="06-evaluation.html">&larr; Previous: Measuring honestly</a><a href="08-grounding-and-security.html">Next: Citations you can verify &rarr;</a></footer>
 </main>

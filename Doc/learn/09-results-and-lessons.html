@@ -65,54 +65,57 @@
 <div class="goal"><b>After this chapter you can:</b> read a results table and say what it does and does not show; explain why a paired test beats overlapping intervals; list the mistakes measurement caught; and name the checks every RAG system should have.</div>
 
 <h2>1. Reading a results table</h2>
-<p>A results table is an argument, not a scoreboard. Before you believe any row, ask four questions. <b>How many?</b> Our gold set has 33 questions, so each question moves a recall score by about 3 points. <b>How sure?</b> The 95% interval says how much the score would wander if we had drawn different questions. <b>Compared to what?</b> A number means little until it sits next to a floor (a random retriever, 0.000 recall at passage level) and an oracle that cheats (1.0). <b>Is the difference real?</b> That needs a paired test.</p>
+<p>A results table is an argument, not a scoreboard. Before you believe any row, ask four questions. <b>How many?</b> The gold-v2 test split has 32 questions (dev has 58), so each question moves test recall by about 3 points. <b>How sure?</b> The 95% interval says how much the score would wander if we had drawn different questions. <b>Compared to what?</b> A number means little until it sits next to a floor (a random retriever, 0.000 recall at passage level) and an oracle that cheats (1.0). <b>Is the difference real?</b> That needs a paired test.</p>
 
 <div class="concept"><b class="tag">Concept</b> A <b>bootstrap interval</b> resamples the questions with replacement thousands of times and reports the middle 95% of the resulting scores. A <b>paired test</b> does something sharper: for each question it takes the difference between two systems, then asks whether the average difference is reliably away from zero. Paired tests are stronger because most of the question-to-question noise cancels out.</div>
 
-<p>Look at vector retrieval (0.621, interval [0.45, 0.79]) next to hybrid search (0.773, interval [0.62, 0.91]). The intervals overlap, so an unpaired reading says &ldquo;maybe no difference.&rdquo; The paired comparison on the same 33 questions says otherwise: +0.15 [+0.06, +0.27], which excludes zero. The paired test is the right tool because both systems were scored on the same questions. That is why <code>RESULTS.md</code> says the claim rests on the paired test.</p>
+<p>Look at vector retrieval (recall 0.688, interval [0.52, 0.84]) next to hybrid search (0.797, interval [0.66, 0.92]) on the gold-v2 test split. The intervals overlap, so an unpaired reading says &ldquo;maybe no difference.&rdquo; The paired comparison on the same 32 questions says otherwise for ranking: MRR +0.169 [+0.059, +0.288], which excludes zero. Recall is less clear on test (+0.109 [0.000, +0.234]), but on the 58 dev questions the paired recall gap is +0.138 [+0.060, +0.224]. The paired test is the right tool because both systems were scored on the same questions. That is why <code>RESULTS.md</code> says the claim rests on the paired test.</p>
 
 <table>
   <tr><th>What the table shows</th><th>What it does not show</th></tr>
   <tr><td>Retrieval scores at passage level (right paper, right page, chunk holding the quote)</td><td>Answer quality. No answer is generated yet.</td></tr>
   <tr><td>Intervals, and paired differences with their own intervals</td><td>Human judgement of the gold set. It was agent-drafted and not human-reviewed.</td></tr>
   <tr><td>Floors and an oracle to anchor the scale</td><td>An LLM-alone or LLM-plus-web-search baseline. Those rows are planned, not run.</td></tr>
-  <tr><td>Paper-level scores, labelled as lenient</td><td>A reliable headline from paper level. Many questions name the paper, so about 0.95 is easy.</td></tr>
+  <tr><td>Paper-level scores, labelled as lenient</td><td>A reliable headline from paper level. On gold-v1 many questions named the paper, so about 0.95 was easy; on gold-v2, 53 of 90 do not name it.</td></tr>
 </table>
 
-<div class="real"><b>In this project:</b> the full ledger with every interval is in <code>Doc/RESULTS.md</code> (sections 1 to 3). The README repeats the headline rows. Compare rows against each other, not against absolute numbers.</div>
+<div class="real"><b>In this project:</b> the full ledger with every interval is in <code>Doc/RESULTS.md</code> (sections 1 to 3, with the current gold-v2 headline in section 2b). The README repeats the headline rows. Compare rows against each other, not against absolute numbers.</div>
 
-<h2>2. Five findings and why we can defend each</h2>
-<p>Out of many numbers, five carry the project. The figure below sets each claim beside the evidence and its limit. Colours show the verdict: green is supported, amber is limited, red is dropped.</p>
+<h2>2. Six claims and why we can defend each</h2>
+<p>Out of many numbers, six claims carry the project. The figure below sets each claim beside the evidence and its limit. Colours show the verdict: green is supported, amber is limited, red is dropped.</p>
 
 <figure>
-  <svg viewBox="0 0 700 440" role="img" aria-label="Two-column figure. Left column lists six claims the project makes or tested. Right column gives the measurement behind each, with a colour showing whether it is supported, limited or dropped. The claims are: hybrid plus rerank beats vector alone (supported, paired +0.27); hybrid beats BM25 alone (not shown, amber); the verify loop improves retrieval (dropped, null result); Qwen2.5 3B is the best of three graders tested (supported, with automatic labels); every cited quote is re-checkable (supported, partly by design); injection defences hold (limited, fullwidth brackets open).">
+  <svg viewBox="0 0 700 496" role="img" aria-label="Two-column figure. Left column lists seven claims the project makes or tested. Right column gives the measurement behind each, with a colour showing whether it is supported, limited or dropped. The claims are: hybrid plus rerank beats vector alone (supported, gold-v2 dev recall +0.233, test MRR also significant); hybrid beats BM25 alone (not shown, amber, test +0.031 not significant); reranking adds a gain over hybrid (limited, v1 gain not provable on v2); the verify loop improves retrieval (limited, gold-v2 test MRR +0.042 with recall unchanged); Qwen2.5 3B is the best of three graders tested (supported, with automatic labels); every cited quote is re-checkable (supported, partly by design); injection defences hold (limited, fullwidth brackets open).">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <text x="20" y="24" style="font-weight:600">Claim we make or tested</text>
     <text x="360" y="24" style="font-weight:600">What the measurement shows</text>
 
-    <rect class="boxgood" x="20" y="40" width="320" height="56" rx="6"/><text x="36" y="63">Hybrid + rerank beats vector alone</text><text x="36" y="82" class="small">Paired +0.27 [+0.12, +0.42] (recall, MRR, nDCG)</text>
-    <rect class="boxgood" x="360" y="40" width="320" height="56" rx="6"/><text x="376" y="63">recall@5 0.894 vs 0.621, 33 questions</text><text x="376" y="82" class="small">Significant on all three metrics</text>
+    <rect class="boxgood" x="20" y="40" width="320" height="56" rx="6"/><text x="36" y="63">Hybrid + rerank beats vector alone</text><text x="36" y="82" class="small">Gold-v2: MRR paired +0.205 [+0.057, +0.363] (test)</text>
+    <rect class="boxgood" x="360" y="40" width="320" height="56" rx="6"/><text x="376" y="63">Dev recall paired +0.233 [+0.086, +0.379]</text><text x="376" y="82" class="small">Significant on test MRR and dev recall</text>
 
     <rect class="box" x="20" y="104" width="320" height="56" rx="6"/><text x="36" y="127">Hybrid beats BM25 alone</text><text x="36" y="146" class="small">Not claimed: fusion adds nothing provable here</text>
-    <rect class="boxwarn" x="360" y="104" width="320" height="56" rx="6"/><text x="376" y="127">Paired +0.00 [-0.15, +0.15]</text><text x="376" y="146" class="small">Reported as unproven, not as a win</text>
+    <rect class="boxwarn" x="360" y="104" width="320" height="56" rx="6"/><text x="376" y="127">Test +0.031 [-0.062, +0.125] recall</text><text x="376" y="146" class="small">Dev is -0.043; reported as unproven, not a win</text>
 
-    <rect class="box" x="20" y="168" width="320" height="56" rx="6"/><text x="36" y="191">The verify loop improves retrieval</text><text x="36" y="210" class="small">Tested end to end against the grader-off control</text>
-    <rect class="boxbad" x="360" y="168" width="320" height="56" rx="6"/><text x="376" y="191">Null: recall +0.000 [-0.121, +0.121]</text><text x="376" y="210" class="small">Not significant on any metric; reported as null</text>
+    <rect class="box" x="20" y="168" width="320" height="56" rx="6"/><text x="36" y="191">Reranking adds a gain over hybrid</text><text x="36" y="210" class="small">v1 gain was significant for recall only</text>
+    <rect class="boxwarn" x="360" y="168" width="320" height="56" rx="6"/><text x="376" y="191">Test recall +0.016 [-0.062, +0.109]</text><text x="376" y="210" class="small">Dev +0.095 [-0.026, +0.224]; no interval excludes 0</text>
 
-    <rect class="box" x="20" y="232" width="320" height="56" rx="6"/><text x="36" y="255">Qwen2.5 3B is the best of three graders</text><text x="36" y="274" class="small">Chosen grader for the loop</text>
-    <rect class="boxgood" x="360" y="232" width="320" height="56" rx="6"/><text x="376" y="255">Accuracy 0.922, hard-negative reject 0.912</text><text x="376" y="274" class="small">102 pairs; labels are automatic, not human</text>
+    <rect class="box" x="20" y="232" width="320" height="56" rx="6"/><text x="36" y="255">The verify loop improves retrieval</text><text x="36" y="274" class="small">Gold-v2 test, clean run, grader-off control</text>
+    <rect class="boxwarn" x="360" y="232" width="320" height="56" rx="6"/><text x="376" y="255">Test MRR +0.042 [+0.008, +0.084]</text><text x="376" y="274" class="small">Recall +0.000; weak evidence (v1 was null)</text>
 
-    <rect class="box" x="20" y="296" width="320" height="56" rx="6"/><text x="36" y="319">Every cited quote can be re-checked</text><text x="36" y="338" class="small">Citation validity, hybrid + rerank</text>
-    <rect class="boxgood" x="360" y="296" width="320" height="56" rx="6"/><text x="376" y="319">165 of 165 valid; 66 of 66 tampered caught</text><text x="376" y="338" class="small">Validity is partly by construction</text>
+    <rect class="box" x="20" y="296" width="320" height="56" rx="6"/><text x="36" y="319">Qwen2.5 3B is the best of three graders</text><text x="36" y="338" class="small">Chosen grader for the loop</text>
+    <rect class="boxgood" x="360" y="296" width="320" height="56" rx="6"/><text x="376" y="319">Accuracy 0.922, hard-negative reject 0.912</text><text x="376" y="338" class="small">102 pairs; labels are automatic, not human</text>
 
-    <rect class="box" x="20" y="360" width="320" height="56" rx="6"/><text x="36" y="383">Injection defences hold</text><text x="36" y="402" class="small">Claim is narrower than &ldquo;any model resists any attack&rdquo;</text>
-    <rect class="boxwarn" x="360" y="360" width="320" height="56" rx="6"/><text x="376" y="383">12-chunk suite passes</text><text x="376" y="402" class="small">Fullwidth-bracket lookalikes remain an open limit</text>
+    <rect class="box" x="20" y="360" width="320" height="56" rx="6"/><text x="36" y="383">Every cited quote can be re-checked</text><text x="36" y="402" class="small">Citation validity, hybrid + rerank</text>
+    <rect class="boxgood" x="360" y="360" width="320" height="56" rx="6"/><text x="376" y="383">165 of 165 valid; 66 of 66 tampered caught</text><text x="376" y="402" class="small">Validity is partly by construction</text>
+
+    <rect class="box" x="20" y="424" width="320" height="56" rx="6"/><text x="36" y="447">Injection defences hold</text><text x="36" y="466" class="small">Claim is narrower than &ldquo;any model resists any attack&rdquo;</text>
+    <rect class="boxwarn" x="360" y="424" width="320" height="56" rx="6"/><text x="376" y="447">12-chunk suite passes</text><text x="376" y="466" class="small">Fullwidth-bracket lookalikes remain an open limit</text>
   </svg>
   <figcaption>Figure 1. Claims versus evidence. Each right-hand box carries the number and its limit, so a claim is never quoted without its caveat.</figcaption>
 </figure>
 
-<p>Why can we defend each one? The first is a paired, interval-backed difference on identical questions. The reranking gain is the one paired rerank comparison we ran (hybrid to hybrid plus rerank, +0.12 [+0.03, +0.24]), and it is significant for recall only, so we say that and no more. The grader choice rests on three graders measured on the same 102 labelled pairs, including a deliberately hard set of same-paper wrong pages. The citation number is a regression guard: a verifier that is only ever shown good data proves nothing, so the 66 corrupted records are the part that shows it can fail.</p>
+<p>Why can we defend each one? The first is a paired, interval-backed difference on identical questions, and it holds on the harder gold-v2 set for MRR on test and recall on dev. The reranking claim is weaker than it was: on gold-v1 hybrid to hybrid plus rerank was +0.12 [+0.03, +0.24], significant for recall only, and on gold-v2 it is not significant on either split, so we no longer claim a provable gain from reranking. The loop claim is now a weak ranking result on the test split, not a null and not a win. The grader choice rests on three graders measured on the same 102 labelled pairs, including a deliberately hard set of same-paper wrong pages; the v2 test split is not fully independent of that choice. The citation number is a regression guard: a verifier that is only ever shown good data proves nothing, so the 66 corrupted records are the part that shows it can fail.</p>
 
 <div class="real"><b>In this project:</b> grader numbers and the raw run files are in <code>evals/grader/</code> (one JSON per model). The citation verifier and its tamper control are described in <code>Doc/RESULTS.md</code> section 4.</div>
 
@@ -122,7 +125,7 @@
 <div class="concept"><b class="tag">Concept</b> A <b>negative control</b> is a test that should fail. The oracle retriever should score 1.0 and the random one should score near the floor; if they do not, the ruler itself is broken. Tamper controls and strict expected-failure tests play the same role for the citation verifier and the prompt-injection defence.</div>
 
 <figure>
-  <svg viewBox="0 0 700 260" role="img" aria-label="Timeline of five mistakes caught by measurement, in project order. Phase 4: an agent claimed the embedding library adds the BGE query prefix; measured vectors were identical, so it became an explicit option. Phase 5: BM25 alone matched hybrid, so fusion was reported as unproven. Phase 6: the Llama 3B grader rejected only half of hard negatives. Phase 6: the verify loop was a null result end to end. Phase 7: a strict expected-failure test showed raw chunk text could close the prompt fence, so the grader now wraps text.">
+  <svg viewBox="0 0 700 260" role="img" aria-label="Timeline of five mistakes caught by measurement, in project order. Phase 4: an agent claimed the embedding library adds the BGE query prefix; measured vectors were identical, so it became an explicit option. Phase 5: BM25 alone matched hybrid, so fusion was reported as unproven. Phase 6: the Llama 3B grader rejected only half of hard negatives. Phase 6: the verify loop was a null result end to end on gold-v1, and only a weak ranking gain on gold-v2. Phase 7: a strict expected-failure test showed raw chunk text could close the prompt fence, so the grader now wraps text.">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <line x1="40" y1="130" x2="660" y2="130" stroke="var(--muted)" stroke-width="2"/>
@@ -138,7 +141,7 @@
     <line x1="380" y1="123" x2="380" y2="92" stroke="var(--muted)"/>
     <text x="380" y="62" text-anchor="middle">Phase 6: grader said</text><text x="380" y="80" text-anchor="middle">yes to nearly all</text><text x="380" y="98" text-anchor="middle" class="small">Llama hard-neg reject 0.500</text>
     <line x1="500" y1="137" x2="500" y2="168" stroke="var(--muted)"/>
-    <text x="500" y="184" text-anchor="middle">Phase 6: loop null</text><text x="500" y="202" text-anchor="middle">not significant anywhere</text><text x="500" y="220" text-anchor="middle" class="small">Reported, not tuned</text>
+    <text x="500" y="184" text-anchor="middle">Phase 6: loop null</text><text x="500" y="202" text-anchor="middle">v1: not significant</text><text x="500" y="220" text-anchor="middle" class="small">v2: weak, test split only</text>
     <line x1="620" y1="123" x2="620" y2="92" stroke="var(--muted)"/>
     <text x="620" y="62" text-anchor="middle">Phase 7: fence gap</text><text x="620" y="80" text-anchor="middle">raw text could close</text><text x="620" y="98" text-anchor="middle" class="small">the fence early</text>
   </svg>
@@ -149,13 +152,16 @@
 <p>An agent asserted that the embedding library applies the BGE query instruction automatically. That is the kind of claim that sounds right and is never checked. We measured it: <code>query_embed</code> and <code>passage_embed</code> returned identical vectors for the same text. The fix was an explicit option, default off. The instruction experiment that followed was inconclusive (+0.06 recall, interval includes zero), so it stays off. See <code>Doc/decisions/003-embeddings-reranker-and-fusion.md</code>.</p>
 
 <h3>The hybrid surprise</h3>
-<p>We expected fusion to beat keyword search. On this corpus, BM25 alone was already strong (0.773 recall), and hybrid was not provably better (+0.00 [-0.15, +0.15]). Scientific papers are full of exact names and numbers, which favours keyword matching. The honest sentence is &ldquo;not shown,&rdquo; not &ldquo;fusion does nothing.&rdquo; A 33-question test cannot prove absence of an effect.</p>
+<p>We expected fusion to beat keyword search. On this corpus, BM25 alone was already strong: on the gold-v2 test split it scores 0.766 recall against hybrid's 0.797, and the paired difference is +0.031 [-0.062, +0.125]. On dev, hybrid is slightly lower (-0.043). Scientific papers are full of exact names and numbers, which favours keyword matching. The honest sentence is &ldquo;not shown,&rdquo; not &ldquo;fusion does nothing.&rdquo; A 33-question test cannot prove absence of an effect.</p>
 
 <h3>The grader that said yes to everything</h3>
 <p>Llama 3.2 3B and Phi-4-mini both said &ldquo;relevant&rdquo; to almost everything. Llama rejected only half of the hard negatives (0.500), and Phi-4-mini rejected 0.647. Qwen2.5 3B rejected 0.912 while running at about the same speed as Llama (1.77 against 1.75 seconds per call), so the choice was made by the numbers. An end-to-end score would have hidden this, because a grader that always says yes still returns a ranking.</p>
 
-<h3>The loop that did nothing</h3>
-<p>The retrieve-verify loop was not significantly better than the control, and the rewrite step fired on only 3 of 33 questions. We recorded it as a null result and did not tune the loop until it looked good. Two loop runs also recorded <code>git_dirty: true</code> because they were made before the code was committed, a caveat we still list as weakness 0.</p>
+<h3>The loop that did little</h3>
+<p>On gold-v1 the retrieve-verify loop was not significantly better than the control, and the rewrite step fired on only 3 of 33 questions. We recorded that as a null result and did not tune the loop until it looked good. On the clean gold-v2 test run, recall stayed at 0.812 and MRR rose by +0.042 [+0.008, +0.084]. We report that as weak evidence, not a win: the lower bounds sit near zero, about 21 comparisons were examined, and the loop costs about 20 grader calls per question. The two gold-v1 loop runs recorded <code>git_dirty: true</code> because they were made before the code was committed; that caveat is weakness 5 below.</p>
+
+<h3>The rerank gain that did not hold</h3>
+<p>On gold-v1, reranking was the one gain we could call significant for recall (hybrid to hybrid plus rerank, +0.12 [+0.03, +0.24]), and the gold-v1 ledger called reranking the largest single gain. A harder, held-out split weakened that claim. On gold-v2, hybrid to hybrid plus rerank is +0.016 recall [-0.062, +0.109] on test and +0.095 [-0.026, +0.224] on dev, and both intervals include zero. Reranking still has the best score on both splits, but its advantage over BM25 alone (+0.047 on test, +0.052 on dev) is not significant either. The lesson is to re-test a headline gain on new questions before quoting it, and to report the smaller number when it shrinks.</p>
 
 <h3>The fence that could be escaped</h3>
 <p>A prompt-injection test was written first as a strict expected-failure: it asserted that a hostile chunk containing a literal closing tag could not end the data fence, and it failed against the grader as it was. The grader now wraps text with <code>wrap_untrusted</code>, which neutralises tag lookalikes. The remaining known gap is Unicode lookalike brackets such as fullwidth characters, which are documented and untouched.</p>
@@ -163,20 +169,24 @@
 <div class="real warn"><b>In this project:</b> the fence and its known limit live in <code>src/research_agent/graph/untrusted.py</code>; the adversarial suite is <code>tests/test_injection.py</code>, which contains the strict expected-failure test.</div>
 
 <h2>4. Known weaknesses, and what people miss</h2>
-<p>Name your weaknesses before a reader finds them. The project lists six, and they are the first things to quote if you cite it:</p>
+<p>Name your weaknesses before a reader finds them. The project lists eight, and they are the first things to quote if you cite it:</p>
 <ol>
-  <li>The two loop runs were made before the loop was committed, so their manifests show a dirty tree. A clean re-run would remove this.</li>
-  <li>The gold set is agent-drafted, not human-reviewed, and small (33 questions).</li>
-  <li>The same gold set drives both model selection and evaluation. There is no held-out split yet.</li>
+  <li>The gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90 questions), but its held-out test split has only 32, so its intervals are about plus or minus 0.12.</li>
+  <li>The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2. The v2 test split is therefore not fully independent of that choice. The effect is probably small, but it is not zero.</li>
+  <li>About 21 paired comparisons were examined in the gold-v2 section. A borderline result (the loop's MRR and nDCG gain, with lower bounds near zero) could be chance, so it is reported as weak evidence.</li>
+  <li>The chunker drops appendices and any section after the references, so appendix questions cannot be tested. Three corpus papers also contradict their own numbers; gold-v2 questions avoid those values.</li>
+  <li>The two gold-v1 loop runs were made before the loop code was committed, so their manifests show a dirty tree. The gold-v2 loop run is clean and is the headline.</li>
   <li>Docker server mode for Qdrant is untested; only embedded mode has run end to end.</li>
   <li>The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.</li>
-  <li>No answers are generated yet, so citation validity covers retrieved evidence only.</li>
+  <li>No answers are generated yet, so citation validity covers retrieved evidence only, and the verifier checks recorded hashes rather than re-hashing the PDF on disk.</li>
 </ol>
 
 <h3>The small things people miss when building RAG</h3>
 <p>Most RAG projects fail on these, not on clever retrieval. Each item here is something this repo does, so you can copy the habit.</p>
 <ul>
   <li><b>Freeze the eval set.</b> If the corpus changes under the metric, you cannot tell a code effect from a data effect (ADR 001).</li>
+  <li><b>Hold out a test split.</b> Tune on dev only, and report the final claim on test once. Gold-v2 is 58 dev and 32 test questions.</li>
+  <li><b>Count your comparisons.</b> Every extra paired test raises the odds of a lucky hit. The gold-v2 ledger notes about 21 comparisons examined.</li>
   <li><b>Version everything.</b> Parser, chunker, model, corpus hash and git commit go into each run's manifest.</li>
   <li><b>Make ingestion idempotent.</b> Re-running the build should change nothing. Here, a second run skips all 100 papers and produces a byte-identical manifest.</li>
   <li><b>Measure components separately.</b> Retrieval, grader and citations each have their own metric, so a failure points to one part.</li>
@@ -185,13 +195,13 @@
   <li><b>Treat retrieved text as data.</b> A PDF is written by strangers. Frame it, never let it trigger tools, and test it adversarially.</li>
 </ul>
 
-<div class="real"><b>In this project:</b> the weaknesses are stated in <code>Doc/RESULTS.md</code> section 6. The ruler checks are in <code>Doc/RESULTS.md</code> section 1, and the corpus reproducibility check in section 5.</div>
+<div class="real"><b>In this project:</b> the weaknesses are stated in <code>Doc/RESULTS.md</code> section 6, and the current headline is in section 2b. The ruler checks are in <code>Doc/RESULTS.md</code> section 1, and the corpus reproducibility check in section 5.</div>
 
-<details><summary>Check yourself: why is &ldquo;not significant&rdquo; not the same as &ldquo;no effect&rdquo;?</summary><p>BM25 to hybrid shows +0.00 with interval [-0.15, +0.15]. That interval still allows a gain of up to 0.15 recall, which is large. With 33 questions the test is too weak to see a moderate effect either way. The honest statement is &ldquo;unproven here&rdquo;, and the README says exactly that.</p></details>
+<details><summary>Check yourself: why is &ldquo;not significant&rdquo; not the same as &ldquo;no effect&rdquo;?</summary><p>On the gold-v2 test split, BM25 to hybrid shows +0.031 recall with interval [-0.062, +0.125]. That interval still allows a gain of up to 0.125 recall, which is large. With 32 test questions the test is too weak to see a moderate effect either way. The honest statement is &ldquo;unproven here&rdquo;, and the README says exactly that.</p></details>
 
-<details><summary>Check yourself: why are unpaired intervals the wrong test here?</summary><p>Each system was scored on the same 33 questions, so question difficulty is shared between them. Unpaired intervals ignore that and look wider than the real difference. The paired test subtracts per question first, so shared difficulty cancels, and vector-to-hybrid comes out at +0.15 [+0.06, +0.27].</p></details>
+<details><summary>Check yourself: why are unpaired intervals the wrong test here?</summary><p>Each system was scored on the same questions, so question difficulty is shared between them. Unpaired intervals ignore that. On the gold-v2 test split, the recall intervals for vector (0.52 to 0.84) and hybrid (0.66 to 0.92) overlap, but the paired MRR difference is +0.169 [+0.059, +0.288], which excludes zero. The paired test subtracts per question first, so shared difficulty cancels.</p></details>
 
-<details><summary>Check yourself: why is paper-level 0.95 a weaker claim than passage-level 0.894?</summary><p>Many questions name the paper in their wording, so finding the right paper is easy. Passage level also requires the right page and a chunk that contains the gold quote, so it is the strict measure. That is why the README headlines passage level.</p></details>
+<details><summary>Check yourself: why is paper-level 0.95 a weaker claim than passage-level 0.894?</summary><p>On gold-v1, many questions named the paper in their wording, so finding the right paper was easy (on gold-v2, 53 of 90 do not name it). Passage level also requires the right page and a chunk that contains the gold quote, so it is the strict measure. That is why the README headlines passage level.</p></details>
 
 <h2>5. What comes next</h2>
 <p>Phases 0 to 7 are the measurable core, and the table is the foundation for everything after. The remaining phases, in plain terms:</p>

@@ -117,7 +117,7 @@
 <p>A question and a document are not the same kind of text. A question is short and asks for something; a passage is long and answers it. The BGE authors trained their model with a short instruction placed in front of the <i>query</i> only, for example <code>"Represent this sentence for searching relevant passages: "</code>. Passages are embedded without it.</p>
 <p>This project keeps two methods for that reason. <code>embed_passages</code> is used when indexing chunks, and <code>embed_query</code> is used when searching. Both live in <code>src/research_agent/models/embeddings.py</code>, and the contract they must follow is the <code>Embedder</code> protocol in <code>src/research_agent/models/base.py</code>.</p>
 
-<div class="real warn"><b>What we measured, and what we did not prove.</b> We expected the <code>fastembed</code> library to add the BGE instruction for us. It does not: in version 0.10.0, <code>query_embed</code> and <code>passage_embed</code> return identical vectors for the same text (Doc/decisions/003). A research helper had claimed otherwise; measuring caught it. So the instruction is now an explicit, optional setting, off by default. Turning it on gave recall@5 0.682 against 0.621 for vector alone, a difference of about +0.06. The interval includes zero, so the effect was <b>inconclusive</b>, and the setting stays off (Doc/RESULTS.md, section 2).</div>
+<div class="real warn"><b>What we measured, and what we did not prove.</b> We expected the <code>fastembed</code> library to add the BGE instruction for us. It does not: in version 0.10.0, <code>query_embed</code> and <code>passage_embed</code> return identical vectors for the same text (Doc/decisions/003). A research helper had claimed otherwise; measuring caught it. So the instruction is now an explicit, optional setting, off by default. On gold-v1 (33 questions, easier, historical), turning it on gave recall@5 0.682 against 0.621 for vector alone, a difference of about +0.06. The interval includes zero, so the effect was <b>inconclusive</b>, and the setting stays off (Doc/RESULTS.md, section 2).</div>
 
 <h2>Index time and query time</h2>
 <p>Search has two halves, and they run at different moments. At <b>index time</b>, which happens once per corpus, every chunk is embedded and stored. At <b>query time</b>, which happens on every question, only the question is embedded and then searched against what was stored.</p>
@@ -184,22 +184,22 @@
 <div class="concept"><b class="tag">Concept</b> <b>Baseline:</b> the simplest method you compare against. Here the vector-only retriever is a baseline. Every later result (BM25, hybrid, re-ranking) is judged against it, and only a comparison on the same questions tells you whether a change helped.</div>
 
 <h2>The vector baseline, and what it means</h2>
-<p>The number to remember comes from the results ledger. On the frozen corpus of 100 papers, with 33 gold questions, at passage level and <code>k=5</code>, vector search with <code>bge-small-en-v1.5</code> scored:</p>
+<p>The number to remember comes from the results ledger. On the frozen corpus of 100 papers, at passage level and <code>k=5</code>, vector search with <code>bge-small-en-v1.5</code> scored as follows. The harder <b>gold-v2</b> set (90 questions: 58 for dev, 32 held out as a test split) is the honest one to quote. The older <b>gold-v1</b> set (33 questions, easier, historical) is kept for comparison.</p>
 
 <table>
-  <tr><th>Retriever</th><th>recall@5 [95% CI]</th><th>MRR</th><th>nDCG</th></tr>
-  <tr><td>Vector (bge-small-en-v1.5)</td><td>0.621 [0.45, 0.79]</td><td>0.431</td><td>0.471</td></tr>
-  <tr><td>BM25 (for comparison)</td><td>0.773 [0.62, 0.91]</td><td>0.519</td><td>0.579</td></tr>
-  <tr><td>Hybrid + rerank (current best)</td><td>0.894 [0.79, 0.99]</td><td>0.663</td><td>0.717</td></tr>
+  <tr><th>Retriever</th><th>gold-v2 test recall@5 [95% CI]</th><th>gold-v2 dev recall@5 [95% CI]</th><th>gold-v1 recall@5 (33 questions, easier, historical)</th></tr>
+  <tr><td>Vector (bge-small-en-v1.5)</td><td>0.688 [0.52, 0.84]</td><td>0.509 [0.39, 0.64]</td><td>0.621 [0.45, 0.79]</td></tr>
+  <tr><td>BM25 (for comparison)</td><td>0.766 [0.62, 0.91]</td><td>0.690 [0.58, 0.81]</td><td>0.773 [0.62, 0.91]</td></tr>
+  <tr><td>Hybrid + rerank (best scoring row, not proven better than BM25 alone)</td><td>0.812 [0.67, 0.92]</td><td>0.741 [0.62, 0.84]</td><td>0.894 [0.79, 0.99]</td></tr>
 </table>
 
-<p>In words: for about six questions in ten, the right passage was in the top five. The interval is wide, from 0.45 to 0.79, because 33 questions is a small set. The main reading is relative: vector search alone was the weakest of the main retrievers. It was not significantly worse than BM25 on the paired test (+0.15 for BM25 over vector, interval from 0.00 to +0.30), but the project's report records vector-to-hybrid+rerank as a clear gain of +0.27. Lexical matching was strong here because papers are full of exact method names and numbers. That is a finding, not an assumption.</p>
+<p>In words: on the held-out test split, about seven questions in ten had the right passage in the top five for vector search, and about eight in ten for hybrid with reranking. Both intervals are wide, because the test split has only 32 questions. The dev split (58 questions) gives the clearer paired result: vector to hybrid plus rerank is +0.233 [+0.086, +0.379], and BM25 beats vector by +0.181 [+0.034, +0.319]. On the test split, vector to hybrid plus rerank is +0.125 [0.000, +0.281]. Lexical matching was strong here because papers are full of exact method names and numbers. That is a finding, not an assumption. Reranking's gain over BM25 alone is not proven on gold-v2 (+0.047 on test, +0.052 on dev, and both intervals include 0).</p>
 
 <h2>Common mistakes</h2>
 <ul>
   <li><b>Embedding queries and passages with the same call.</b> It raises no error, and quality drops quietly. Use <code>embed_query</code> for questions only.</li>
   <li><b>Trusting an unmeasured setting.</b> The BGE instruction sounded right and did not measurably help. Check a claim against the output before you rely on it.</li>
-  <li><b>Reading a 33-question gap as a fact.</b> Adjacent rows in the table often overlap. Look at the paired intervals before you claim a win.</li>
+  <li><b>Reading a gap on a small set as a fact.</b> Adjacent rows in the table often overlap, and the gold-v2 test split has only 32 questions. Look at the paired intervals before you claim a win.</li>
   <li><b>Testing quality with the fake embedder.</b> <code>HashEmbedder</code> tests plumbing. Retrieval quality needs the real model and the gold set.</li>
   <li><b>Assuming the approximate index is exact.</b> A small recall loss is possible. Measure it instead of assuming it away.</li>
 </ul>

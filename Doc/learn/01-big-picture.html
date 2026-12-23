@@ -95,19 +95,19 @@
 <h2>Why "measured, traceable, reproducible" is the product</h2>
 <p>A research assistant is easy to make look good. A fluent answer with confident citations impresses on a first read. The harder product is evidence you can check. This project commits to three properties, and each one is a thing you can test:</p>
 <ul>
-  <li><b>Measured.</b> A change stays only if the numbers say it helps. In <code>Doc/RESULTS.md</code>, hybrid search with reranking reaches recall@5 of 0.894 (95% interval 0.79 to 0.99) at passage level, against 0.621 for vector search alone. The paired comparison shows vector to hybrid plus rerank is +0.27 [+0.12, +0.42], significant on all three metrics.</li>
+  <li><b>Measured.</b> A change stays only if the numbers say it helps. In <code>Doc/RESULTS.md</code>, the honest headline is gold-v2: a harder set of 90 questions with a held-out test split. On its test split (32 questions), hybrid search with reranking reaches recall@5 of 0.812 (95% interval 0.67 to 0.92) at passage level, against 0.688 for vector search alone. On the dev split (58 questions) the same pair scores 0.741 and 0.509. The older <b>gold-v1 (33 questions, easier, historical)</b> gave 0.894 for hybrid with reranking and 0.621 for vector. Those numbers are kept for history, not as the current best.</li>
   <li><b>Traceable.</b> Every citation points to a paper, a page, a quote copied from the chunk, and hashes of the chunk and the PDF. A checker can re-open the claim and confirm it.</li>
   <li><b>Reproducible.</b> Each eval run records the git commit, the corpus hash and the gold-set version, so the same run can be repeated later.</li>
 </ul>
 
 <h3>What people miss</h3>
-<p>"Measured" only means something when the test is fair and its limits are stated. Here the gold set has 33 questions, was drafted by agents and is <b>not human-reviewed</b>. The intervals are wide. The paper-level score of about 0.95 is inflated, because many questions name the paper; the passage level is the honest number. A second, separate point: citation validity of 1.000 (165 of 165) is expected, because the evidence quotes are copied from the chunk text. It is a regression guard, and the tamper control (66 corrupted records, all 66 flagged) is what shows the checker can actually fail. A good number from a test that cannot fail tells you nothing.</p>
+<p>"Measured" only means something when the test is fair and its limits are stated. Gold-v2 has 90 questions (58 dev, 32 held-out test) and was built after an audit of the older set. It is still <b>not human-reviewed</b>. The test split is small, so its intervals are wide (about plus or minus 0.12). The older gold-v1 set had 33 questions. On gold-v1 the paper-level score of about 0.95 was inflated, because many questions name the paper; the passage level is the honest number. A second, separate point: citation validity of 1.000 (165 of 165) is expected, because the evidence quotes are copied from the chunk text. It is a regression guard, and the tamper control (66 corrupted records, all 66 flagged) is what shows the checker can actually fail. A good number from a test that cannot fail tells you nothing.</p>
 
 <h2>The system map: one pipeline, and an eval harness beside it</h2>
 <p>The figure below is the whole system on one page. The top two rows are the runtime pipeline: a PDF goes in and a list of verified citations comes out. The bottom box is the eval harness. It does not answer questions. It measures every stage, so every number in the README traces back to a run folder.</p>
 
 <figure>
-  <svg viewBox="0 0 700 330" role="img" aria-label="System map. Top row, left to right: PDF papers, then parse and chunk, then index, then hybrid search. An arrow goes down to rerank on the right of the second row. Rerank feeds the verify loop, which feeds the evidence pack, which feeds the citation checker on the far left. A dashed arrow runs from the citation checker down to a wide box for the eval harness, which measures recall, MRR, nDCG and citation validity over 33 gold questions.">
+  <svg viewBox="0 0 700 330" role="img" aria-label="System map. Top row, left to right: PDF papers, then parse and chunk, then index, then hybrid search. An arrow goes down to rerank on the right of the second row. Rerank feeds the verify loop, which feeds the evidence pack, which feeds the citation checker on the far left. A dashed arrow runs from the citation checker down to a wide box for the eval harness, which measures recall, MRR, nDCG and citation validity over gold-v2 (90 questions).">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <rect class="box" x="20" y="30" width="140" height="64" rx="8"/>
@@ -144,7 +144,7 @@
     <path class="arrow" d="M90,216 L90,256" style="stroke-dasharray:5 4"/>
     <rect class="box" x="20" y="258" width="668" height="60" rx="8" style="stroke-dasharray:5 4"/>
     <text x="354" y="282" text-anchor="middle"><tspan font-weight="600">Eval harness, beside the pipeline</tspan></text>
-    <text x="354" y="300" text-anchor="middle" class="small">33 gold questions, runner, recall@5 / MRR / nDCG, citation validity</text>
+    <text x="354" y="300" text-anchor="middle" class="small">gold-v2, 90 questions (58 dev, 32 test), recall@5 / MRR / nDCG, citation validity</text>
     <text x="354" y="312" text-anchor="middle" class="small">each run stores git commit, corpus hash and gold version</text>
   </svg>
   <figcaption>Figure 1. The pipeline (top) and the eval harness that measures it (bottom). Only the verify loop and the grader call a local LLM; the other stages are search and checking code.</figcaption>
@@ -164,7 +164,7 @@
 <p>The project is built in numbered phases, and each phase ends with something you can run. Phases 0 to 7 are done. Phase 8 (an API layer) and the phases after it are planned. The figure shows the state of each one.</p>
 
 <figure>
-  <svg viewBox="0 0 700 190" role="img" aria-label="Roadmap of fourteen phases in two rows of seven. Phases 0 to 5 and 7 are done and drawn in green. Phase 6, the verify loop, is done with a null result and drawn in amber. Phases 8 to 13 are planned and drawn in blue. Phase 0 is Foundations, Phase 13 is decision-support evals.">
+  <svg viewBox="0 0 700 190" role="img" aria-label="Roadmap of fourteen phases in two rows of seven. Phases 0 to 5 and 7 are done and drawn in green. Phase 6, the verify loop, is done with a mixed result and drawn in amber. Phases 8 to 13 are planned and drawn in blue. Phase 0 is Foundations, Phase 13 is decision-support evals.">
     <rect class="boxgood" x="13" y="20" width="86" height="66" rx="8"/>
     <text x="56" y="42" text-anchor="middle">Phase 0</text><text x="56" y="58" text-anchor="middle" class="small">Foundations</text><text x="56" y="71" text-anchor="middle" class="small">done</text>
     <rect class="boxgood" x="111" y="20" width="86" height="66" rx="8"/>
@@ -178,7 +178,7 @@
     <rect class="boxgood" x="503" y="20" width="86" height="66" rx="8"/>
     <text x="546" y="42" text-anchor="middle">Phase 5</text><text x="546" y="58" text-anchor="middle" class="small">Hybrid + rerank</text><text x="546" y="71" text-anchor="middle" class="small">done</text>
     <rect class="boxwarn" x="601" y="20" width="86" height="66" rx="8"/>
-    <text x="644" y="42" text-anchor="middle">Phase 6</text><text x="644" y="58" text-anchor="middle" class="small">Verify loop</text><text x="644" y="71" text-anchor="middle" class="small">null result</text>
+    <text x="644" y="42" text-anchor="middle">Phase 6</text><text x="644" y="58" text-anchor="middle" class="small">Verify loop</text><text x="644" y="71" text-anchor="middle" class="small">mixed result</text>
     <rect class="boxgood" x="13" y="108" width="86" height="66" rx="8"/>
     <text x="56" y="130" text-anchor="middle">Phase 7</text><text x="56" y="146" text-anchor="middle" class="small">Citation check</text><text x="56" y="159" text-anchor="middle" class="small">done</text>
     <rect class="box" x="111" y="108" width="86" height="66" rx="8"/>
@@ -194,13 +194,13 @@
     <rect class="box" x="601" y="108" width="86" height="66" rx="8"/>
     <text x="644" y="130" text-anchor="middle">Phase 13</text><text x="644" y="146" text-anchor="middle" class="small">Decision evals</text><text x="644" y="159" text-anchor="middle" class="small">planned</text>
   </svg>
-  <figcaption>Figure 2. Roadmap. Green is done and measured; amber is done but the result was null (Phase 6 did not significantly improve retrieval); blue is planned. Phase 7 is the one that makes citations checkable.</figcaption>
+  <figcaption>Figure 2. Roadmap. Green is done and measured; amber is done but the result is mixed (Phase 6 gave no recall gain on either gold set; on the gold-v2 test split only a small, weak ranking gain); blue is planned. Phase 7 is the one that makes citations checkable.</figcaption>
 </figure>
 
 <p>Now the honest part. The plan states the claims the project wants to prove, and says what each one needs:</p>
 
 <figure>
-  <svg viewBox="0 0 700 340" role="img" aria-label="Comparison table of five checks. Columns: what you check, LLM alone, this system. Row one: where a claim comes from. LLM alone: model memory only. This system: quote copied from a hashed PDF page. Row two: can a citation be checked. LLM alone: not from the answer itself. This system: re-checked, 165 of 165, and 66 of 66 corrupted records caught. Row three: how good is retrieval. LLM alone: not measured here. This system: recall at 5 of 0.894 at passage level. Row four: can a run be rerun. LLM alone: depends on the model provider and versions. This system: run manifest with git commit, corpus hash and gold version. Row five: does it see your own notes. LLM alone: no, unless you paste them. This system: not yet, planned for Phase 10.">
+  <svg viewBox="0 0 700 340" role="img" aria-label="Comparison table of five checks. Columns: what you check, LLM alone, this system. Row one: where a claim comes from. LLM alone: model memory only. This system: quote copied from a hashed PDF page. Row two: can a citation be checked. LLM alone: not from the answer itself. This system: re-checked, 165 of 165, and 66 of 66 corrupted records caught. Row three: how good is retrieval. LLM alone: not measured here. This system: recall at 5 of 0.812 on the gold-v2 test split at passage level. Row four: can a run be rerun. LLM alone: depends on the model provider and versions. This system: run manifest with git commit, corpus hash and gold version. Row five: does it see your own notes. LLM alone: no, unless you paste them. This system: not yet, planned for Phase 10.">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <text x="20" y="40" class="small">What you can check</text>
@@ -222,11 +222,11 @@
     <text x="480" y="135">Re-checked: 165 of 165;</text><text x="480" y="152">tamper control 66 of 66</text>
 
     <rect class="box" x="20" y="168" width="200" height="44" rx="6"/>
-    <text x="30" y="187">How good is retrieval?</text><text x="30" y="204" class="small">passage level, 33 questions</text>
+    <text x="30" y="187">How good is retrieval?</text><text x="30" y="204" class="small">gold-v2, passage level</text>
     <rect class="boxwarn" x="236" y="168" width="220" height="44" rx="6"/>
     <text x="246" y="187">Not measured here yet;</text><text x="246" y="204">baseline row not run</text>
     <rect class="boxgood" x="470" y="168" width="210" height="44" rx="6"/>
-    <text x="480" y="187">recall@5 0.894 [0.79, 0.99]</text><text x="480" y="204">hybrid + rerank</text>
+    <text x="480" y="187">recall@5 0.812 [0.67, 0.92]</text><text x="480" y="204">hybrid + rerank, test</text>
 
     <rect class="box" x="20" y="220" width="200" height="44" rx="6"/>
     <text x="30" y="239">Can a run be rerun?</text><text x="30" y="256" class="small">same corpus, same gold set</text>
@@ -247,7 +247,7 @@
 
 <div class="real"><b>In this project, what we claim</b> (from <code>Doc/PLAN.md</code>, Positioning): (1) citations are mechanically verified, meaning a quote exists on the cited page of a hashed PDF; (2) every result is reproducible and measured against baselines. <b>Partly shown:</b> the retrieval baselines are measured; the "LLM alone" and "LLM + web search" rows are planned but not yet run.</div>
 
-<div class="real warn"><b>What we do not claim:</b> that this is a better general researcher than a strong chat model with web search. The plan says so directly. Two further gaps, stated in <code>Doc/RESULTS.md</code>: no answer quality is measured yet (no answers are generated), and the verify loop did not significantly improve retrieval (recall 0.894 with or without it; MRR +0.030, interval -0.046 to +0.121). That is a null result, and it is reported as one.</div>
+<div class="real warn"><b>What we do not claim:</b> that this is a better general researcher than a strong chat model with web search. The plan says so directly. Two further gaps, stated in <code>Doc/RESULTS.md</code>: no answer quality is measured yet (no answers are generated), and the verify loop did not improve retrieval recall on either gold set (0.812 with or without it on gold-v2 test; 0.894 on gold-v1). On gold-v2 test, ranking rose slightly (MRR +0.042, interval +0.008 to +0.084). That is weak evidence: the lower bounds sit near zero and about 21 comparisons were examined. It is reported as a small, uncertain result, not a win.</div>
 
 <p><b>Priority order:</b> the project is a portfolio piece first and a useful daily tool second. Measurement comes before breadth. That is why the eval set came before any retrieval code, and why Phase 8 (the API) waits until the measurable core is in place.</p>
 
@@ -255,7 +255,7 @@
 
 <details><summary>Check yourself: what does RAG fix, and what does it leave open?</summary><p>RAG puts candidate passages in front of the model, so each claim can be tied to a page. It does not guarantee that the retrieved page is the right one, or that the model reads it correctly. Both risks remain, which is why this project measures recall@5 (did the right page come back?) and citation validity (does each quote exist on its page?) as two separate numbers.</p></details>
 
-<details><summary>Check yourself: the verify loop scored 0.894 recall with and without it. Is that a success?</summary><p>No, and it is not a failure either. It is a null result: the difference is not significant on any metric, the rewrite step fired on only 3 of 33 questions, and the loop costs about 20 grader calls per question. The project records it as null rather than tuning the loop until the numbers look better. A reader should be just as skeptical of a claimed win on 33 questions.</p></details>
+<details><summary>Check yourself: the verify loop scores 0.812 recall with and without it on gold-v2. Is that a success?</summary><p>Only weakly. Recall is unchanged, so the loop finds no more right passages. Ranking improves a little (MRR +0.042, nDCG +0.030 on the test split), and the lower bounds sit near zero. About 21 comparisons were examined, and the loop costs about 20 grader calls per question. On the older gold-v1 set it was a null result. Treat the gain as weak evidence, and be as skeptical of a win on 32 test questions as of one on 33.</p></details>
 
 <footer class="pager"><a href="index.html">&larr; Index</a><a href="02-corpus-and-reproducibility.html">Corpus and reproducibility &rarr;</a></footer>
 </main>

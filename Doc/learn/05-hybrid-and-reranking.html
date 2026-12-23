@@ -179,8 +179,9 @@
 
 <div class="warn real"><b>What people miss:</b> the funnel is only as good as its first stage. If the right passage is not among the 20 candidates at all, no reranker can recover it. Recall is capped by the first stage, which is why the ablation below measures recall.</div>
 
-<h2>The ablation: changing one thing at a time</h2>
-<p>An ablation removes or adds one component and measures the difference. The rows of the project's table are built so that each comparison changes one thing, and the same 33 gold questions, the same corpus snapshot and k = 5 are used for every row. The measure is <b>recall@5</b> at passage level: the fraction of questions where a correct passage from the right paper and page appears in the top 5.</p>
+<h2>The ablation on gold-v1 (historical): changing one thing at a time</h2>
+<div class="warn real"><b>gold-v1, historical.</b> The table and figure below use the original 33-question set, which is now known to be easier than the later gold-v2 set. The v2 numbers and the correction are in the next section.</div>
+<p>An ablation removes or adds one component and measures the difference. The rows of the project's table are built so that each comparison changes one thing, and the same 33 gold-v1 questions, the same corpus snapshot and k = 5 are used for every row. The measure is <b>recall@5</b> at passage level: the fraction of questions where a correct passage from the right paper and page appears in the top 5.</p>
 
 <figure>
   <svg viewBox="0 0 700 345" role="img" aria-label="Horizontal bar chart of recall at 5 for six retrievers, with 95 percent interval whiskers. Vector 0.621 [0.45, 0.79]. Vector plus BGE query instruction 0.682 [0.53, 0.85]. BM25 0.773 [0.62, 0.91]. Hybrid 0.773 [0.62, 0.91]. Vector plus rerank 0.833 [0.70, 0.94]. Hybrid plus rerank 0.894 [0.79, 0.99], the highest.">
@@ -238,7 +239,7 @@
     <text class="small" x="345" y="332" text-anchor="middle">0.5</text>
     <text class="small" x="480" y="332" text-anchor="middle">1.0</text>
   </svg>
-  <figcaption>Figure 4. recall@5 for the six retrievers in <code>Doc/RESULTS.md</code> section 2. Bars are the point estimates; whiskers are the 95% bootstrap intervals over questions. The 0 to 1.0 axis is linear.</figcaption>
+  <figcaption>Figure 4 (gold-v1, historical). recall@5 for the six retrievers in <code>Doc/RESULTS.md</code> section 2. Bars are the point estimates; whiskers are the 95% bootstrap intervals over questions. The 0 to 1.0 axis is linear.</figcaption>
 </figure>
 
 <h3>Reading the numbers honestly</h3>
@@ -255,11 +256,43 @@
   </tbody>
 </table>
 
-<p>The findings, stated as the project states them. <b>BM25 beat vector search</b> on this corpus, which fits papers full of exact names and terms; the difference is not significant on its own, though. <b>Fusion helped over vector search but was not shown to help over BM25.</b> Hybrid and BM25 have identical recall, and the paired interval for the gap is centred on zero. <b>Reranking was the largest single gain:</b> going from vector to vector plus rerank adds 0.21 recall (0.833 minus 0.621, a subtraction of two table values), and hybrid plus rerank is the best row. The BGE query instruction added 0.06 recall, but its interval includes zero, so it stays off by default.</p>
+<p>The gold-v1 findings, as first stated. <b>BM25 beat vector search</b> on this corpus, which fits papers full of exact names and terms; the difference is not significant on its own, though. <b>Fusion helped over vector search but was not shown to help over BM25.</b> Hybrid and BM25 have identical recall, and the paired interval for the gap is centred on zero. <b>On gold-v1, reranking looked like the largest single gain</b> (the v2 check below qualifies this): going from vector to vector plus rerank adds 0.21 recall (0.833 minus 0.621, a subtraction of two table values), and hybrid plus rerank is the best row. The BGE query instruction added 0.06 recall, but its interval includes zero, so it stays off by default.</p>
 
 <div class="real"><b>In this project:</b> the full table, its paired tests and their caveats live in <code>Doc/RESULTS.md</code> section 2. The retrieval decision and its alternatives are in <code>Doc/decisions/003-embeddings-reranker-and-fusion.md</code>.</div>
 
-<div class="warn real"><b>Limits you must carry with you:</b> the gold set has 33 questions and was drafted by an agent; it has not been reviewed by a human. Intervals are wide. The same gold set was used to choose the design and to evaluate it, and there is no held-out split yet. Treat these numbers as a careful comparison on a small ruler, not as a final verdict on the retrievers.</div>
+<div class="warn real"><b>Limits you must carry with you:</b> gold-v1 has 33 questions and was drafted by an agent; it has not been reviewed by a human. Intervals are wide. The gold-v1 set was used to choose the design and to evaluate it, and it had no held-out split. gold-v2 (below) adds one. Treat the v1 numbers as a careful comparison on a small ruler, not as a final verdict on the retrievers.</div>
+
+<h2>The harder check: gold-v2 with a held-out test split</h2>
+<p>After the gold-v1 results, the project built a second answer key, <b>gold-v2</b>: 90 questions, 58 for <b>dev</b> and 32 held out as <b>test</b>. An audit of v1 found that 32 of its 33 questions named their paper, which inflates paper-level scores (the reason they sat near 0.95). In v2, 53 of 90 questions do not name their paper. The split is seeded and stratified, and nothing in the project was tuned on either split. The rule: tune on dev, report final claims on test. With 32 test questions, the intervals are about plus or minus 0.12 wide.</p>
+
+<table>
+  <thead><tr><th>Retriever (gold-v2)</th><th>test recall@5 [95% CI]</th><th>dev recall@5 [95% CI]</th></tr></thead>
+  <tbody>
+    <tr><td>Vector</td><td>0.688 [0.52, 0.84]</td><td>0.509 [0.39, 0.64]</td></tr>
+    <tr><td>BM25</td><td>0.766 [0.62, 0.91]</td><td>0.690 [0.58, 0.81]</td></tr>
+    <tr><td>Hybrid (BM25 + vector, RRF)</td><td>0.797 [0.66, 0.92]</td><td>0.647 [0.53, 0.76]</td></tr>
+    <tr><td>Vector + rerank</td><td>0.781 [0.64, 0.91]</td><td>0.612 [0.48, 0.73]</td></tr>
+    <tr><td><b>Hybrid + rerank</b></td><td><b>0.812 [0.67, 0.92]</b></td><td><b>0.741 [0.62, 0.84]</b></td></tr>
+  </tbody>
+</table>
+
+<p>The paired comparisons on the same questions are what decide the claims:</p>
+<table>
+  <thead><tr><th>Change (gold-v2)</th><th>test recall@5 diff [95% CI]</th><th>dev recall@5 diff [95% CI]</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>BM25 to hybrid (fusion)</td><td>+0.031 [-0.062, +0.125]</td><td>-0.043 [-0.164, +0.069]</td><td>not significant on either split</td></tr>
+    <tr><td>Hybrid to hybrid + rerank</td><td>+0.016 [-0.062, +0.109]</td><td>+0.095 [-0.026, +0.224]</td><td>not significant on either split</td></tr>
+    <tr><td>Vector to hybrid + rerank</td><td>+0.125 [0.000, +0.281]</td><td>+0.233 [+0.086, +0.379]</td><td>significant on dev only</td></tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><b>Fusion is still not provably better than BM25 alone</b> (dev -0.043, test +0.031; both intervals include zero).</li>
+  <li><b>Reranking's gain does not hold on v2.</b> On v1, hybrid to hybrid + rerank was significant for recall. On v2 it is +0.095 on dev and +0.016 on test, and both intervals include zero. Hybrid + rerank is still the best-scoring row on both splits, but "best score" is not "proven better than BM25 alone": BM25 to hybrid + rerank is +0.052 on dev and +0.047 on test, neither significant.</li>
+  <li><b>What survives:</b> everything beats plain vector search, and the clearest gap is on dev, where vector to hybrid + rerank is +0.233 [+0.086, +0.379].</li>
+</ul>
+
+<div class="warn real"><b>The lesson:</b> a harder, held-out set corrected an earlier claim. The v1 reranking gain was significant on the set it was measured on, and it did not hold up on the later set. That is exactly why the project keeps a test split: dev is where you look while improving, and test is where you find out whether the improvement was real. Quote the v2 numbers (hybrid + rerank test recall 0.812), not the v1 headline of 0.894.</div>
 
 <h2>Common mistakes</h2>
 <ul>
@@ -274,6 +307,8 @@
 <details><summary>Q1. Why does BM25 score "LoRA" in a query so strongly, while the word "the" barely matters?</summary><p>Inverse document frequency. "LoRA" appears in few chunks, so it is rare and carries high weight; "the" is removed as a stopword and, even if kept, appears everywhere so it has almost no weight.</p></details>
 <details><summary>Q2. In the worked example, why is passage A ahead of passage B even though B was first in the vector list?</summary><p>RRF sums 1/(60 + rank) across both lists. A is 2nd and 1st (0.03252); B is 1st and 3rd (0.03227). A is near the top of both, so agreement across lists decides the order.</p></details>
 <details><summary>Q3. Why can a cross-encoder not replace the embedding index?</summary><p>It reads query and passage together, so nothing can be precomputed; each query needs a fresh pass for every candidate. That is accurate but far too slow for the whole corpus, so it is applied only to the fused top 20.</p></details>
+
+<details><summary>Q4. On gold-v1, hybrid + rerank beat hybrid with a significant recall gain. Why is that not the final word?</summary><p>gold-v1 is small, was drafted by an agent, and had no held-out split. On the harder gold-v2, the same comparison is +0.095 on dev and +0.016 on test, and both intervals include zero. A claim has to survive a set it was not chosen on.</p></details>
 
 <footer class="pager"><a href="04-embeddings-and-vector-search.html">&larr; Embeddings and vector search</a><a href="06-evaluation.html">Evaluation &rarr;</a></footer>
 </main>
