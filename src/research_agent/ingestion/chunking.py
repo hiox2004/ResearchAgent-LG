@@ -23,7 +23,7 @@ from research_agent.schemas import Block, Chunk
 # Concept: a version string stored on every chunk. If we change how chunks are cut
 # (say, a new overlap rule), we bump this value. Old chunks then still say which rules
 # made them, and a comparison of two runs shows exactly which corpus was rebuilt.
-CHUNKER_VERSION = "chunk-1"
+CHUNKER_VERSION = "chunk-2"
 
 # The section name used for any text that appears before the first heading.
 FRONT_MATTER = "Front matter"
@@ -38,6 +38,30 @@ _REFERENCE_HEADINGS = frozenset({"references", "bibliography"})
 # "A. Bibliography" or "References:". This regex removes the leading section number
 # or single-letter label, so all of those compare equal to "references".
 _LEADING_LABEL = re.compile(r"^[\s\d\W_]*(?:[a-z][.)]\s+)?")
+
+# Concept: resuming after the references. Appendices and late sections (Limitations, Ethics)
+# often come AFTER the bibliography and hold real answers (extra results, prompts, details).
+# chunk-1 resumed only at a heading starting with "Appendix", so lettered appendices
+# ("A Additional results", "B.1 Prompts") and a post-references Limitations section were
+# lost (ADR 002 appendix-loss weakness). A heading ends the drop state if it is:
+#   - "Appendix ...";
+#   - a letter label with a dotted number ("A.1 Details") or a bare letter and then a
+#     capitalised word with no comma ("A Additional results", "B. Prompt templates");
+#   - a known late section word ("limitations", "ethics", "broader impact", "supplementary").
+# The comma and two-word rules are there to keep reference-list lines such as "A. Vaswani,
+# N. Shazeer ..." (an author initial, a surname, a comma) from being taken for appendix headings.
+_RESUME_LETTERED = re.compile(r"^[A-Z](?:\.\d+)+\.?\s+\S|^[A-Z]\.?\s+[A-Z][a-z]+(?:\s+[A-Za-z]+)+$")
+_RESUME_WORDS = ("limitation", "ethic", "broader impact", "supplementary", "appendix")
+
+
+def _resumes_after_references(heading: str) -> bool:
+    """True if a heading seen inside a reference list marks the start of real content."""
+    if "," in heading:
+        return False
+    if _RESUME_LETTERED.match(heading):
+        return True
+    return _normalize_heading(heading).startswith(_RESUME_WORDS)
+
 
 # Concept: sentence boundary. We split only after ". ", "? " or "! " (a sentence end
 # followed by a space). The lookbehind keeps the punctuation in the earlier sentence,
@@ -131,8 +155,8 @@ def _group_blocks(blocks: list[Block]) -> list[_Group]:
                 # An empty heading carries no section name, so it is ignored.
                 continue
             if in_references:
-                # Inside a reference list the only heading that matters is an appendix.
-                if name.lower().startswith("appendix"):
+                # Inside a reference list, only an appendix-like heading matters.
+                if _resumes_after_references(name):
                     in_references = False
             elif _normalize_heading(name) in _REFERENCE_HEADINGS:
                 in_references = True

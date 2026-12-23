@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted, 2026-12-19. Parser `parse-1`, chunker `chunk-1`.
+Accepted, 2026-12-19 (parser `parse-1`, chunker `chunk-1`). Amended 2026-12: chunker
+`chunk-2` fixes the appendix-loss weakness; see "Appendix loss, fixed in chunk-2" below.
 
 ## Context
 
@@ -25,8 +26,12 @@ body size, or short all-caps. A lone section number merges into the heading that
   then at the last space before the limit.
 - Pieces within one page and section overlap by about 200 characters, starting on a word
   boundary, so an answer that straddles a cut is whole in at least one chunk.
-- Reference lists are dropped until an appendix heading, because bibliographies match many
-  queries and answer none.
+- Reference lists are dropped after a "References" or "Bibliography" heading, because
+  bibliographies match many queries and answer none. The drop ends at a heading that
+  resumes content (chunk-2): a heading starting "Appendix", a lettered section ("A.1
+  Details", "A Additional results", "B. Prompt templates"), or "Limitations", "Ethics",
+  "Broader Impact", "Supplementary". Any heading containing a comma never resumes, so
+  bibliography lines such as "A. Vaswani, N. Shazeer" stay dropped.
 - Chunks under 40 characters are dropped.
 - Every chunk records `content_hash`, `pdf_sha256`, `parser_version` and `chunker_version`.
   Rebuilds are skipped only when all three still match.
@@ -59,16 +64,31 @@ Changing the parser or chunker means bumping its version, which forces a clean r
 in Phase 4, a new vector collection (its name includes the chunker version). Gold coverage
 must be re-run after any such change.
 
-## Known weakness found by the gold-v2 audit (not yet fixed)
+## Appendix loss, fixed in chunk-2 (2026-12)
 
-Everything after a "References" heading is dropped until a heading that starts with the word
-"Appendix". Most papers label appendices "A ...", "B ..." and so on, so their appendix text
-is missing from the index. A section placed after the references (one paper's Limitations
-section) is lost too. Effect: questions about appendix content cannot be answered by this
-index, and gold-v2 deliberately contains none. Fix when it matters: end the references state
-at the next heading that looks like a lettered or numbered section, then bump
-`CHUNKER_VERSION` (forces a rebuild and a new vector collection) and re-run gold coverage.
-Not done now, because changing the chunker changes every number in the results ledger.
+Weakness found by the gold-v2 audit: under `chunk-1`, everything after a "References" heading
+was dropped until a heading starting with "Appendix". Most papers label appendices "A ...",
+"B ..." and so on, and some place Limitations after the bibliography, so that text was
+missing from the index.
+
+`chunk-2` ends the reference state at a resuming heading (see the rule bullet above). An audit
+over the 100 papers of eval-snapshot-v1 found:
+
+- 53 papers regained content, about 770,000 of the 1,852,085 characters that `chunk-1` dropped.
+- 1,078,412 characters are still dropped. They are genuine reference lists.
+- Every resumed heading was a real appendix or limitations heading. Examples:
+  `2005.11401v4 A Implementation Details`, `2608.11788v1 Limitations`,
+  `2201.11903v6 A Frequently Asked Questions`.
+
+**Consequence for measurement.** Because chunk text changed, every retrieval number changes.
+Results are re-measured under `chunk-2` and recorded as a new row in the results ledger. The
+`chunk-1` numbers stay in the ledger as historical, and they are not comparable to `chunk-2`
+rows. `CHUNKER_VERSION` is `chunk-2`, which forces a rebuild and a new vector collection.
+
+**Remaining risk.** A bibliography line that the parser marks as a bold heading and that looks
+like an appendix heading would end the reference state early, so noise after it would enter
+the index. The comma rule covers most reference-entry shapes, but not every one. If retrieval
+shows bibliography text in a chunk, check that chunk's section name first.
 
 ## Alternatives considered
 
