@@ -25,8 +25,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from mcp.server.auth.provider import OAuthAuthorizationServerProvider
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from starlette.routing import Route
 
 from research_agent.config import settings
 from research_agent.live.digest import weekly_digest
@@ -137,13 +140,28 @@ def create_server(
     notes_path: Path | None = None,
     live_dir: Path | None = None,
     transport_security: TransportSecuritySettings | None = None,
+    auth_settings: AuthSettings | None = None,
+    auth_provider: OAuthAuthorizationServerProvider[Any, Any, Any] | None = None,
+    extra_routes: list[Route] | None = None,
 ) -> FastMCP:
     """Return a FastMCP app with the two tools registered.
 
     The factory is a parameter so tests can inject a fake service. Nothing heavy runs here:
     the service is only built when a tool is first called.
     """
-    mcp = FastMCP("research-agent", transport_security=transport_security)
+    mcp = FastMCP(
+        "research-agent",
+        transport_security=transport_security,
+        auth=auth_settings,
+        auth_server_provider=auth_provider,
+    )
+    # Concept: routes outside the MCP protocol (the owner consent page, /health). FastMCP's
+    # public decorator takes plain functions; the consent routes are already built Route
+    # objects, so they are appended to the list the decorator itself appends to. These routes
+    # are served without a bearer token, which is right: the consent page is where a client
+    # gets its token in the first place.
+    if extra_routes:
+        mcp._custom_starlette_routes.extend(extra_routes)
     lazy = _LazyService(service_factory)
     # Concept: notes are the USER'S own text in a separate SQLite file. They never enter the
     # paper index, so a note can never be mistaken for a cited source.

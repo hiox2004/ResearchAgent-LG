@@ -133,4 +133,76 @@ stdio only works for clients that launch the server on your machine. A web clien
 
 Every request except `/health` needs `Authorization: Bearer <token>`.
 
-**Known gap:** a static bearer token is not OAuth. claude.ai's connector form may only offer OAuth or no auth, in which case this token cannot be entered there and a real OAuth layer would be needed (not built). The gate, the tools and a real search through HTTP were tested locally; a connection from claude.ai itself was not tried.
+**Note:** a static bearer token is not OAuth. If claude.ai's connector form does not accept it, use the OAuth mode below (built). The gate, the tools and a real search through HTTP were tested locally; a connection from claude.ai itself was not tried.
+
+## OAuth mode (claude.ai custom connector)
+
+claude.ai's connector form expects OAuth, not a static token (believed, not verified against
+claude.ai; see `Doc/decisions/006-oauth-for-web-connectors.md`). OAuth mode makes the server its
+own authorization server, for a single owner. You approve each new client on a consent page with
+your passphrase.
+
+### One-time setup
+
+1. Choose a passphrase and hash it. The command prompts for it and prints a scrypt string. Keep the
+   plain passphrase in your password manager, not in a file:
+   ```powershell
+   uv run python scripts/serve_mcp.py --hash-passphrase
+   ```
+2. Set the hash and the public issuer URL. Use your tunnel's address, starting with `https://`:
+   ```powershell
+   $env:MCP_OAUTH_PASSPHRASE_HASH = "<the scrypt string from step 1>"
+   $env:MCP_ISSUER_URL = "https://<tunnel-host>"
+   ```
+
+### Each session
+
+3. Start the server in OAuth mode. It binds to 127.0.0.1 and must match the tunnel's host:
+   ```powershell
+   uv run python scripts/serve_mcp.py --transport http --auth oauth --issuer-url https://<tunnel-host> --public-host <tunnel-host>
+   ```
+   Close any other program using `data/qdrant` first (embedded Qdrant allows one process).
+4. Start a tunnel to the same port, for example `cloudflared tunnel --url http://127.0.0.1:8765`.
+   The tunnel makes your laptop reachable from the internet while it runs. Stop it when you are
+   done. `--public-host` must be the tunnel's hostname, or requests are rejected by the
+   DNS-rebinding guard.
+5. In claude.ai: Settings, Connectors, Add custom connector. URL `https://<tunnel-host>/mcp`.
+   Leave the OAuth client id and client secret fields **empty**. The server registers the client
+   itself (dynamic registration).
+6. claude.ai opens the consent page on your server. Check the redirect host shown on the page,
+   type your passphrase and approve. The connector then lists the tools.
+
+### Check it works
+
+With the server running, and the same passphrase available:
+
+```powershell
+$env:OAUTH_SMOKE_PASSPHRASE = "<your passphrase>"
+uv run python scripts/oauth_smoke.py --base-url https://<tunnel-host>
+```
+
+It runs the whole flow over HTTP: discovery, a 401 without a token, client registration, PKCE,
+consent, token, an MCP call, refresh rotation, and two refusals. It prints PASS or FAIL per step
+and exits with 1 if any step fails. Use the issuer URL as `--base-url`, the same value as
+`MCP_ISSUER_URL`.
+
+### Revoke access
+
+- To cut off every client and every token at once, stop the server and delete `data/oauth.db`.
+  The next connector call fails, and you must approve the connector again.
+- To stop access entirely, stop the tunnel and the server.
+- To change the passphrase, run `--hash-passphrase` again and restart the server with the new
+  `MCP_OAUTH_PASSPHRASE_HASH`.
+
+### What is and is not tested
+
+- **Tested in this repository:** the smoke script covers the full OAuth flow over HTTP. It checks the
+  discovery documents, the 401 with `WWW-Authenticate`, dynamic registration, PKCE, the consent
+  approval, the token exchange, an MCP `initialize` and `tools/list` with the token, refresh
+  rotation (the old refresh token is refused), and a wrong `code_verifier` (refused).
+- **Not tested:** a connection from claude.ai itself. We have not confirmed that claude.ai accepts
+  this server's metadata, registration response or token format. The first real connection is the
+  test that matters.
+- **Not covered:** denial of service. Anyone who can reach the URL can send requests. The
+  passphrase lockout limits guessing only, and the lockout counter resets when the server restarts.
+- **No TLS here.** The tunnel provides HTTPS. Do not expose the plain HTTP port directly.
