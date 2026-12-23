@@ -1,0 +1,20 @@
+{
+  "created_at": "2026-12-23T13:17:00.437287+00:00",
+  "git_sha": "97f4d4e3ff4836b9dc506cbacf5840a5f85c2632",
+  "git_dirty": false,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "config": {
+    "retriever": "vector",
+    "k": 5,
+    "level": "passage"
+  },
+  "extra": {
+    "corpus_hash": "ea9fecb29ae8d786014d8ddc7769edf37759b7c3b37571b26a9806aca3fe0a99",
+    "gold_split": "test",
+    "llm_model": null,
+    "gold_version": "gold-v2:test",
+    "gold_snapshot": "eval-snapshot-v1",
+    "gold_review_status": "drafted and audited by agents (Opus audit pass against the PDF pages + blind cross-check by separate Sonnet reviewers; partly verdicts rewritten and re-reviewed); mechanically verified (quotes on their pages, copy and duplicate filters, chunk coverage); not human-reviewed"
+  }
+}

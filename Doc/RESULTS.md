@@ -80,6 +80,31 @@ What holds up on the harder set:
 
 Limits: the test split has 32 questions, so its intervals are about plus or minus 0.12 and a higher test than dev score means nothing; the gold set is agent-audited, not human-reviewed; one run per row (retrieval is deterministic; the loop uses temperature 0 but GPU arithmetic could still vary slightly).
 
+## 2c. Chunker fix (chunk-2): appendices kept, effect on gold-v2
+
+`chunk-1` dropped everything after a References heading unless the next heading began with "Appendix" (section 6, former item on appendix loss). `chunk-2` also resumes at lettered appendix headings ("A.1 Details", "B Prompt templates") and late sections (Limitations, Ethics). Audit over the 100 frozen papers: 53 papers regain content, about 770,000 of 1,852,085 previously dropped characters, and every resumed heading was a genuine appendix or limitations heading (listed in ADR 002). Chunks went from 4,663 to 5,708. The PDFs, corpus hash and gold set are unchanged; only the chunker version moved, so the vector collection is a new one (`chunks__BAAI_bge-small-en-v1_5__chunk-2`). All ten runs are clean-tree (`git_dirty: false`).
+
+Recall@5, passage level, k=5, chunk-1 -> chunk-2:
+
+| Retriever | test (n=32) | dev (n=58) |
+|---|---|---|
+| Vector | 0.688 -> 0.625 | 0.509 -> 0.509 |
+| BM25 | 0.766 -> 0.734 | 0.690 -> 0.690 |
+| Hybrid | 0.797 -> 0.797 | 0.647 -> 0.664 |
+| Vector + rerank | 0.781 -> 0.781 | 0.612 -> 0.595 |
+| Hybrid + rerank | 0.812 -> 0.812 | 0.741 -> 0.724 |
+
+Paired bootstrap, chunk-2 minus chunk-1 (every interval includes zero):
+
+| Retriever, split | recall | MRR | nDCG |
+|---|---|---|---|
+| Hybrid + rerank, test | +0.000 [0.000, 0.000] | -0.025 [-0.065, 0.000] | -0.019 [-0.049, 0.000] |
+| Hybrid + rerank, dev | -0.017 [-0.052, 0.000] | -0.011 [-0.037, +0.006] | -0.013 [-0.036, +0.003] |
+| Vector, test | -0.062 [-0.156, 0.000] | -0.020 [-0.045, 0.000] | -0.030 [-0.067, 0.000] |
+| BM25, test | -0.031 [-0.094, 0.000] | -0.016 [-0.037, 0.000] | -0.020 [-0.049, 0.000] |
+
+Reading: no change is distinguishable from zero, but nearly all point slightly down. That fits more distractor chunks (1,045 added) competing for the top 5. **gold-v2 contains no appendix questions on purpose, so it cannot show the benefit of the fix**; it only shows the cost, which is small. The fix widens what the index can answer; it does not raise these scores. A claim that it helps would need appendix questions in the gold set (not built). The ranking of retrievers and the section 2b conclusions are unchanged. The verify-loop numbers in 2b and 3 were measured on chunk-1 and were not re-run; the service now serves chunk-2.
+
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).
@@ -136,7 +161,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 1. Gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90) but its held-out test split has only 32 questions (intervals about plus or minus 0.12).
 2. The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2, so the v2 test split is not fully independent of that choice. The effect is probably small (model choice, not tuning of the loop), but it is not zero.
 3. About 21 paired comparisons were examined in section 2b. A borderline significant result (the loop's MRR/nDCG gain, lower bounds near 0) could be chance, and it is reported as weak evidence.
-4. The chunker drops appendices and any section after the references (ADR 002, found by the gold-v2 audit), so appendix questions are untestable. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
+4. The chunker used to drop appendices and post-references sections; chunk-2 fixes that (section 2c), but no gold question exercises appendix content, so the benefit is unmeasured and the verify-loop numbers predate the fix. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
 5. The two gold-v1 loop runs (section 3b) were made before the loop code was committed (`git_dirty: true`). The gold-v2 loop run in section 2b is clean and supersedes them as the headline.
 6. Docker/Qdrant server mode is untested (embedded mode used throughout).
 7. The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.
