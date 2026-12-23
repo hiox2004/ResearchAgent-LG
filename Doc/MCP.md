@@ -116,3 +116,21 @@ searching.
 
 - `save_note(text, tags)` and `recall_notes(query, limit)`: the user's own notes in `data/notes.db` (SQLite). Notes are never paper evidence and are never indexed with the papers.
 - `whats_new(days, topic)`: recent papers from the live feed (`scripts/update_live.py`), separate from the frozen eval corpus. Returns an empty list with a hint until the feed has been run.
+
+## HTTP mode, for web clients (claude.ai custom connector)
+
+stdio only works for clients that launch the server on your machine. A web client connects to a URL, so run the HTTP transport and expose it deliberately.
+
+1. Make a secret token and keep it out of git and chat logs: `uv run python scripts/serve_mcp.py --generate-token`.
+2. Start the server (binds to 127.0.0.1 only, refuses to start without a token of 24+ characters):
+   ```powershell
+   $env:MCP_AUTH_TOKEN = "<your token>"
+   uv run python scripts/serve_mcp.py --transport http --port 8765 --public-host <your-tunnel-hostname>
+   ```
+   Close any other program using `data/qdrant` first (embedded Qdrant allows one process).
+3. Expose it with a tunnel, for example `cloudflared tunnel --url http://127.0.0.1:8765`. This makes your laptop reachable from the internet while it runs; stop the tunnel when you are done. `--public-host` must be the tunnel's hostname, or requests get rejected as a DNS-rebinding guard.
+4. In claude.ai: Settings, Connectors, Add custom connector, URL `https://<tunnel-host>/mcp`.
+
+Every request except `/health` needs `Authorization: Bearer <token>`.
+
+**Known gap:** a static bearer token is not OAuth. claude.ai's connector form may only offer OAuth or no auth, in which case this token cannot be entered there and a real OAuth layer would be needed (not built). The gate, the tools and a real search through HTTP were tested locally; a connection from claude.ai itself was not tried.
