@@ -1,0 +1,328 @@
+{
+  "version": "decision-v0",
+  "review_status": "agent-drafted, not human-reviewed",
+  "questions": [
+    {
+      "id": "dq01",
+      "question": "I need to build a Q&A assistant over our internal engineering docs (about 5,000 pages, updated weekly) that answers with citations. What are the options, and what goes wrong?",
+      "constraint": "Small team, weekly document updates, some pages are restricted to certain teams, and answers must point to the source page.",
+      "checklist": [
+        {
+          "id": "dq01-a",
+          "pitfall": "The index goes stale when documents change, so answers quote old text unless updates are re-indexed incrementally.",
+          "keywords": ["stale", "out of date", "outdated", "re-index", "reindex", "index freshness"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq01-b",
+          "pitfall": "Access control is applied after retrieval or not at all, so restricted text can leak into answers for users who may not see it.",
+          "keywords": ["access control", "permission", "per-user", "acl", "restricted"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq01-c",
+          "pitfall": "Citations can name the right document but the wrong passage, or cite text that does not support the claim, so each citation must be checked against the cited chunk.",
+          "keywords": ["citation verif", "verify the citation", "wrong passage", "wrong citation", "fabricated citation", "does not support"],
+          "source_hint": "2005.11401"
+        },
+        {
+          "id": "dq01-d",
+          "pitfall": "When retrieval finds nothing relevant, the system should say it does not know rather than produce a fluent answer.",
+          "keywords": ["abstain", "i don't know", "say so", "no answer", "insufficient"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq02",
+      "question": "We are searching a corpus of technical papers full of model names, acronyms and exact identifiers. Should retrieval be dense embeddings, keyword search, or both? What goes wrong?",
+      "constraint": "A few thousand documents, no labelled relevance data yet, and users type short queries.",
+      "checklist": [
+        {
+          "id": "dq02-a",
+          "pitfall": "Dense embeddings often miss exact identifiers, rare terms and acronyms that keyword search matches directly.",
+          "keywords": ["exact match", "rare term", "rare word", "identifier", "acronym"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq02-b",
+          "pitfall": "Keyword search misses paraphrases and synonyms, the vocabulary mismatch between a question and the document.",
+          "keywords": ["vocabulary mismatch", "paraphrase", "synonym", "semantic gap", "lexical gap"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq02-c",
+          "pitfall": "Hybrid search combines two ranked lists with a fusion rule whose weights or normalization need tuning, and a naive combination can be worse than either alone.",
+          "keywords": ["rrf", "reciprocal rank fusion", "fusion weight", "score normalization"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq02-d",
+          "pitfall": "Without a small labelled set of queries and relevant passages, there is no way to tell which option wins on this corpus.",
+          "keywords": ["labelled", "labeled", "gold set", "held-out", "evaluate on your own", "measure on your own"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq03",
+      "question": "Our retriever returns the top 100 candidates and we want to add a cross-encoder reranker. What are the options, and what goes wrong?",
+      "constraint": "Total latency budget of 300 ms per query on CPU, and the documents are in a domain the public rerankers were not trained on.",
+      "checklist": [
+        {
+          "id": "dq03-a",
+          "pitfall": "A cross-encoder scores each query-passage pair, so cost grows with the number of candidates and can blow the latency budget.",
+          "keywords": ["per candidate", "per pair", "latency", "cost scales", "number of candidates"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq03-b",
+          "pitfall": "A reranker only reorders what the first stage returned, so relevant passages missed by the first stage cannot be recovered.",
+          "keywords": ["recall ceiling", "first-stage recall", "cannot recover", "can't recover", "candidate pool"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq03-c",
+          "pitfall": "A reranker trained on other domains can perform worse on specialised text, so it must be measured on the target corpus.",
+          "keywords": ["domain shift", "out-of-domain", "out of domain", "domain mismatch", "domain"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq03-d",
+          "pitfall": "Long passages are silently truncated at the model's maximum input length, so the relevant part may never be scored.",
+          "keywords": ["truncat", "max length", "maximum length", "token limit", "input length"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq04",
+      "question": "We are chunking technical PDFs that contain tables, equations and multi-column layouts before embedding them. What chunking options exist, and what goes wrong?",
+      "constraint": "Chunks must fit an embedding model with a 512-token limit, and answers often depend on a table row or a section heading.",
+      "checklist": [
+        {
+          "id": "dq04-a",
+          "pitfall": "Fixed-size chunks cut through sentences, tables and equations, so the answer-bearing part is split across two chunks.",
+          "keywords": ["mid-sentence", "mid sentence", "cuts through", "split a table", "splits a table", "table split"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq04-b",
+          "pitfall": "A chunk embedded on its own loses its section title and document context, so it matches queries poorly.",
+          "keywords": ["lose context", "losing context", "missing context", "context-free", "section heading", "prepend"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq04-c",
+          "pitfall": "Multi-column PDFs can be extracted in the wrong reading order, which scrambles chunk text before any chunking happens.",
+          "keywords": ["reading order", "column", "extraction order"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq04-d",
+          "pitfall": "Overlap between chunks duplicates text, increasing index size and sometimes returning near-identical results twice.",
+          "keywords": ["chunk overlap", "overlapping chunks", "duplicate", "near-identical"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq05",
+      "question": "How should we evaluate our RAG answers after each change, when we have no human labels for most queries? What are the options, and what goes wrong?",
+      "constraint": "One engineer, a budget for a few hundred judged answers, and changes shipped weekly.",
+      "checklist": [
+        {
+          "id": "dq05-a",
+          "pitfall": "An LLM judge has known biases, including position bias, verbosity bias and favouring its own outputs, so its scores must be checked against human judgments.",
+          "keywords": ["position bias", "verbosity bias", "self-preference", "self-enhancement", "favour its own", "favor its own"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq05-b",
+          "pitfall": "Tuning on the same questions used to report results inflates scores, so a held-out split is needed.",
+          "keywords": ["overfit", "held-out", "held out", "test set", "leakage", "leak"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq05-c",
+          "pitfall": "With a few dozen questions, differences between variants can be noise, so intervals or paired tests are needed before claiming a gain.",
+          "keywords": ["confidence interval", "bootstrap", "sample size", "statistical significance", "paired test"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq05-d",
+          "pitfall": "Retrieval metrics such as recall do not show whether the final answer is correct or faithful to the retrieved text, so answer-level checks are needed too.",
+          "keywords": ["end-to-end", "answer correctness", "faithfulness", "answer quality"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq06",
+      "question": "Our assistant summarises supplied documents for staff, and reviewers found sentences that were not in the documents. What are the options to reduce hallucination, and what goes wrong?",
+      "constraint": "Summaries are used in decisions, the model is a small local one, and reviewers have limited time.",
+      "checklist": [
+        {
+          "id": "dq06-a",
+          "pitfall": "The model may answer from its parametric knowledge instead of the supplied text, so instructions alone do not guarantee grounding.",
+          "keywords": ["parametric", "prior knowledge", "its own knowledge", "outside the context", "outside the provided"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq06-b",
+          "pitfall": "Fluent output can hide unsupported claims, so each claim needs a check against the source (for example an entailment or faithfulness check).",
+          "keywords": ["faithfulness", "unsupported claim", "entailment", "grounded", "grounding"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq06-c",
+          "pitfall": "The system must be allowed to abstain when the supplied text lacks the answer, or it will fill the gap.",
+          "keywords": ["abstain", "i don't know", "refuse", "insufficient context", "not enough information"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq06-d",
+          "pitfall": "Post-hoc citations can be attached to claims that the cited passage does not actually support.",
+          "keywords": ["post-hoc", "misattribut", "attribution", "citation does not support", "wrong citation"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq07",
+      "question": "Could we skip retrieval and put all 300 documents into a long-context model instead? What are the options, and what goes wrong?",
+      "constraint": "The documents total about 1 million tokens, queries arrive all day, and the cost per query matters.",
+      "checklist": [
+        {
+          "id": "dq07-a",
+          "pitfall": "Cost and latency per query grow with the amount of context sent, so a full corpus on every query may be too expensive.",
+          "keywords": ["cost", "latency", "per query", "per request"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq07-b",
+          "pitfall": "Models use information placed in the middle of a long context less reliably than information at the start or end.",
+          "keywords": ["lost in the middle", "middle of the context", "middle of the input", "position effect"],
+          "source_hint": "2307.03172"
+        },
+        {
+          "id": "dq07-c",
+          "pitfall": "Accuracy at finding one fact drops as the number of distractor documents grows.",
+          "keywords": ["distractor", "needle", "multi-needle", "irrelevant documents"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq07-d",
+          "pitfall": "Advertised context windows are not always reliable in practice, so the limit and the quality at that length must be tested directly.",
+          "keywords": ["context limit", "context window", "token limit", "advertised", "tested at"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq08",
+      "question": "We need to choose an embedding model and vector index for about 2 million English passages, running on CPU. What are the options, and what goes wrong?",
+      "constraint": "Memory and query latency are limited, the corpus will grow, and the team may switch models later.",
+      "checklist": [
+        {
+          "id": "dq08-a",
+          "pitfall": "Some embedding models expect a query instruction or prefix, and omitting it silently lowers retrieval quality.",
+          "keywords": ["query instruction", "query prefix", "instruction prefix", "asymmetric"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq08-b",
+          "pitfall": "Changing the embedding model requires re-indexing everything, because vectors from different models cannot be compared.",
+          "keywords": ["re-index", "reindex", "mixed embeddings", "dimension mismatch", "different model"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq08-c",
+          "pitfall": "The similarity function must match how the model was trained (cosine versus dot product, with or without normalization), or rankings are wrong.",
+          "keywords": ["cosine", "dot product", "normaliz", "normalis"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq08-d",
+          "pitfall": "Approximate nearest-neighbour indexes trade recall for speed, so the recall loss must be measured against exact search.",
+          "keywords": ["approximate nearest", "hnsw", "recall tradeoff", "recall trade-off", "exact search"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq09",
+      "question": "We want an agent that searches the web and calls internal tools to write research briefs. What are the options, and what goes wrong?",
+      "constraint": "Each run must finish within a fixed cost, failures must be diagnosable by an engineer, and the team has little time to maintain it.",
+      "checklist": [
+        {
+          "id": "dq09-a",
+          "pitfall": "Without a step limit or budget, an agent can loop and spend unbounded tokens or tool calls.",
+          "keywords": ["step limit", "max steps", "iteration cap", "loop", "budget"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq09-b",
+          "pitfall": "Tool arguments produced by the model must be validated against a schema before the tool runs, and failed calls need bounded retries.",
+          "keywords": ["validat", "schema", "tool argument", "retry", "retries"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq09-c",
+          "pitfall": "The agent may ignore or misread tool output and state an answer that the tools never produced.",
+          "keywords": ["ignores tool", "tool output", "unverified", "misread"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq09-d",
+          "pitfall": "Without traces and logs for each step, failures cannot be diagnosed or compared between versions.",
+          "keywords": ["trace", "tracing", "observability", "logs", "logging"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq09-e",
+          "pitfall": "An agent is often more complex than a fixed pipeline with one retrieval step and one model call, and the extra moving parts add failure modes.",
+          "keywords": ["fixed pipeline", "fixed workflow", "simpler", "unnecessary complexity", "workflow"],
+          "source_hint": ""
+        }
+      ]
+    },
+    {
+      "id": "dq10",
+      "question": "Our agent reads retrieved web pages and papers, then can call tools such as sending email. What are the options to stop injected instructions in the retrieved text, and what goes wrong?",
+      "constraint": "The agent has access to a send-email tool and a file store, and retrieved content comes from sources we do not control.",
+      "checklist": [
+        {
+          "id": "dq10-a",
+          "pitfall": "Retrieved documents can contain instructions that the model follows as if the user had written them (indirect prompt injection).",
+          "keywords": ["prompt injection", "indirect injection", "injected instruction", "instructions in the document", "instructions hidden"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq10-b",
+          "pitfall": "Retrieved text must never trigger tool calls on its own, or a single poisoned page can cause data exfiltration.",
+          "keywords": ["exfiltrat", "tool call", "triggered by retrieved", "send email", "data leak"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq10-c",
+          "pitfall": "Marking content as untrusted with delimiters is useful but is not a complete defense on its own.",
+          "keywords": ["delimiter", "spotlighting", "not a complete defense", "untrusted"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq10-d",
+          "pitfall": "Limit tool permissions to what the task needs and require human confirmation for sensitive actions such as sending.",
+          "keywords": ["least privilege", "confirmation", "human in the loop", "allowlist", "allow list"],
+          "source_hint": ""
+        },
+        {
+          "id": "dq10-e",
+          "pitfall": "Injection attempts must be part of the eval suite as adversarial test cases, or defenses are never measured.",
+          "keywords": ["adversarial", "red team", "red-team", "injection test", "test case"],
+          "source_hint": ""
+        }
+      ]
+    }
+  ]
+}

@@ -21,10 +21,16 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
+from research_agent.config import settings
+from research_agent.live.digest import weekly_digest
+from research_agent.memory.notes import NotesStore
+from research_agent.provenance.corpus_manifest import load_manifest
 from research_agent.service.core import ResearchService, VerifiedEvidence
 from research_agent.service.factory import build_service
 
@@ -125,7 +131,11 @@ def _hit_dict(row: VerifiedEvidence) -> dict[str, Any]:
     }
 
 
-def create_server(service_factory: ServiceFactory = build_service) -> FastMCP:
+def create_server(
+    service_factory: ServiceFactory = build_service,
+    notes_path: Path | None = None,
+    live_dir: Path | None = None,
+) -> FastMCP:
     """Return a FastMCP app with the two tools registered.
 
     The factory is a parameter so tests can inject a fake service. Nothing heavy runs here:
@@ -133,6 +143,52 @@ def create_server(service_factory: ServiceFactory = build_service) -> FastMCP:
     """
     mcp = FastMCP("research-agent")
     lazy = _LazyService(service_factory)
+    # Concept: notes are the USER'S own text in a separate SQLite file. They never enter the
+    # paper index, so a note can never be mistaken for a cited source.
+    notes_holder: list[NotesStore] = []
+
+    def notes_store() -> NotesStore:
+        # Lazy: the database file is only created when a notes tool is first used.
+        if not notes_holder:
+            notes_holder.append(NotesStore(notes_path or settings.data_dir / "notes.db"))
+        return notes_holder[0]
+
+    live = live_dir or settings.data_dir / "live"
+
+    @mcp.tool(
+        description="Save a short note of the user's own (a decision, a todo, a finding) so it "
+        "can be recalled in later sessions. Use only when the user asks to remember something. "
+        "Notes are the user's text, not paper evidence: never cite them as sources."
+    )
+    def save_note(text: str, tags: list[str] | None = None) -> dict[str, Any]:
+        note = notes_store().save_note(text, tags or [])
+        return {"saved": True, "id": note.id, "created_at": note.created_at}
+
+    @mcp.tool(
+        description="Search the user's saved notes by keywords. Returns the user's own earlier "
+        "notes, newest relevant first. Not paper evidence; use search_papers for that."
+    )
+    def recall_notes(query: str, limit: int = 5) -> dict[str, Any]:
+        found = notes_store().recall_notes(query, max(1, min(limit, 20)))
+        return {"count": len(found), "notes": [n.model_dump() for n in found]}
+
+    @mcp.tool(
+        description="List recently added papers from the live feed (not the frozen eval corpus), "
+        "optionally filtered by a topic keyword. Use for 'what is new on X'. Returns titles and "
+        "links only; use search_papers on indexed papers for verified quotes."
+    )
+    def whats_new(days: int = 7, topic: str = "") -> dict[str, Any]:
+        manifest_path = live / "corpus_manifest.json"
+        if not manifest_path.exists():
+            return {
+                "count": 0,
+                "papers": [],
+                "note": "No live feed yet: run scripts/update_live.py.",
+            }
+        manifest = load_manifest(manifest_path, "live")
+        since = datetime.now(UTC) - timedelta(days=max(1, min(days, 90)))
+        rows = weekly_digest(manifest, since, topic or None, live / "metadata")
+        return {"count": len(rows), "papers": rows, "note": QUOTE_NOTE}
 
     @mcp.tool(description=SEARCH_DESCRIPTION)
     def search_papers(question: str, k: int = DEFAULT_K) -> dict[str, Any]:

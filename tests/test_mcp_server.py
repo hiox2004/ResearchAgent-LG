@@ -85,7 +85,13 @@ def _call(mcp: Any, name: str, args: dict[str, Any]) -> dict[str, Any]:
 def test_both_tools_listed_with_descriptions() -> None:
     mcp, _ = _make()
     tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
-    assert set(tools) == {"search_papers", "list_corpus"}
+    assert set(tools) == {
+        "search_papers",
+        "list_corpus",
+        "save_note",
+        "recall_notes",
+        "whats_new",
+    }
     for tool in tools.values():
         assert tool.description and len(tool.description) > 80
 
@@ -220,3 +226,12 @@ def test_search_requires_question_argument() -> None:
     mcp, _ = _make()
     with pytest.raises(ToolError):
         asyncio.run(mcp.call_tool("search_papers", {}))
+
+
+def test_notes_round_trip_and_whats_new_without_feed(tmp_path: Any) -> None:
+    mcp = create_server(lambda: FakeService(), notes_path=tmp_path / "n.db", live_dir=tmp_path)
+    saved = _call(mcp, "save_note", {"text": "use hybrid plus rerank", "tags": ["rag"]})
+    assert saved["saved"] is True
+    found = _call(mcp, "recall_notes", {"query": "hybrid"})
+    assert found["count"] == 1
+    assert _call(mcp, "whats_new", {})["count"] == 0

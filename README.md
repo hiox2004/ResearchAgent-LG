@@ -18,9 +18,9 @@ A research assistant over ML/AI papers, served over MCP (Model Context Protocol)
 | 7 | Grounding and citation verification | Done (validity 165/165; tamper control 66/66 caught) |
 | 8 | FastAPI layer | Done (`scripts/serve_api.py`; 20 contract tests) |
 | 9 | MCP server | Done (`scripts/serve_mcp.py`, see Doc/MCP.md; not yet tried from Claude Desktop) |
-| 10 | Async ingestion and notes memory | Planned |
+| 10 | Async ingestion and notes memory | Done, on SQLite not Postgres (ADR 004): idempotent job queue with retries and approval pause, FTS notes. Not yet wired to a live ingest worker |
 | 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
-| 12 | Latest-updates feed | Planned |
+| 12 | Latest-updates feed | Built and tested offline with fakes (ADR 005); never run against live arXiv. HF papers, blogs and GitHub issues not built |
 
 ## Results
 

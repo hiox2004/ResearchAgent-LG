@@ -110,3 +110,9 @@ searching.
 - `src/research_agent/mcp_server/server.py`: the two tools and `create_server()`.
 - `scripts/serve_mcp.py`: runs the server over stdio.
 - `tests/test_mcp_server.py`: tests with a fake service. Run with `uv run pytest tests/test_mcp_server.py -q`.
+
+
+## Extra tools (Phases 10 and 12)
+
+- `save_note(text, tags)` and `recall_notes(query, limit)`: the user's own notes in `data/notes.db` (SQLite). Notes are never paper evidence and are never indexed with the papers.
+- `whats_new(days, topic)`: recent papers from the live feed (`scripts/update_live.py`), separate from the frozen eval corpus. Returns an empty list with a hint until the feed has been run.
