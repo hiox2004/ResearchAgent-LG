@@ -123,6 +123,20 @@ Paired bootstrap, loop minus control:
 
 Reading: recall does not move on either split. The ranking gain that section 2b flagged as weak evidence is significant on test again, but **it does not replicate on dev**, where every interval includes zero. A gain that is significant on one split and absent on the other is consistent with chance plus a small real effect; we cannot tell which. We therefore report the loop as **no proven benefit**: no recall gain, an unreplicated ranking gain, and about 20 grader calls (about 35 s) per question. It stays in the project as a measured option, not as a default. (The earlier chunk-1 test result in 2b, +0.042 MRR, is superseded by this one; the dev split had never been run before.)
 
+## 2e. What chunk-2 gained: the appendix gold set
+
+Section 2c showed chunk-2 does not change the main gold-v2 scores and left the benefit unmeasured, because gold-v2 has no appendix questions. `evals/gold/appendix_v1.json` fills that gap: 14 questions, one per paper, each answered only by text in an appendix or after the reference list (agent-drafted, quotes verified mechanically against the PDFs, not human-reviewed; all in one `test` split; four candidate papers were dropped because they are distractor papers, four seed papers were substituted). Clean-tree runs on the chunk-2 index, passage level, k=5:
+
+| Retriever | recall@5 [95% CI] | MRR | nDCG |
+|---|---|---|---|
+| Vector | 0.500 [0.29, 0.79] | 0.464 | 0.474 |
+| BM25 | 0.643 [0.43, 0.93] | 0.560 | 0.581 |
+| Hybrid | 0.714 [0.50, 0.93] | 0.600 | 0.627 |
+| Vector + rerank | 0.643 [0.43, 0.93] | 0.589 | 0.602 |
+| Hybrid + rerank | 0.643 [0.43, 0.93] | 0.607 | 0.616 |
+
+The chunk-1 comparison is a **derived counterfactual, not a re-run**: re-parsing the PDFs with the old rule shows the answer page's content was dropped for 13 of the 14 questions (the 14th sits under a heading literally named "Appendix"). A retriever cannot return text that was never indexed, so chunk-1 scores at most 1/14 = 0.07 here by construction. Reading: the fix turns appendix questions from unanswerable (at most 0.07) into mostly answerable (0.64 to 0.71 for the hybrid variants), at a cost on the main set that is small and not significant (section 2c). Limits: 14 questions with wide intervals; one per paper; agent-drafted; on this small set fusion and reranking are again not distinguishable from BM25 or from each other (hybrid is nominally best on recall, hybrid + rerank on MRR).
+
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).
@@ -179,7 +193,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 1. Gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90) but its held-out test split has only 32 questions (intervals about plus or minus 0.12).
 2. The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2, so the v2 test split is not fully independent of that choice. The effect is probably small (model choice, not tuning of the loop), but it is not zero.
 3. About 21 paired comparisons were examined in section 2b. The loop's borderline test-split MRR/nDCG gain did not replicate on dev (section 2d), which supports reading it as chance or a very small effect.
-4. The chunker used to drop appendices and post-references sections; chunk-2 fixes that (section 2c), but no gold question exercises appendix content, so the benefit is unmeasured and the verify-loop numbers predate the fix. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
+4. The chunker used to drop appendices and post-references sections; chunk-2 fixes that (section 2c). The benefit is measured only on a small agent-drafted appendix set of 14 questions (section 2e: 0.64 to 0.71 recall for hybrid variants vs at most 0.07 before, a derived counterfactual); the main gold-v2 set has no appendix questions. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
 5. The two gold-v1 loop runs (section 3b) were made before the loop code was committed (`git_dirty: true`). The gold-v2 loop run in section 2b is clean and supersedes them as the headline.
 6. Docker/Qdrant server mode is untested (embedded mode used throughout).
 7. The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.

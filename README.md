@@ -23,7 +23,7 @@ What the paired comparisons say (same questions, bootstrap of per-question diffe
 - **Fusion adds nothing provable over BM25 alone.** BM25 to hybrid: dev -0.043 recall, test +0.031 recall; both intervals include 0.
 - **Reranking's gain is not proven over BM25 alone.** BM25 to hybrid + rerank: +0.052 dev and +0.047 test recall, intervals include 0. Hybrid + rerank is still the best-scoring row on both splits.
 - **The verify loop gives no recall gain, and its small ranking gain did not replicate.** On the chunk-2 index the loop raised test MRR by +0.062 [+0.022, +0.114] (nDCG +0.045 [+0.016, +0.085]), but on the dev split the same loop gives MRR +0.022 [-0.069, +0.112] and nothing significant, and recall is unchanged on both. It costs about 20 grader calls (roughly 35 s) per question, and on the older gold-v1 set it was not significant either. Treat it as unproven (Doc/RESULTS.md, section 2d).
-- **Chunker fix (chunk-2) did not measurably change scores.** Hybrid + rerank recall: test unchanged (0.812), dev 0.741 to 0.724 (interval -0.052 to 0.000, includes 0). Every interval includes zero. The gold-v2 set has no appendix questions, so the benefit of keeping appendices is **unmeasured**; the change only shows a small possible cost from extra distractor chunks.
+- **Chunker fix (chunk-2) did not measurably change scores.** Hybrid + rerank recall: test unchanged (0.812), dev 0.741 to 0.724 (interval -0.052 to 0.000, includes 0). Every interval includes zero. The gold-v2 set has no appendix questions, so a separate 14-question appendix set measures the benefit: hybrid retrieval reaches 0.714 recall@5 and hybrid + rerank 0.643, versus at most 0.07 before the fix (a derived counterfactual, n=14, agent-drafted; Doc/RESULTS.md sections 2c and 2e).
 
 Caveats, in plain words:
 
@@ -74,7 +74,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **A live arXiv feed run.** The live feed is built and tested offline with fakes; it has never run against live arXiv.
 - **Human review of the gold sets.** Gold-v1 and gold-v2 are agent-drafted and agent-audited.
 - **Decision-support scores.** Phase 13 is a pilot with no scores; it needs human-written pitfall checklists.
-- **The benefit of chunk-2 on appendix questions.** Unmeasured, because no gold question targets appendix content.
+- **How well chunk-2 serves appendix questions beyond a small check.** Measured only on 14 agent-drafted questions (Doc/RESULTS.md, section 2e); the main gold-v2 set has none.
 - **Answer quality.** No answers are generated, so none is measured.
 
 ## Quickstart

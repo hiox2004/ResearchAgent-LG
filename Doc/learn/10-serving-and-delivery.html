@@ -230,7 +230,7 @@
 </ul>
 
 <h2>What is proven and what is not</h2>
-<div class="real warn"><b>Proven in this repository:</b> the service returns verified evidence, and the verifier fails corrupted records (README, Phase 7: validity 165/165, and tamper control 66/66 caught). The HTTP edge has 20 contract tests (README, Phase 8). The OAuth flow passes its smoke script locally, over HTTP, with refresh rotation and a wrong code verifier both refused (<code>Doc/MCP.md</code>). The CI workflow and the gate self-test exist in <code>ci.yml</code>.</div>
+<div class="real warn"><b>Proven in this repository:</b> the service returns verified evidence, and the verifier fails corrupted records (README, Phase 7: validity 165/165, and tamper control 66/66 caught). The HTTP edge has 20 contract tests (README, Phase 8). The OAuth flow passes its smoke script locally, over HTTP, with refresh rotation and a wrong code verifier both refused (<code>Doc/MCP.md</code>). The CI workflow and the gate self-test exist in <code>ci.yml</code>. Appendix-question benefit is <b>measured on a small agent-drafted set</b>: 14 questions, one per paper, not human-reviewed. Chunk-2 recall@5 was 0.500 (vector) to 0.714 (hybrid), against a derived ceiling of 0.07 for chunk-1, and the intervals are wide.</div>
 <div class="real warn"><b>Not proven:</b> the Docker image has never been built, because the Docker daemon was off (README, Phase 11). A connection from claude.ai has never been tried. The live arXiv feed has never run. The Phase 13 decision-support pilot has 10 agent-drafted questions and a scorer, and no scores. The real eval does not run in CI, so the gate's real use depends on someone running it by hand. The lockout behaviour behind a tunnel has not been tested.</div>
 
 <h2>Check yourself</h2>

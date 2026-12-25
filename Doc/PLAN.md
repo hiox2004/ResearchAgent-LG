@@ -2,7 +2,7 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** Phases 0-7 done (measurable core), gold-v2 with a held-out split in place. All phases have code. Unproven: Docker image build, Claude Desktop/Code MCP test, live arXiv feed run, human-written decision checklists, human spot-check of gold-v2.
+- **Status:** All phases 0-13 have code. Measured and documented: gold-v2 held-out results, chunk-2 re-measurement, verify-loop replication (no proven benefit), appendix set. Unproven: Docker image build (daemon unavailable), claude.ai connector, live arXiv feed run, human review of gold-v2, decision-support scores. See README and Doc/RESULTS.md.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
 - **Last updated:** 2026-12-19
 
