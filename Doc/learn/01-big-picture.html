@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 1 of 9</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 1 of 10</span></nav>
 
 <h1>Big picture: what this project is and why it exists</h1>
 <p class="sub">By the end you will know why a language model needs a library to be trusted, and what this repo measures to show it works.</p>
@@ -95,7 +95,7 @@
 <h2>Why "measured, traceable, reproducible" is the product</h2>
 <p>A research assistant is easy to make look good. A fluent answer with confident citations impresses on a first read. The harder product is evidence you can check. This project commits to three properties, and each one is a thing you can test:</p>
 <ul>
-  <li><b>Measured.</b> A change stays only if the numbers say it helps. In <code>Doc/RESULTS.md</code>, the honest headline is gold-v2: a harder set of 90 questions with a held-out test split. On its test split (32 questions), hybrid search with reranking reaches recall@5 of 0.812 (95% interval 0.67 to 0.92) at passage level, against 0.688 for vector search alone. On the dev split (58 questions) the same pair scores 0.741 and 0.509. The older <b>gold-v1 (33 questions, easier, historical)</b> gave 0.894 for hybrid with reranking and 0.621 for vector. Those numbers are kept for history, not as the current best.</li>
+  <li><b>Measured.</b> A change stays only if the numbers say it helps. In <code>Doc/RESULTS.md</code>, the honest headline is gold-v2: a harder set of 90 questions with a held-out test split. On its test split (32 questions), hybrid search with reranking reaches recall@5 of 0.812 (95% interval 0.67 to 0.92) at passage level, against 0.688 for vector search alone. On the dev split (58 questions) the same pair scored 0.741 and 0.509 on the earlier chunk-1 index (0.724 on the current chunk-2 index). The older <b>gold-v1 (33 questions, easier, historical)</b> gave 0.894 for hybrid with reranking and 0.621 for vector. Those numbers are kept for history, not as the current best.</li>
   <li><b>Traceable.</b> Every citation points to a paper, a page, a quote copied from the chunk, and hashes of the chunk and the PDF. A checker can re-open the claim and confirm it.</li>
   <li><b>Reproducible.</b> Each eval run records the git commit, the corpus hash and the gold-set version, so the same run can be repeated later.</li>
 </ul>
@@ -194,7 +194,7 @@
     <rect class="box" x="601" y="108" width="86" height="66" rx="8"/>
     <text x="644" y="130" text-anchor="middle">Phase 13</text><text x="644" y="146" text-anchor="middle" class="small">Decision evals</text><text x="644" y="159" text-anchor="middle" class="small">planned</text>
   </svg>
-  <figcaption>Figure 2. Roadmap. Green is done and measured; amber is done but the result is mixed (Phase 6 gave no recall gain on either gold set; on the gold-v2 test split only a small, weak ranking gain); blue is planned. Phase 7 is the one that makes citations checkable.</figcaption>
+  <figcaption>Figure 2. Roadmap. Green is done and measured; amber is done but the result is mixed (Phase 6 gave no recall gain on either gold set; its ranking gain on the gold-v2 test split did not replicate on dev, so there is no proven benefit); blue is planned. Phase 7 is the one that makes citations checkable.</figcaption>
 </figure>
 
 <p>Now the honest part. The plan states the claims the project wants to prove, and says what each one needs:</p>
@@ -247,7 +247,7 @@
 
 <div class="real"><b>In this project, what we claim</b> (from <code>Doc/PLAN.md</code>, Positioning): (1) citations are mechanically verified, meaning a quote exists on the cited page of a hashed PDF; (2) every result is reproducible and measured against baselines. <b>Partly shown:</b> the retrieval baselines are measured; the "LLM alone" and "LLM + web search" rows are planned but not yet run.</div>
 
-<div class="real warn"><b>What we do not claim:</b> that this is a better general researcher than a strong chat model with web search. The plan says so directly. Two further gaps, stated in <code>Doc/RESULTS.md</code>: no answer quality is measured yet (no answers are generated), and the verify loop did not improve retrieval recall on either gold set (0.812 with or without it on gold-v2 test; 0.894 on gold-v1). On gold-v2 test, ranking rose slightly (MRR +0.042, interval +0.008 to +0.084). That is weak evidence: the lower bounds sit near zero and about 21 comparisons were examined. It is reported as a small, uncertain result, not a win.</div>
+<div class="real warn"><b>What we do not claim:</b> that this is a better general researcher than a strong chat model with web search. The plan says so directly. Two further gaps, stated in <code>Doc/RESULTS.md</code>: no answer quality is measured yet (no answers are generated), and the verify loop did not improve retrieval recall on either split or either gold set (0.812 with or without it on gold-v2 test; 0.724 without and 0.741 with it on dev, not significant; 0.894 on gold-v1). On the gold-v2 test split, ranking rose (MRR +0.062, interval +0.022 to +0.114, on the chunk-2 index), but the same comparison on dev did not replicate (MRR +0.022, interval -0.069 to +0.112). That is no proven benefit. A second split is a replication check, and this gain did not pass it, so it is reported as a small, uncertain result, not a win.</div>
 
 <p><b>Priority order:</b> the project is a portfolio piece first and a useful daily tool second. Measurement comes before breadth. That is why the eval set came before any retrieval code, and why Phase 8 (the API) waits until the measurable core is in place.</p>
 
@@ -255,7 +255,7 @@
 
 <details><summary>Check yourself: what does RAG fix, and what does it leave open?</summary><p>RAG puts candidate passages in front of the model, so each claim can be tied to a page. It does not guarantee that the retrieved page is the right one, or that the model reads it correctly. Both risks remain, which is why this project measures recall@5 (did the right page come back?) and citation validity (does each quote exist on its page?) as two separate numbers.</p></details>
 
-<details><summary>Check yourself: the verify loop scores 0.812 recall with and without it on gold-v2. Is that a success?</summary><p>Only weakly. Recall is unchanged, so the loop finds no more right passages. Ranking improves a little (MRR +0.042, nDCG +0.030 on the test split), and the lower bounds sit near zero. About 21 comparisons were examined, and the loop costs about 20 grader calls per question. On the older gold-v1 set it was a null result. Treat the gain as weak evidence, and be as skeptical of a win on 32 test questions as of one on 33.</p></details>
+<details><summary>Check yourself: the verify loop scores 0.812 recall with and without it on gold-v2 test. Is that a success?</summary><p>No, not a proven one. Recall is unchanged on the test split, and on dev it moves only from 0.724 to 0.741, which is not significant. So the loop finds no more right passages. The test split showed a ranking gain (MRR +0.062, nDCG +0.045 on the chunk-2 index), but on dev the ranking gain was not significant (MRR +0.022, nDCG +0.022, both intervals include zero). A gain on one split that is absent on the other is what chance looks like, so the honest label is no proven benefit. The loop also costs about 20 grader calls per question. The lesson: a second split is a replication check, and this gain did not replicate.</p></details>
 
 <footer class="pager"><a href="index.html">&larr; Index</a><a href="02-corpus-and-reproducibility.html">Corpus and reproducibility &rarr;</a></footer>
 </main>

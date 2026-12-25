@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 5 of 9</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 5 of 10</span></nav>
 
 <h1>Keyword search, hybrid fusion and reranking</h1>
 <p class="sub">How a search engine finds passages with exact words, why combining two search methods is tricky, and why a slower second look helps most.</p>
@@ -154,7 +154,7 @@
   <figcaption>Figure 2. Bi-encoder versus cross-encoder. The bi-encoder can index once and search cheaply; the cross-encoder must read each query and candidate together.</figcaption>
 </figure>
 
-<div class="real"><b>In this project:</b> the embedding model is <code>BAAI/bge-small-en-v1.5</code> (384 dimensions), run through <code>fastembed</code> on CPU. Embedding all 4,663 chunks takes about 2.5 minutes, as recorded in <code>Doc/decisions/003-embeddings-reranker-and-fusion.md</code>. The reranker, <code>Xenova/ms-marco-MiniLM-L-6-v2</code>, is a cross-encoder in <code>src/research_agent/retrieval/rerank.py</code>. Its raw scores are unbounded, so they only order the candidates of one query and must never be compared across queries.</div>
+<div class="real"><b>In this project:</b> the embedding model is <code>BAAI/bge-small-en-v1.5</code> (384 dimensions), run through <code>fastembed</code> on CPU. Embedding all 4,663 chunks (the chunk-1 count) takes about 2.5 minutes, as recorded in <code>Doc/decisions/003-embeddings-reranker-and-fusion.md</code>. The reranker, <code>Xenova/ms-marco-MiniLM-L-6-v2</code>, is a cross-encoder in <code>src/research_agent/retrieval/rerank.py</code>. Its raw scores are unbounded, so they only order the candidates of one query and must never be compared across queries.</div>
 
 <h2>The funnel: cheap first, careful second</h2>
 <p>Put the two shapes together and you get a funnel. The first stage is wide and cheap and casts a net over the whole corpus. The second stage is narrow and expensive and only looks at what survived. The rule that makes this work is that the first stage must fetch more candidates than the final answer needs. A reranker can only move a passage it has seen.</p>
@@ -162,7 +162,7 @@
 <figure>
   <svg viewBox="0 0 700 300" role="img" aria-label="Funnel of four stacked stages narrowing from the whole corpus of 4,663 chunks, to stage one with the top 20 from each retriever fused, to stage two where a cross-encoder reranks the fused 20, to a final top 5.">
     <rect class="box" x="50" y="10" width="600" height="58" rx="8"/>
-    <text x="350" y="36" text-anchor="middle">All 4,663 chunks (100 papers)</text>
+    <text x="350" y="36" text-anchor="middle">All 4,663 chunks (100 papers, chunk-1 count)</text>
     <text class="small" x="350" y="54" text-anchor="middle">the indexes cover the whole pool</text>
     <rect class="box" x="100" y="82" width="500" height="58" rx="8"/>
     <text x="350" y="108" text-anchor="middle">Stage 1: fast retrieval</text>
@@ -264,6 +264,7 @@
 
 <h2>The harder check: gold-v2 with a held-out test split</h2>
 <p>After the gold-v1 results, the project built a second answer key, <b>gold-v2</b>: 90 questions, 58 for <b>dev</b> and 32 held out as <b>test</b>. An audit of v1 found that 32 of its 33 questions named their paper, which inflates paper-level scores (the reason they sat near 0.95). In v2, 53 of 90 questions do not name their paper. The split is seeded and stratified, and nothing in the project was tuned on either split. The rule: tune on dev, report final claims on test. With 32 test questions, the intervals are about plus or minus 0.12 wide.</p>
+<div class="real warn"><b>Note on the era of these numbers.</b> The two tables below were measured on the chunk-1 index. <code>Doc/RESULTS.md</code> section 2c re-measured the same retrievers on the chunk-2 index (appendices kept): no significant change for any of them, and nearly all point slightly down. The ranking of the retrievers is unchanged.</div>
 
 <table>
   <thead><tr><th>Retriever (gold-v2)</th><th>test recall@5 [95% CI]</th><th>dev recall@5 [95% CI]</th></tr></thead>

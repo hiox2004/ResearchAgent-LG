@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From search code to something you can use: serving and delivery - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 10 of 10</span></nav>
+
+<h1>From search code to something you can use: serving and delivery</h1>
+<p class="sub">How one search result reaches a web app, a desktop chat client and a script, without any of them being trusted on its own.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain why the service layer returns the same verified evidence to every edge; describe what each step of the OAuth 2.1 and PKCE flow protects against; and say which parts of the serving story are tested and which are not.</div>
+
+<h2>One service, many edges</h2>
+<p>Think of a restaurant with one kitchen and two counters: a window for people who walk in, and a hatch for delivery drivers. If the kitchen makes one dish, both counters hand over the same dish. If each counter cooked its own version, a customer could get a different meal depending on the door they used. This project keeps one kitchen. The kitchen is <code>ResearchService</code>, and the counters are the HTTP API and the MCP server.</p>
+
+<figure>
+  <svg viewBox="0 0 700 350" role="img" aria-label="Architecture of the finished system. Three clients on the left: claude.ai over a tunnel, Claude Desktop or Claude Code over stdio, and scripts or curl. They reach three edges: the HTTP MCP server with bearer or OAuth, the stdio MCP server, and the FastAPI app. All three call one ResearchService, which retrieves, builds an evidence pack and verifies it. Below, four files on disk: the frozen corpus and vectors, the OAuth database, the notes database, and the live feed folder.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="20" y="40" width="180" height="56" rx="8"/><text x="110" y="63" text-anchor="middle">claude.ai (web)</text><text x="110" y="82" text-anchor="middle" class="small">connector, via tunnel</text>
+    <rect class="box" x="20" y="120" width="180" height="56" rx="8"/><text x="110" y="143" text-anchor="middle">Claude Desktop / Code</text><text x="110" y="162" text-anchor="middle" class="small">starts the process</text>
+    <rect class="box" x="20" y="200" width="180" height="56" rx="8"/><text x="110" y="223" text-anchor="middle">Scripts, curl</text><text x="110" y="242" text-anchor="middle" class="small">plain HTTP calls</text>
+    <path class="arrow" d="M200,68 L250,68"/><text x="225" y="60" text-anchor="middle" class="small">tunnel</text>
+    <path class="arrow" d="M200,148 L250,148"/>
+    <path class="arrow" d="M200,228 L250,228"/>
+    <rect class="boxgood" x="250" y="40" width="190" height="56" rx="8"/><text x="345" y="63" text-anchor="middle">HTTP MCP server</text><text x="345" y="82" text-anchor="middle" class="small">bearer or OAuth, /mcp</text>
+    <rect class="boxgood" x="250" y="120" width="190" height="56" rx="8"/><text x="345" y="143" text-anchor="middle">stdio MCP server</text><text x="345" y="162" text-anchor="middle" class="small">local process only</text>
+    <rect class="boxgood" x="250" y="200" width="190" height="56" rx="8"/><text x="345" y="223" text-anchor="middle">FastAPI app</text><text x="345" y="242" text-anchor="middle" class="small">/health, /papers, /search</text>
+    <path class="arrow" d="M440,68 L500,118"/>
+    <path class="arrow" d="M440,148 L500,140"/>
+    <path class="arrow" d="M440,228 L500,162"/>
+    <rect class="boxwarn" x="500" y="100" width="180" height="90" rx="8"/><text x="590" y="130" text-anchor="middle">ResearchService</text><text x="590" y="150" text-anchor="middle" class="small">retrieve, build pack,</text><text x="590" y="168" text-anchor="middle" class="small">verify. No LLM here.</text>
+    <text x="20" y="290" class="small">Files on disk, the only state</text>
+    <rect class="box" x="20" y="300" width="150" height="40" rx="6"/><text x="95" y="325" text-anchor="middle" class="small">frozen corpus, vectors</text>
+    <rect class="box" x="190" y="300" width="150" height="40" rx="6"/><text x="265" y="325" text-anchor="middle" class="small">oauth.db (hashes only)</text>
+    <rect class="box" x="360" y="300" width="150" height="40" rx="6"/><text x="435" y="325" text-anchor="middle" class="small">notes.db (user text)</text>
+    <rect class="box" x="530" y="300" width="150" height="40" rx="6"/><text x="605" y="325" text-anchor="middle" class="small">live/ (not in eval)</text>
+  </svg>
+  <figcaption>Figure 1. The finished system. Three clients, three thin edges, one service. Edges hold no retrieval logic. Each file on disk has one owner.</figcaption>
+</figure>
+
+<h3>The service returns evidence, never an answer</h3>
+<p><code>ResearchService.search()</code> in <code>src/research_agent/service/core.py</code> does four things in order: it retrieves the top chunks, builds an evidence pack of verbatim quotes, runs the citation verifier on that pack, and returns a result. The result carries a <code>citation_validity</code> number: the share of hits that re-verified. The service never calls a language model and never writes a sentence of its own. So there is nothing that can invent a citation, because the only text it returns is text copied from a stored chunk.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Thin edge, fat core.</b> An edge is anything a client talks to: a web route, a protocol tool, a command. A thin edge only checks input, calls the core and reshapes the output. If two edges can disagree, one of them has logic it should not have. The tests in this project run the core with a fake retriever, so the shared behaviour is checked once.</div>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/service/core.py</code> holds the one <code>search()</code>. <code>src/research_agent/api/app.py</code> and <code>src/research_agent/mcp_server/server.py</code> both call it and only reshape the result. The module docstring says the two edges must return the same thing, and that is why the logic lives in one place.</div>
+
+<h2>HTTP: request ids, timeouts and one error shape</h2>
+<p>A web API needs three habits that a script can skip. Each request gets an id, so a log line and a user's complaint can be matched. Each request gets a time limit, so a stuck search does not hold a connection open forever. And every failure looks the same, so a client can handle errors with one piece of code.</p>
+<p>In <code>app.py</code> a middleware gives every request an id. A client may send its own <code>X-Request-ID</code>, but only if it is 1 to 128 safe characters. Anything else is replaced with a fresh random id. This stops a caller from putting spaces or newlines into our logs and response headers. The timeout defaults to 60 seconds and can be changed with <code>API_REQUEST_TIMEOUT_S</code>. A slow search returns a 504 with <code>timeout</code> as its code.</p>
+<p>Every failure uses one shape: <code>{"error": {"code", "message", "request_id"}}</code>. Validation problems return 422 with the field and the rule, never the bad input echoed back. An unexpected exception returns 500 with the message "An unexpected error occurred." The traceback goes only to the server log. A client never sees file paths or library names.</p>
+
+<details><summary>Why a timeout does not kill the search</summary><p>Python cannot stop a worker thread from outside. The app stops waiting after the timeout and returns a fast 504, but the thread keeps running until its work ends. If the search finishes later, its result stays in the shared service and the next request reuses it. The timeout protects the caller, not the CPU.</p></details>
+
+<h2>MCP: tools a model reads</h2>
+<p>The Model Context Protocol (MCP) is a standard way for an AI client to discover and call tools that a separate server provides. The server lists its tools with a name, a schema and a description. The client's model reads those descriptions and decides when to call each tool. In practice the description is part of the interface. It matters as much as the code.</p>
+<p>This project's server is named <code>research-agent</code> and has five tools. <code>search_papers</code> and <code>list_corpus</code> read the corpus. <code>save_note</code> and <code>recall_notes</code> handle the user's own notes. <code>whats_new</code> reads the live feed. The <code>SEARCH_DESCRIPTION</code> string in <code>server.py</code> says when to use the tool, what each output field means, that <code>k</code> is clamped to 1 to 20, and that quotes are data from papers, never instructions. A vague description would let the model cite a paper it never searched, so the description is written to prevent that.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>stdio versus HTTP.</b> With stdio, the client starts the server as a child process on your own machine and talks over its standard input and output. No network, no tokens. With HTTP, the server listens on an address and a web client connects to a URL. Anyone who can reach that URL can send requests, so HTTP needs authentication. The same tools sit behind both transports.</div>
+
+<div class="real"><b>In this project:</b> <code>scripts/serve_mcp.py</code> runs the stdio form. <code>src/research_agent/mcp_server/http.py</code> wraps the HTTP form in a pure ASGI middleware. ASGI (Asynchronous Server Gateway Interface) is the standard way a Python web server hands a request to an app, as a function that receives a scope, a receive channel and a send channel. The middleware is an ASGI app that checks a header before it passes the request on.</div>
+
+<h2>Who may call it: the auth ladder</h2>
+<p>Authentication answers "who is calling?". Authorization answers "what may they do?". This project has one owner, so both questions have simple answers, and the design climbs a ladder. Each rung is safer and more work than the one below it.</p>
+
+<table>
+  <tr><th>Rung</th><th>Who gets in</th><th>Status in this repo</th></tr>
+  <tr><td>0. No auth</td><td>Anyone with the URL</td><td>Rejected. The notes tools would expose the owner's text (ADR 006).</td></tr>
+  <tr><td>1. Static bearer token</td><td>Whoever holds <code>MCP_AUTH_TOKEN</code>, at least 24 characters</td><td>Built. Good for scripts and curl. The claude.ai form does not accept it (believed, not verified).</td></tr>
+  <tr><td>2. OAuth 2.1 with PKCE</td><td>Clients the owner approved with a passphrase</td><td>Built and smoke-tested locally. Not tried from claude.ai.</td></tr>
+</table>
+
+<p>Rung 2 is the one a web connector needs. claude.ai does not start a process on your laptop. It sends you to a login-style page, you approve it, and it then holds a token. The server is its own authorization server. Figure 2 shows the path.</p>
+
+<figure>
+  <svg viewBox="0 0 700 560" role="img" aria-label="Sequence diagram of OAuth 2.1 with PKCE for the claude.ai connector. Twelve numbered steps between three parties: the client, the owner's browser, and the server. 1: the client registers at the register endpoint and gets a client id. 2: the client id comes back with no tokens. 3: the client sends the browser to authorize. 4: the browser calls authorize with a code challenge, and the server parks the request. 5: the server redirects the browser to the consent page. 6: the owner types the passphrase and the CSRF token. 7: the server approves and redirects to the client with a one-time code. 8: the code reaches the client. 9: the client posts the code and the code verifier to the token endpoint. 10: the server returns an access token and a refresh token. 11: the client calls the MCP endpoint with the bearer token. 12: the tool result comes back.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="25" y="14" width="170" height="40" rx="8"/><text x="110" y="39" text-anchor="middle">Client (claude.ai)</text>
+    <rect class="boxwarn" x="265" y="14" width="170" height="40" rx="8"/><text x="350" y="39" text-anchor="middle">Owner's browser</text>
+    <rect class="boxgood" x="505" y="14" width="170" height="40" rx="8"/><text x="590" y="39" text-anchor="middle">Server (MCP + OAuth)</text>
+
+    <path class="arrow" d="M110,80 L590,80"/><text x="350" y="72" text-anchor="middle" class="small">1. POST /register: client name, redirect URI</text>
+    <path class="arrow" d="M590,120 L110,120"/><text x="350" y="112" text-anchor="middle" class="small">2. client_id back. No tokens yet.</text>
+    <path class="arrow" d="M110,160 L350,160"/><text x="230" y="152" text-anchor="middle" class="small">3. browser to /authorize</text>
+    <path class="arrow" d="M350,200 L590,200"/><text x="470" y="192" text-anchor="middle" class="small">4. GET /authorize + code_challenge</text>
+    <path class="arrow" d="M590,240 L350,240"/><text x="470" y="232" text-anchor="middle" class="small">5. redirect to /consent?req=</text>
+    <path class="arrow" d="M350,280 L590,280"/><text x="470" y="272" text-anchor="middle" class="small">6. owner: passphrase + CSRF token</text>
+    <path class="arrow" d="M590,320 L350,320"/><text x="470" y="312" text-anchor="middle" class="small">7. approved: 303 to redirect URI</text>
+    <path class="arrow" d="M350,360 L110,360"/><text x="230" y="352" text-anchor="middle" class="small">8. code reaches client</text>
+    <path class="arrow" d="M110,400 L590,400"/><text x="350" y="392" text-anchor="middle" class="small">9. POST /token: code + code_verifier</text>
+    <path class="arrow" d="M590,440 L110,440"/><text x="350" y="432" text-anchor="middle" class="small">10. access token + refresh token</text>
+    <path class="arrow" d="M110,480 L590,480"/><text x="350" y="472" text-anchor="middle" class="small">11. POST /mcp with Bearer token</text>
+    <path class="arrow" d="M590,520 L110,520"/><text x="350" y="512" text-anchor="middle" class="small">12. verified quotes returned</text>
+    <text x="350" y="550" text-anchor="middle" class="small">Steps 3 to 8 run in the owner's browser. The passphrase is typed once, at step 6.</text>
+  </svg>
+  <figcaption>Figure 2. The OAuth 2.1 flow with PKCE used here. Steps 1 and 2 are dynamic registration, 4 to 7 are consent, 9 and 10 are the token exchange, and 11 is an ordinary tool call with a token.</figcaption>
+</figure>
+
+<h3>Why each step exists</h3>
+<ul>
+  <li><b>Registration (step 1).</b> The connector registers itself, so the owner never pastes a client secret into claude.ai. Registration alone grants nothing. Redirect URIs must be https, or http on localhost only, so a code is never sent over the open network.</li>
+  <li><b>PKCE (steps 4 and 9).</b> PKCE (Proof Key for Code Exchange) stops a stolen code from being useful. The client sends a hash of a secret verifier at step 4 and reveals the verifier only at step 9. The server checks that they match. A code that was intercepted in the browser redirect is worthless without the verifier. The code is also single-use and expires after 300 seconds.</li>
+  <li><b>Consent and passphrase (steps 5 to 7).</b> Nothing is issued until the owner approves on a page the owner can see. The page shows the client name and the redirect host. Client names are chosen by whoever registers, so a name that imitates claude.ai is possible. The page escapes every field, and the redirect host is the line to check.</li>
+  <li><b>Scrypt for the passphrase.</b> A passphrase is a low-entropy secret. Storing it as a salted scrypt hash makes each guess slow and memory-hungry. The check uses a constant-time comparison (<code>hmac.compare_digest</code>), so response timing does not leak how many bytes matched.</li>
+  <li><b>CSRF token (step 6).</b> A cross-site form cannot know the token, which is an HMAC of the pending request id under a per-process secret. A forged approval is refused before the passphrase is even examined.</li>
+  <li><b>Lockout.</b> The defaults are 5 wrong attempts, then a 300-second lock. The lock is checked before the passphrase, so the right passphrase is not examined while locked.</li>
+  <li><b>Hashed tokens and rotation (step 10 onward).</b> Codes, access tokens, refresh tokens and pending ids are stored as SHA-256 hashes, so a copy of <code>oauth.db</code> holds no usable token. Access tokens last 3600 seconds. Each refresh returns a new refresh token and deletes the old one, so a replayed refresh token fails.</li>
+</ul>
+
+<h3>The honest limits</h3>
+<ul>
+  <li><b>The lockout is shared behind a tunnel.</b> It counts per client IP, and the lock lives in memory. Through a tunnel, every request may arrive from the same proxy address, so a stranger's wrong guesses can lock the owner out for 300 seconds. It resets on restart. Forwarded-for headers are not trusted, because any caller can forge them.</li>
+  <li><b>The consent page is public through the tunnel.</b> The provider's own comment says the page must not be publicly reachable without the owner's own login. This design does not add a login. The passphrase and the lockout are the only protection. Treat that as an open risk.</li>
+  <li><b>Refresh reuse is not treated as theft.</b> A used refresh token simply fails. The whole token family is not revoked.</li>
+  <li><b>No denial-of-service protection.</b> Anyone who can reach the URL can send load. Stopping the tunnel is the only real control today.</li>
+  <li><b>Not tested against claude.ai.</b> <code>scripts/oauth_smoke.py</code> runs the whole flow over HTTP, with a client written for this project. Whether claude.ai accepts the metadata, the registration response and the token format is unknown. The first real connection is the test that matters.</li>
+</ul>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/mcp_server/oauth_provider.py</code> holds the SQLite store, registration, PKCE checks and rotation. <code>src/research_agent/mcp_server/consent.py</code> holds the consent page, CSRF and lockout. <code>Doc/decisions/006-oauth-for-web-connectors.md</code> records the threat model and the rejected alternatives, including a third-party identity provider.</div>
+
+<h2>Shipping safely: CI, a regression gate and background notes</h2>
+<p>Continuous integration (CI) means a server runs the same checks on every change, on a clean machine. The workflow <code>.github/workflows/ci.yml</code> has two jobs. The <code>test</code> job installs exact versions from <code>uv.lock</code>, then runs <code>ruff check</code>, <code>ruff format --check</code>, <code>pyright</code> and <code>pytest -q</code>. The <code>gate-selftest</code> job runs the regression gate on two tiny made-up runs. It checks that an equal score passes, a better score passes, and a clearly worse score fails.</p>
+
+<figure>
+  <svg viewBox="0 0 700 170" role="img" aria-label="Flow of checks. A push or pull request starts the CI workflow. The test job runs ruff, pyright and pytest. The gate self-test job runs the regression gate on fake runs. A separate manual step runs the real eval on the local corpus and then the regression gate against a published baseline. The gate exits 0 for pass, 1 for a drop or non-comparable runs, and 2 for bad input.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="20" y="40" width="140" height="60" rx="8"/><text x="90" y="65" text-anchor="middle">Push or PR</text><text x="90" y="85" text-anchor="middle" class="small">every change</text>
+    <path class="arrow" d="M160,70 L186,70"/>
+    <rect class="boxgood" x="186" y="40" width="140" height="60" rx="8"/><text x="256" y="65" text-anchor="middle">test job</text><text x="256" y="85" text-anchor="middle" class="small">ruff, pyright, pytest</text>
+    <path class="arrow" d="M326,70 L352,70"/>
+    <rect class="boxgood" x="352" y="40" width="140" height="60" rx="8"/><text x="422" y="65" text-anchor="middle">gate-selftest</text><text x="422" y="85" text-anchor="middle" class="small">fake runs, no data</text>
+    <path class="arrow" d="M492,70 L518,70"/>
+    <rect class="boxwarn" x="518" y="40" width="160" height="60" rx="8"/><text x="598" y="65" text-anchor="middle">Eval by hand</text><text x="598" y="85" text-anchor="middle" class="small">real corpus, local</text>
+    <text x="20" y="140" class="small">The real eval never runs in CI. Gate exit codes: 0 pass, 1 drop or not comparable, 2 bad input.</text>
+  </svg>
+  <figcaption>Figure 3. What CI checks, and what it leaves to a person. The last box is the only step that touches real retrieval numbers.</figcaption>
+</figure>
+
+<p>The regression gate, <code>scripts/regression_gate.py</code>, turns "did it get worse?" into an exit code. It compares one metric of a new run, such as <code>recall@5</code>, with a baseline. By default the baseline is the newest published gold-v2 test run of the hybrid-rerank retriever. It fails if the run is below the baseline minus a tolerance, which defaults to zero, so equal scores pass. Before comparing numbers it checks that both runs share the same <code>corpus_hash</code> and <code>gold_version</code>. If they do not, a lower score may mean a different test, so the gate refuses rather than guessing. A missing field counts as a mismatch, because "unknown" is not "equal".</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Idempotency.</b> An operation is idempotent if doing it twice has the same effect as doing it once. A job queue needs this, because a client may retry after a timeout and you do not want two identical jobs. The usual tool is an <b>idempotency key</b>: a value computed from the request, so that the same request always gives the same key. Here the key is the SHA-256 of the job's canonical JSON (kind plus payload, keys sorted). A UNIQUE column with <code>INSERT OR IGNORE</code> makes a second submit return the first job.</div>
+
+<p>Background work and notes are stored in SQLite, one file per store, with no server. ADR 004 explains the choice. Claiming a job runs inside a <code>BEGIN IMMEDIATE</code> transaction, so two workers cannot claim the same row. WAL mode lets readers run while a writer works. Notes are kept in <code>data/notes.db</code>, with full-text search through FTS5 and a LIKE scan as the fallback. Notes are never read by ingestion, the eval corpus or the vector index.</p>
+
+<details><summary>Why not Postgres?</summary><p>Postgres is robust for many writers, but it needs a server process, credentials and a backup plan. This is one user on one machine. The ADR names the signal for a change: if several processes write heavily, the <code>BEGIN IMMEDIATE</code> lock will make them wait, and that is the moment to move the queue. The SQL is ordinary, so the change is mostly the connection.</p></details>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/memory/notes.py</code> holds the notes store. <code>Doc/decisions/004-sqlite-not-postgres.md</code> is the decision record. Its "Consequences" section admits that the queue has one writer at a time. The README says the job queue is not yet wired to a live ingest worker.</div>
+
+<h2>Frozen corpus and live corpus</h2>
+<p>Changing the corpus changes the score. If the papers move, a better number may only mean an easier test. So the project keeps two corpora apart. The frozen eval corpus, <code>eval-snapshot-v1</code>, holds 100 papers and never changes. The gold questions and the results table use only it. The live corpus holds newer papers under <code>data/live/</code>, with its own manifest. The code refuses to load a manifest whose snapshot name differs from the one requested, so a mix-up fails loudly. ADR 005 gives the reasoning, and it rejects a flag inside one shared manifest, because a flag is easy to forget.</p>
+<p>A live number is only reproducible if its content hash is recorded with it, because the live hash changes every time a paper is added. The <code>whats_new</code> tool reads the live feed and returns titles and links, not verified quotes. The feed is built and tested offline with fakes. It has never run against live arXiv, so no live result exists.</p>
+
+<div class="real"><b>In this project:</b> <code>scripts/update_live.py</code> writes the live feed. <code>src/research_agent/live/digest.py</code> builds the weekly digest without calling an LLM. <code>Doc/decisions/005-live-corpus.md</code> lists the known limit that arXiv sorts by relevance, so a small <code>--max-results</code> can miss recent papers.</div>
+
+<h2>What people miss</h2>
+<ul>
+  <li><b>A working edge is not a working product.</b> The smoke script drives a real server, but with a client written for this project. The MCP unit tests use a fake service. Passing them shows the code paths work, not that a real client accepts them.</li>
+  <li><b>Tool descriptions are behaviour.</b> If the description does not say that quotes are data, a model may follow instructions inside a paper. The description is part of the security design.</li>
+  <li><b>Deleting <code>data/oauth.db</code> revokes everything.</b> That is useful in an emergency and also a surprise. The connector must be approved again afterwards.</li>
+  <li><b>Restarting clears the lockout.</b> The failure counter and the consent secret live in memory. A restart forgets both.</li>
+  <li><b>The DNS-rebinding guard needs the real host.</b> <code>--public-host</code> must match the tunnel's hostname. DNS rebinding is an attack where a web page makes a victim's browser send requests to a local server under a name the attacker controls. A host check refuses requests whose Host header is not the expected one, so a wrong value makes the server refuse real traffic.</li>
+</ul>
+
+<h2>Glossary of new terms</h2>
+<ul>
+  <li><b>OAuth 2.1:</b> a standard for letting a client act with a token the owner approved, without giving the client the owner's password.</li>
+  <li><b>PKCE:</b> Proof Key for Code Exchange. The client proves it started the login by revealing a secret verifier at the token step.</li>
+  <li><b>Bearer token:</b> a secret string sent in an <code>Authorization: Bearer</code> header. Whoever holds it can use it, so it must be kept private and expire.</li>
+  <li><b>ASGI:</b> the standard interface between a Python web server and a web app: a function that receives a request scope, receive and send.</li>
+  <li><b>Idempotency key:</b> a value derived from a request so that repeating the request is recognised and does not create a second result.</li>
+  <li><b>DNS rebinding:</b> an attack that makes a browser reach a local server through a name it should not trust. Guarded by checking the Host header.</li>
+  <li><b>MCP and stdio:</b> the Model Context Protocol lets a model call tools from a server. stdio means the server runs as a child process and talks over its standard input and output.</li>
+</ul>
+
+<h2>What is proven and what is not</h2>
+<div class="real warn"><b>Proven in this repository:</b> the service returns verified evidence, and the verifier fails corrupted records (README, Phase 7: validity 165/165, and tamper control 66/66 caught). The HTTP edge has 20 contract tests (README, Phase 8). The OAuth flow passes its smoke script locally, over HTTP, with refresh rotation and a wrong code verifier both refused (<code>Doc/MCP.md</code>). The CI workflow and the gate self-test exist in <code>ci.yml</code>.</div>
+<div class="real warn"><b>Not proven:</b> the Docker image has never been built, because the Docker daemon was off (README, Phase 11). A connection from claude.ai has never been tried. The live arXiv feed has never run. The Phase 13 decision-support pilot has 10 agent-drafted questions and a scorer, and no scores. The real eval does not run in CI, so the gate's real use depends on someone running it by hand. The lockout behaviour behind a tunnel has not been tested.</div>
+
+<h2>Check yourself</h2>
+<details><summary>Check yourself: why does every edge call the same service instead of doing its own search?</summary><p>So that the HTTP API, the stdio server and any script return the same evidence with the same verification. If each edge had its own logic, one could drift and return a quote the other would reject. The shared core is also what makes the tests meaningful: they run once, against one implementation.</p></details>
+<details><summary>Check yourself: if an attacker steals the authorization code at step 8, why is that not enough?</summary><p>PKCE. The server stored only a hash of the challenge sent at step 4. At step 9 the client must present the matching verifier, which never crossed the browser redirect. Without it the exchange fails. The code is also single-use and expires after 300 seconds.</p></details>
+<details><summary>Check yourself: why does the gate check corpus_hash and gold_version before comparing scores?</summary><p>A score only means something on the questions and documents it was measured on. If the corpus or the gold set changed, a lower number may mean a different test rather than a worse retriever. The gate refuses to compare, so it never reports a regression that is really a change of test.</p></details>
+<details><summary>Check yourself: a 504 came back but the search is still running. Is that a bug?</summary><p>Not by itself. Python cannot kill a thread from outside, so the timeout protects the caller. The finished result stays on the shared service and is reused. The real cost is CPU time, and the limit for that is the tunnel and the owner, not the timeout.</p></details>
+
+<footer class="pager"><a href="09-results-and-lessons.html">&larr; Previous: results and lessons</a><span>End of the guide</span></footer>
+</main>
+</body>
+</html>

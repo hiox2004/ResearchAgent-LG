@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 4 of 9</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 4 of 10</span></nav>
 
 <h1>Embeddings and vector search</h1>
 <p class="sub">How a computer finds passages that mean the same thing as a question, even when they share no words with it.</p>
@@ -108,7 +108,7 @@
 <div class="concept"><b class="tag">Concept</b> <b>Nearest-neighbour search:</b> given a query vector, return the <i>k</i> stored vectors with the highest similarity. This project uses <code>k=5</code>. The simplest method, comparing the query with every stored vector, is exact and always correct. It is also slow once there are many vectors.</div>
 
 <h2>Why the index is approximate</h2>
-<p>Comparing a question with 4,663 chunks is fast. The cost grows with the size of the corpus, though, and a vector database is built for millions of vectors. So it uses an <b>approximate</b> index: a structure that finds almost all of the true nearest neighbours while looking at only a small part of the stored vectors.</p>
+<p>Comparing a question with thousands of chunks is fast (4,663 under chunk-1, 5,708 under chunk-2). The cost grows with the size of the corpus, though, and a vector database is built for millions of vectors. So it uses an <b>approximate</b> index: a structure that finds almost all of the true nearest neighbours while looking at only a small part of the stored vectors.</p>
 <p>The trade is a library analogy. Checking every book on every shelf guarantees the best match. A catalogue that groups similar books together lets you walk to the right shelf quickly, and you might miss the single best book now and then. Qdrant, the store this project uses, builds such a graph-style index by default. This repo does not tune its settings, so its numbers reflect Qdrant's defaults. Approximate search is a speed choice, and it can cost a little recall. Measure it before you trust it.</p>
 
 <div class="concept"><b class="tag">Concept</b> <b>Recall versus speed:</b> an approximate index is judged by how often it returns the same results as exact search, and by how long a query takes. A fast index that misses the right passage is useless for retrieval, however quickly it answers.</div>
@@ -127,7 +127,7 @@
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <text x="10" y="24" style="font-weight:600">Index time (once per corpus)</text>
-    <rect class="box" x="20" y="36" width="150" height="50" rx="8"/><text x="95" y="66" text-anchor="middle">4,663 chunks</text>
+    <rect class="box" x="20" y="36" width="150" height="50" rx="8"/><text x="95" y="66" text-anchor="middle">4,663 chunks</text><text x="95" y="80" text-anchor="middle" class="small">chunk-1 count</text>
     <path class="arrow" d="M175,61 L265,61"/>
     <rect class="boxgood" x="275" y="36" width="150" height="50" rx="8"/><text x="350" y="59" text-anchor="middle">embed_passages</text><text class="small" x="350" y="76" text-anchor="middle">bge-small, CPU</text>
     <path class="arrow" d="M430,61 L515,61"/>
@@ -148,7 +148,7 @@
   <figcaption>Figure 2. The chunks are embedded once and stored. Each question is embedded once, then compared with the stored vectors. The model is the same in both rows, but the method called differs: passages in the top row, query in the bottom row.</figcaption>
 </figure>
 
-<p>Why does this matter in practice? The expensive work, running the model over 4,663 chunks, is paid once. The project records about 2.5 minutes for that on a CPU (Doc/decisions/003). A single question then needs one short embedding plus one search.</p>
+<p>Why does this matter in practice? The expensive work, running the model over every chunk (4,663 in the chunk-1 run that the timing comes from), is paid once. The project records about 2.5 minutes for that on a CPU (Doc/decisions/003). A single question then needs one short embedding plus one search.</p>
 
 <h2>CPU, not GPU: keeping the graphics card for the language model</h2>
 <p>The project has a 4 GB graphics card, and the local language model (used for grading in Phase 6) has to share it. So the embedding model runs on the CPU through <b>ONNX</b>, a portable format for trained models, using the <code>fastembed</code> library. ADR 003 gives the reasons: no PyTorch installation is needed, the model is small (67 MB), and the embedding work does not compete for video memory with the language model in Phase 6. The re-ranker follows the same pattern.</p>
@@ -160,11 +160,11 @@
 <p>So the collection name records what made the vectors. The name is built by <code>collection_name</code> in <code>src/research_agent/retrieval/vector.py</code>.</p>
 
 <figure>
-  <svg viewBox="0 0 700 175" role="img" aria-label="The collection name chunks__BAAI_bge-small-en-v1_5__chunk-1 split into three parts: chunks, which is what is stored; BAAI_bge-small-en-v1_5, the embedding model with slash and dot replaced by underscore; and chunk-1, the chunker version.">
-    <text x="20" y="34" style="font-size:17px;font-weight:600">chunks__BAAI_bge-small-en-v1_5__chunk-1</text>
+  <svg viewBox="0 0 700 175" role="img" aria-label="The collection name chunks__BAAI_bge-small-en-v1_5__chunk-2 split into three parts: chunks, which is what is stored; BAAI_bge-small-en-v1_5, the embedding model with slash and dot replaced by underscore; and chunk-2, the chunker version.">
+    <text x="20" y="34" style="font-size:17px;font-weight:600">chunks__BAAI_bge-small-en-v1_5__chunk-2</text>
     <rect class="box" x="20" y="60" width="130" height="40" rx="8"/><text x="85" y="85" text-anchor="middle">chunks</text>
     <rect class="boxgood" x="180" y="60" width="290" height="40" rx="8"/><text x="325" y="85" text-anchor="middle">BAAI_bge-small-en-v1_5</text>
-    <rect class="boxwarn" x="500" y="60" width="160" height="40" rx="8"/><text x="580" y="85" text-anchor="middle">chunk-1</text>
+    <rect class="boxwarn" x="500" y="60" width="160" height="40" rx="8"/><text x="580" y="85" text-anchor="middle">chunk-2</text>
     <text class="small" x="20" y="124">what is stored</text>
     <text class="small" x="180" y="124">model: "BAAI/bge-small-en-v1.5", with / and . replaced by _</text>
     <text class="small" x="500" y="124">chunker: the rule that cut the text</text>
@@ -175,7 +175,7 @@
 
 <p>Changing either part creates an empty collection, and the indexer fills it. The indexer in <code>src/research_agent/retrieval/indexing.py</code> also refuses to mix chunks from two chunker versions in one run. The skip check is a count: if the collection already holds every chunk, nothing is re-embedded.</p>
 
-<div class="real"><b>In this project:</b> the chunker version in the name is <code>chunk-1</code>, set in <code>src/research_agent/ingestion/chunking.py</code>. Chapter 3 covers how those chunks are cut.</div>
+<div class="real"><b>In this project:</b> the chunker version in the name is <code>chunk-2</code> (it was <code>chunk-1</code> until the appendix fix), set in <code>src/research_agent/ingestion/chunking.py</code>. Chapter 3 covers how those chunks are cut.</div>
 
 <h2>The Embedder protocol: swap the model, keep the tests fast</h2>
 <p>The rest of the code needs only three things from an embedding model: a <code>name</code>, a <code>dim</code>, and two methods, <code>embed_passages</code> and <code>embed_query</code>. Python calls this shape a <b>protocol</b>. Any object with those members satisfies it, and no inheritance is needed.</p>
@@ -185,6 +185,7 @@
 
 <h2>The vector baseline, and what it means</h2>
 <p>The number to remember comes from the results ledger. On the frozen corpus of 100 papers, at passage level and <code>k=5</code>, vector search with <code>bge-small-en-v1.5</code> scored as follows. The harder <b>gold-v2</b> set (90 questions: 58 for dev, 32 held out as a test split) is the honest one to quote. The older <b>gold-v1</b> set (33 questions, easier, historical) is kept for comparison.</p>
+<div class="real warn"><b>Note on the era of these numbers.</b> The table below was measured on the chunk-1 index. <code>Doc/RESULTS.md</code> section 2c re-measured them on the chunk-2 index: no significant change for any retriever, and nearly all point slightly down.</div>
 
 <table>
   <tr><th>Retriever</th><th>gold-v2 test recall@5 [95% CI]</th><th>gold-v2 dev recall@5 [95% CI]</th><th>gold-v1 recall@5 (33 questions, easier, historical)</th></tr>

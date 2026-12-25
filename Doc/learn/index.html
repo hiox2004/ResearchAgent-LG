@@ -64,7 +64,7 @@
 <body>
 <main>
 <h1>Learn AI by studying a real, measured project</h1>
-<p class="sub">ResearchAgent-LG: a research assistant over 100 ML/AI papers, built so that every claim can be checked. Nine short chapters, each with diagrams, real file pointers and real numbers.</p>
+<p class="sub">ResearchAgent-LG: a research assistant over 100 ML/AI papers, built so that every claim can be checked. Ten short chapters, each with diagrams, real file pointers and real numbers.</p>
 
 <div class="goal"><b>How to use this guide.</b> Read in order the first time. Each chapter ends with a few "Check yourself" questions. Every number comes from the repository's own run folders (see <code>Doc/RESULTS.md</code>); where a result is weak, the chapter says so. Open the files named in the green "In this project" boxes next to the chapter: the guide teaches the idea, the code shows the real thing.</div>
 
@@ -77,10 +77,10 @@
 <path class="arrow" d="M356,95 L382,95"/>
 <rect class="boxgood" x="382" y="40" width="160" height="110" rx="10"/><text x="462" y="64" text-anchor="middle" font-weight="700">3. Build the search</text><text class="small" x="462" y="90" text-anchor="middle">Ch 4-5</text><text class="small" x="462" y="108" text-anchor="middle">vectors, BM25, rerank</text>
 <path class="arrow" d="M542,95 L568,95"/>
-<rect class="boxwarn" x="568" y="40" width="142" height="110" rx="10"/><text x="639" y="64" text-anchor="middle" font-weight="700">4. Measure + trust</text><text class="small" x="639" y="90" text-anchor="middle">Ch 6-9</text><text class="small" x="639" y="108" text-anchor="middle">evals, LLM, citations</text>
+<rect class="boxwarn" x="568" y="40" width="142" height="110" rx="10"/><text x="639" y="64" text-anchor="middle" font-weight="700">4. Measure + ship</text><text class="small" x="639" y="90" text-anchor="middle">Ch 6-10</text><text class="small" x="639" y="108" text-anchor="middle">evals, verify, serve</text>
 <text class="small" x="360" y="190" text-anchor="middle">Measurement (Ch 6) runs alongside every other stage; read it before trusting any number.</text>
 </svg>
-<figcaption>Figure 1. The learning path. Chapters 4 to 9 are easier once Chapter 6 (evaluation) is understood, so skim it early if you like.</figcaption></figure>
+<figcaption>Figure 1. The learning path. Chapters 4 to 10 are easier once Chapter 6 (evaluation) is understood, so skim it early if you like.</figcaption></figure>
 
 <h2>Chapters</h2>
 <div class="cards">
@@ -93,7 +93,25 @@
 <a class="card" href="07-llm-graph-and-local-models.html"><b>Chapter 7</b>LLMs, graphs and 4 GB of VRAM<span>Local models, structured output, the verify loop and its null result.</span></a>
 <a class="card" href="08-grounding-and-security.html"><b>Chapter 8</b>Citations you can verify<span>Evidence records, the verifier, tamper tests, prompt injection.</span></a>
 <a class="card" href="09-results-and-lessons.html"><b>Chapter 9</b>Results, lessons, glossary<span>Reading results like a skeptic; mistakes caught by measuring; 25+ terms.</span></a>
+<a class="card" href="10-serving-and-delivery.html"><b>Chapter 10</b>From search code to something you can use<span>One service for every edge; HTTP and MCP; OAuth with PKCE; CI and the regression gate; live vs frozen corpus.</span></a>
 </div>
+
+<h2>Where the chapters lead</h2>
+<p>The guide follows one path from raw papers to an answer you can check. Each arrow below is a chapter's worth of work, and the last box is the one a client sees.</p>
+<figure>
+<svg viewBox="0 0 700 150" role="img" aria-label="Four boxes in a row: frozen corpus, retrieval, verified evidence, and served edges. Arrows connect them in order.">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+<rect class="box" x="10" y="40" width="150" height="70" rx="10"/><text x="85" y="68" text-anchor="middle" font-weight="700">Frozen corpus</text><text class="small" x="85" y="90" text-anchor="middle">Ch 2-3</text>
+<path class="arrow" d="M160,75 L190,75"/>
+<rect class="boxgood" x="190" y="40" width="150" height="70" rx="10"/><text x="265" y="68" text-anchor="middle" font-weight="700">Retrieval</text><text class="small" x="265" y="90" text-anchor="middle">Ch 4-5</text>
+<path class="arrow" d="M340,75 L370,75"/>
+<rect class="boxgood" x="370" y="40" width="150" height="70" rx="10"/><text x="445" y="68" text-anchor="middle" font-weight="700">Verified evidence</text><text class="small" x="445" y="90" text-anchor="middle">Ch 7-8</text>
+<path class="arrow" d="M520,75 L550,75"/>
+<rect class="boxwarn" x="550" y="40" width="140" height="70" rx="10"/><text x="620" y="68" text-anchor="middle" font-weight="700">Served edges</text><text class="small" x="620" y="90" text-anchor="middle">Ch 10</text>
+<text class="small" x="350" y="136" text-anchor="middle">Measurement (Ch 6) checks every stage. Chapter 9 reads the results.</text>
+</svg>
+<figcaption>Figure 2. The path from corpus to served evidence. Every stage returns verified quotes, never a generated answer.</figcaption>
+</figure>
 
 <h2>Prerequisites and conventions</h2>
 <p>You need to read basic Python and be curious. No machine-learning background is assumed. Terms are explained where they first appear and collected in the glossary in Chapter 9. Diagrams marked "illustrative" are teaching sketches, not measurements; tables and bars labelled with run results are real.</p>

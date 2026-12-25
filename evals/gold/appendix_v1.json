@@ -1,0 +1,217 @@
+{
+  "version": "appendix-v1",
+  "snapshot_version": "eval-snapshot-v1",
+  "review_status": "agent-drafted, mechanically verified, not human-reviewed",
+  "questions": [
+    {
+      "id": "a01",
+      "question": "On the open-domain QA test results, how many retrieved documents did the sequence-level variant use?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2005.11401",
+          "page": 17,
+          "quote": "For RAG-Sequence models, we report test results using 50 retrieved documents",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a02",
+      "question": "How many queries are in the official MS MARCO development set used for in-domain testing?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2104.08663",
+          "page": 17,
+          "quote": "We use the ofﬁcial MS MARCO development set for our in-domain evaluation which has been widely used in prior research [46, 17, 15]. It has 6,980 queries.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a03",
+      "question": "In the small error analysis, how many wrong outputs were read by hand from the 62B-parameter setting?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2201.11903",
+          "page": 16,
+          "quote": "This small analysis involved manually reading 45 errors made by PaLM 62B and categorizing them into semantic understanding (20 errors), one step missing (18 errors), and other errors (7 errors).",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a04",
+      "question": "In a GPT-3 comparison on a multi-hop question answering dataset, how many validation questions were randomly sampled?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2210.03629",
+          "page": 14,
+          "quote": "On HotpotQA, we randomly sample a subset of 500 validation questions.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a05",
+      "question": "On what scale does the single-answer grading prompt ask the evaluator to rate a response?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2306.05685",
+          "page": 14,
+          "quote": "please rate the response on a scale of 1 to 10 by strictly following this format",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a06",
+      "question": "What maximum sequence length was used in the further pre-training of the XLM-RoBERTa base encoder?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2402.03216",
+          "page": 14,
+          "quote": "The maximum sequence length is 8192 and the learning rate is 7 × 10−5.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a07",
+      "question": "What learning rate and batch size were used for the fine-tuned classifiers across all experimental configurations?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2311.09476",
+          "page": 11,
+          "quote": "we use linear warmup and linear decay (Howard and Ruder, 2018) with a 5e-6 learning rate and a 32 training batch size across all experimental configurations",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a08",
+      "question": "What launch date and time does the high answer relevance example give for the PSLV-C56 mission?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2309.15217",
+          "page": 8,
+          "quote": "The PSLV-C56 mission is scheduled to be launched on Sunday, 30 July 2023 at 06:30 IST / 01:00 UTC.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a09",
+      "question": "According to the additional-models appendix, what kind of model is the ability to specify self-corrections a quality of?",
+      "qtype": "definition",
+      "expected": [
+        {
+          "arxiv_id": "2303.11366",
+          "page": 12,
+          "quote": "We found that the ability to specify self-corrections is an emergent quality of stronger, larger models.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a10",
+      "question": "According to the token-count appendix, which two GPT-3.5 variants share the same tokenizer?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2307.03172",
+          "page": 17,
+          "quote": "GPT-3.5-Turbo and GPT-3.5-Turbo (16K) use the same tokenizer, and Claude-1.3 and Claude-1.3 (100K)",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a11",
+      "question": "What maximum output token count was set when GPT-4 was prompted to collect training data?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2310.11511",
+          "page": 17,
+          "quote": "We use the temperature 1 and set the maximum output token counts to be 200.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a12",
+      "question": "How many Wikipedia articles were added or heavily edited in September 2021 for the held-out evaluation set?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2112.04426",
+          "page": 24,
+          "quote": "We create an evaluation dataset consisting of 23 Wikipedia articles that were added or heavily edited in September 2021",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a13",
+      "question": "What pair of confidence thresholds was set for the PopQA task?",
+      "qtype": "single-fact",
+      "expected": [
+        {
+          "arxiv_id": "2401.15884",
+          "page": 15,
+          "quote": "Specifically, they were set as (0.59, -0.99) in PopQA, (0.5, -0.91) in PubQA and Arc-Challenge, as well as (0.95, -0.91) in Biography.",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    },
+    {
+      "id": "a14",
+      "question": "By default, what minimum probability must the call token have before an API call is sampled at a position?",
+      "qtype": "numeric",
+      "expected": [
+        {
+          "arxiv_id": "2302.04761",
+          "page": 15,
+          "quote": "we only make API calls at positions where the probability of the <API> token is at least 5%",
+          "group": ""
+        }
+      ],
+      "split": "test",
+      "names_source": false
+    }
+  ]
+}

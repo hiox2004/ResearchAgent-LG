@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     # model is the grader/router candidate that wins the component eval (changed in one
     # place, recorded in every run manifest).
     ollama_url: str = "http://localhost:11434"
-    llm_model: str = "llama3.2:3b"
+    llm_model: str = "qwen2.5:3b"
 
     # Concept: field_validator. Runs after the value is loaded and can clean it up.
     # A relative DATA_DIR in .env means "relative to the repo", not to whatever

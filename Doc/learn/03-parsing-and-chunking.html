@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 3 of 9</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 3 of 10</span></nav>
 
 <h1>Parsing and chunking</h1>
 <p class="sub">How a messy PDF becomes small, page-exact pieces that a search engine can find and a human can check.</p>
@@ -135,15 +135,16 @@
   <figcaption>Figure 2. Overlap between two pieces of the same page and section. The shared region is repeated at the start of piece 2. The strip is a schematic, not real text.</figcaption>
 </figure>
 
-<p>In this project, the maximum piece is 1500 characters and the overlap is about 200, so the longest stored chunk is about 1,700 characters. The measured spread from the ADR (100 papers, 4,663 chunks): median 1,000 characters, 10th percentile 304, 90th percentile 1,480. About 6% of chunks (278) are under 200 characters. Those are usually the tails of sections and short lists. The ADR keeps them as real text and does not discuss whether they hurt retrieval, so it is a point you could argue either way.</p>
+<p>In this project, the maximum piece is 1500 characters and the overlap is about 200, so the longest stored chunk is about 1,700 characters. The measured spread from the ADR (100 papers, 4,663 chunks, the chunk-1 count): median 1,000 characters, 10th percentile 304, 90th percentile 1,480. About 6% of chunks (278) are under 200 characters. Those are usually the tails of sections and short lists. The ADR keeps them as real text and does not discuss whether they hurt retrieval, so it is a point you could argue either way.</p>
 
 <div class="real warn"><b>Be skeptical:</b> the 1500-character limit is a reasoned default, not a measured optimum. <code>Doc/decisions/002-chunking.md</code> records no chunk-size ablation. The one check it does record is that all 34 gold quotes sit inside a chunk on their exact page. That shows nothing was destroyed. It does not show 1500 is the best size for retrieval.</div>
 
 <h2>Page boundaries, references, and what gets dropped</h2>
 <p>A chunk never spans two pages. This sounds like a small rule, but it is the reason the project can cite a page at all. The gold answers are triples of paper, page and quote. If a chunk held the end of page 4 and the start of page 5, the page number would be ambiguous. Every new page or new section starts a new group in <code>chunking.py</code>, and overlap happens only inside a group.</p>
-<p>Reference lists are dropped. A bibliography is full of author names, years and paper titles, so a query about "attention" would match many reference lines that mention the word and answer none of them. The chunker turns on a flag at a <i>References</i> heading and turns it off only at an <i>Appendix</i> heading. Chunks under 40 characters are also dropped, since a page number or a stray label carries no answer.</p>
+<p>Reference lists are dropped. A bibliography is full of author names, years and paper titles, so a query about "attention" would match many reference lines that mention the word and answer none of them. The chunker turns on a flag at a <i>References</i> heading. In <code>chunk-1</code> it turned the flag off only at an <i>Appendix</i> heading, so appendix text and any section after the references were dropped. Chunks under 40 characters are also dropped, since a page number or a stray label carries no answer.</p>
+<p><b>What the fix changed (chunk-2).</b> <code>chunk-2</code> also resumes at lettered appendix headings such as "A.1 Details" or "B Prompt templates", and at late sections such as Limitations and Ethics. The audit over the 100 frozen papers found that 53 papers regain content, about 770,000 of the 1,852,085 characters that chunk-1 had dropped, and every resumed heading was a real appendix or limitations heading. Chunks went from 4,663 (chunk-1) to 5,708 (chunk-2). Retrieval on gold-v2 did not change in a way that is distinguishable from zero: no interval excludes zero, and nearly all point slightly down, which fits 1,045 extra distractor chunks competing for the top five. The benefit is <b>unmeasured</b>. gold-v2 has no appendix questions on purpose, so it can show the small cost of the fix but not whether appendix text helps answer anything.</p>
 
-<div class="real"><b>In this project:</b> <code>src/research_agent/ingestion/chunking.py</code> implements <code>chunk_blocks</code>, the page and section grouping, the overlap (<code>_overlap_tail</code>, <code>_cut_forward</code>) and the reference skip. Its <code>CHUNKER_VERSION</code> is <code>chunk-1</code>. The heading is stored in the chunk's <code>section</code> field and not repeated inside its text.</div>
+<div class="real"><b>In this project:</b> <code>src/research_agent/ingestion/chunking.py</code> implements <code>chunk_blocks</code>, the page and section grouping, the overlap (<code>_overlap_tail</code>, <code>_cut_forward</code>) and the reference skip. Its <code>CHUNKER_VERSION</code> is now <code>chunk-2</code> (it was <code>chunk-1</code> before the appendix fix), and the index is stored under a new collection name for that version. The heading is stored in the chunk's <code>section</code> field and not repeated inside its text. The numbers above are in <code>Doc/RESULTS.md</code> section 2c.</div>
 
 <h2>Versions, hashes, and knowing which code made a chunk</h2>
 <p>Chunks are derived data. They are a function of three inputs: the PDF bytes, the parser rules and the chunker rules. If you change any of the three and forget it, the stored chunks silently disagree with the code. So every chunk carries its own provenance, and every paper gets a small meta file.</p>

@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 9 of 9</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 9 of 10</span></nav>
 
 <h1>Results and lessons: reading numbers like a skeptic</h1>
 <p class="sub">How to tell a defensible result from a lucky one, what this project got wrong on the way, and where to go next.</p>
@@ -79,13 +79,13 @@
   <tr><td>Paper-level scores, labelled as lenient</td><td>A reliable headline from paper level. On gold-v1 many questions named the paper, so about 0.95 was easy; on gold-v2, 53 of 90 do not name it.</td></tr>
 </table>
 
-<div class="real"><b>In this project:</b> the full ledger with every interval is in <code>Doc/RESULTS.md</code> (sections 1 to 3, with the current gold-v2 headline in section 2b). The README repeats the headline rows. Compare rows against each other, not against absolute numbers.</div>
+<div class="real"><b>In this project:</b> the full ledger with every interval is in <code>Doc/RESULTS.md</code> (sections 1 to 3, with the gold-v2 headline in section 2b, and the chunk-2 re-runs in sections 2c and 2d). The README repeats the headline rows. Compare rows against each other, not against absolute numbers. Most gold-v2 figures in this chapter are from the chunk-1 index; section 2c re-measured them on chunk-2 with no significant change, and the verify loop is covered in 2d.</div>
 
 <h2>2. Six claims and why we can defend each</h2>
 <p>Out of many numbers, six claims carry the project. The figure below sets each claim beside the evidence and its limit. Colours show the verdict: green is supported, amber is limited, red is dropped.</p>
 
 <figure>
-  <svg viewBox="0 0 700 496" role="img" aria-label="Two-column figure. Left column lists seven claims the project makes or tested. Right column gives the measurement behind each, with a colour showing whether it is supported, limited or dropped. The claims are: hybrid plus rerank beats vector alone (supported, gold-v2 dev recall +0.233, test MRR also significant); hybrid beats BM25 alone (not shown, amber, test +0.031 not significant); reranking adds a gain over hybrid (limited, v1 gain not provable on v2); the verify loop improves retrieval (limited, gold-v2 test MRR +0.042 with recall unchanged); Qwen2.5 3B is the best of three graders tested (supported, with automatic labels); every cited quote is re-checkable (supported, partly by design); injection defences hold (limited, fullwidth brackets open).">
+  <svg viewBox="0 0 700 496" role="img" aria-label="Two-column figure. Left column lists seven claims the project makes or tested. Right column gives the measurement behind each, with a colour showing whether it is supported, limited or dropped. The claims are: hybrid plus rerank beats vector alone (supported, gold-v2 dev recall +0.233, test MRR also significant); hybrid beats BM25 alone (not shown, amber, test +0.031 not significant); reranking adds a gain over hybrid (limited, v1 gain not provable on v2); the verify loop improves retrieval (no proven benefit; on chunk-2, recall unchanged, test MRR +0.062 significant, dev MRR not significant); Qwen2.5 3B is the best of three graders tested (supported, with automatic labels); every cited quote is re-checkable (supported, partly by design); injection defences hold (limited, fullwidth brackets open).">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <text x="20" y="24" style="font-weight:600">Claim we make or tested</text>
@@ -100,8 +100,8 @@
     <rect class="box" x="20" y="168" width="320" height="56" rx="6"/><text x="36" y="191">Reranking adds a gain over hybrid</text><text x="36" y="210" class="small">v1 gain was significant for recall only</text>
     <rect class="boxwarn" x="360" y="168" width="320" height="56" rx="6"/><text x="376" y="191">Test recall +0.016 [-0.062, +0.109]</text><text x="376" y="210" class="small">Dev +0.095 [-0.026, +0.224]; no interval excludes 0</text>
 
-    <rect class="box" x="20" y="232" width="320" height="56" rx="6"/><text x="36" y="255">The verify loop improves retrieval</text><text x="36" y="274" class="small">Gold-v2 test, clean run, grader-off control</text>
-    <rect class="boxwarn" x="360" y="232" width="320" height="56" rx="6"/><text x="376" y="255">Test MRR +0.042 [+0.008, +0.084]</text><text x="376" y="274" class="small">Recall +0.000; weak evidence (v1 was null)</text>
+    <rect class="box" x="20" y="232" width="320" height="56" rx="6"/><text x="36" y="255">The verify loop improves retrieval</text><text x="36" y="274" class="small">Gold-v2, chunk-2 re-run, both splits</text>
+    <rect class="boxwarn" x="360" y="232" width="320" height="56" rx="6"/><text x="376" y="255">Test MRR +0.062 [+0.022, +0.114]</text><text x="376" y="274" class="small">Recall 0; dev MRR +0.022, not significant. No proven benefit</text>
 
     <rect class="box" x="20" y="296" width="320" height="56" rx="6"/><text x="36" y="319">Qwen2.5 3B is the best of three graders</text><text x="36" y="338" class="small">Chosen grader for the loop</text>
     <rect class="boxgood" x="360" y="296" width="320" height="56" rx="6"/><text x="376" y="319">Accuracy 0.922, hard-negative reject 0.912</text><text x="376" y="338" class="small">102 pairs; labels are automatic, not human</text>
@@ -115,7 +115,7 @@
   <figcaption>Figure 1. Claims versus evidence. Each right-hand box carries the number and its limit, so a claim is never quoted without its caveat.</figcaption>
 </figure>
 
-<p>Why can we defend each one? The first is a paired, interval-backed difference on identical questions, and it holds on the harder gold-v2 set for MRR on test and recall on dev. The reranking claim is weaker than it was: on gold-v1 hybrid to hybrid plus rerank was +0.12 [+0.03, +0.24], significant for recall only, and on gold-v2 it is not significant on either split, so we no longer claim a provable gain from reranking. The loop claim is now a weak ranking result on the test split, not a null and not a win. The grader choice rests on three graders measured on the same 102 labelled pairs, including a deliberately hard set of same-paper wrong pages; the v2 test split is not fully independent of that choice. The citation number is a regression guard: a verifier that is only ever shown good data proves nothing, so the 66 corrupted records are the part that shows it can fail.</p>
+<p>Why can we defend each one? The first is a paired, interval-backed difference on identical questions, and it holds on the harder gold-v2 set for MRR on test and recall on dev. The reranking claim is weaker than it was: on gold-v1 hybrid to hybrid plus rerank was +0.12 [+0.03, +0.24], significant for recall only, and on gold-v2 it is not significant on either split, so we no longer claim a provable gain from reranking. The loop claim is now &ldquo;no proven benefit&rdquo;: recall does not move on either split, and the ranking gain is significant on test (MRR +0.062 [+0.022, +0.114]) but does not replicate on dev (+0.022 [-0.069, +0.112]). The grader choice rests on three graders measured on the same 102 labelled pairs, including a deliberately hard set of same-paper wrong pages; the v2 test split is not fully independent of that choice. The citation number is a regression guard: a verifier that is only ever shown good data proves nothing, so the 66 corrupted records are the part that shows it can fail.</p>
 
 <div class="real"><b>In this project:</b> grader numbers and the raw run files are in <code>evals/grader/</code> (one JSON per model). The citation verifier and its tamper control are described in <code>Doc/RESULTS.md</code> section 4.</div>
 
@@ -125,7 +125,7 @@
 <div class="concept"><b class="tag">Concept</b> A <b>negative control</b> is a test that should fail. The oracle retriever should score 1.0 and the random one should score near the floor; if they do not, the ruler itself is broken. Tamper controls and strict expected-failure tests play the same role for the citation verifier and the prompt-injection defence.</div>
 
 <figure>
-  <svg viewBox="0 0 700 260" role="img" aria-label="Timeline of five mistakes caught by measurement, in project order. Phase 4: an agent claimed the embedding library adds the BGE query prefix; measured vectors were identical, so it became an explicit option. Phase 5: BM25 alone matched hybrid, so fusion was reported as unproven. Phase 6: the Llama 3B grader rejected only half of hard negatives. Phase 6: the verify loop was a null result end to end on gold-v1, and only a weak ranking gain on gold-v2. Phase 7: a strict expected-failure test showed raw chunk text could close the prompt fence, so the grader now wraps text.">
+  <svg viewBox="0 0 700 260" role="img" aria-label="Timeline of five mistakes caught by measurement, in project order. Phase 4: an agent claimed the embedding library adds the BGE query prefix; measured vectors were identical, so it became an explicit option. Phase 5: BM25 alone matched hybrid, so fusion was reported as unproven. Phase 6: the Llama 3B grader rejected only half of hard negatives. Phase 6: the verify loop was a null result end to end on gold-v1, and on gold-v2 only a ranking gain that did not replicate on dev. Phase 7: a strict expected-failure test showed raw chunk text could close the prompt fence, so the grader now wraps text.">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <line x1="40" y1="130" x2="660" y2="130" stroke="var(--muted)" stroke-width="2"/>
@@ -141,7 +141,7 @@
     <line x1="380" y1="123" x2="380" y2="92" stroke="var(--muted)"/>
     <text x="380" y="62" text-anchor="middle">Phase 6: grader said</text><text x="380" y="80" text-anchor="middle">yes to nearly all</text><text x="380" y="98" text-anchor="middle" class="small">Llama hard-neg reject 0.500</text>
     <line x1="500" y1="137" x2="500" y2="168" stroke="var(--muted)"/>
-    <text x="500" y="184" text-anchor="middle">Phase 6: loop null</text><text x="500" y="202" text-anchor="middle">v1: not significant</text><text x="500" y="220" text-anchor="middle" class="small">v2: weak, test split only</text>
+    <text x="500" y="184" text-anchor="middle">Phase 6: loop null</text><text x="500" y="202" text-anchor="middle">v1: not significant</text><text x="500" y="220" text-anchor="middle" class="small">v2: test only, not on dev</text>
     <line x1="620" y1="123" x2="620" y2="92" stroke="var(--muted)"/>
     <text x="620" y="62" text-anchor="middle">Phase 7: fence gap</text><text x="620" y="80" text-anchor="middle">raw text could close</text><text x="620" y="98" text-anchor="middle" class="small">the fence early</text>
   </svg>
@@ -158,7 +158,7 @@
 <p>Llama 3.2 3B and Phi-4-mini both said &ldquo;relevant&rdquo; to almost everything. Llama rejected only half of the hard negatives (0.500), and Phi-4-mini rejected 0.647. Qwen2.5 3B rejected 0.912 while running at about the same speed as Llama (1.77 against 1.75 seconds per call), so the choice was made by the numbers. An end-to-end score would have hidden this, because a grader that always says yes still returns a ranking.</p>
 
 <h3>The loop that did little</h3>
-<p>On gold-v1 the retrieve-verify loop was not significantly better than the control, and the rewrite step fired on only 3 of 33 questions. We recorded that as a null result and did not tune the loop until it looked good. On the clean gold-v2 test run, recall stayed at 0.812 and MRR rose by +0.042 [+0.008, +0.084]. We report that as weak evidence, not a win: the lower bounds sit near zero, about 21 comparisons were examined, and the loop costs about 20 grader calls per question. The two gold-v1 loop runs recorded <code>git_dirty: true</code> because they were made before the code was committed; that caveat is weakness 5 below.</p>
+<p>On gold-v1 the retrieve-verify loop was not significantly better than the control, and the rewrite step fired on only 3 of 33 questions. We recorded that as a null result and did not tune the loop until it looked good. The first clean gold-v2 test run, on chunk-1, showed MRR up +0.042 [+0.008, +0.084] with recall unchanged. We re-ran the loop on the chunk-2 index on both splits. Recall again did not move. The test ranking gain grew to MRR +0.062 [+0.022, +0.114], but on the 58 dev questions the gain was +0.022 [-0.069, +0.112], which is not significant. A gain that appears on one split and not the other is what chance plus a small real effect would look like, and we cannot tell which. So we report the loop as <b>no proven benefit</b>, not as a win: about 21 comparisons were examined, and the loop costs about 20 grader calls (about 35 seconds) per question. It stays in the project as a measured option, not a default. The two gold-v1 loop runs recorded <code>git_dirty: true</code> because they were made before the code was committed; that caveat is weakness 5 below.</p>
 
 <h3>The rerank gain that did not hold</h3>
 <p>On gold-v1, reranking was the one gain we could call significant for recall (hybrid to hybrid plus rerank, +0.12 [+0.03, +0.24]), and the gold-v1 ledger called reranking the largest single gain. A harder, held-out split weakened that claim. On gold-v2, hybrid to hybrid plus rerank is +0.016 recall [-0.062, +0.109] on test and +0.095 [-0.026, +0.224] on dev, and both intervals include zero. Reranking still has the best score on both splits, but its advantage over BM25 alone (+0.047 on test, +0.052 on dev) is not significant either. The lesson is to re-test a headline gain on new questions before quoting it, and to report the smaller number when it shrinks.</p>
@@ -173,9 +173,9 @@
 <ol>
   <li>The gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90 questions), but its held-out test split has only 32, so its intervals are about plus or minus 0.12.</li>
   <li>The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2. The v2 test split is therefore not fully independent of that choice. The effect is probably small, but it is not zero.</li>
-  <li>About 21 paired comparisons were examined in the gold-v2 section. A borderline result (the loop's MRR and nDCG gain, with lower bounds near zero) could be chance, so it is reported as weak evidence.</li>
-  <li>The chunker drops appendices and any section after the references, so appendix questions cannot be tested. Three corpus papers also contradict their own numbers; gold-v2 questions avoid those values.</li>
-  <li>The two gold-v1 loop runs were made before the loop code was committed, so their manifests show a dirty tree. The gold-v2 loop run is clean and is the headline.</li>
+  <li>About 21 paired comparisons were examined in the gold-v2 section. The loop's MRR and nDCG gain is significant on test but did not replicate on dev, so it could be chance and is reported as no proven benefit.</li>
+  <li>Appendices were dropped by chunk-1 and are kept by chunk-2 (fixed in chunk-2, but the benefit is unmeasured). gold-v2 has no appendix questions, so the fix can show its small cost but not its benefit. Three corpus papers also contradict their own numbers; gold-v2 questions avoid those values.</li>
+  <li>The two gold-v1 loop runs were made before the loop code was committed, so their manifests show a dirty tree. The gold-v2 loop runs on chunk-1 and on chunk-2 are clean; the chunk-2 re-run on both splits (section 2d of RESULTS) is the one to cite.</li>
   <li>Docker server mode for Qdrant is untested; only embedded mode has run end to end.</li>
   <li>The loop's fallback can return fewer than 5 chunks when exactly one passes the grader.</li>
   <li>No answers are generated yet, so citation validity covers retrieved evidence only, and the verifier checks recorded hashes rather than re-hashing the PDF on disk.</li>
@@ -218,7 +218,7 @@
 <div class="real"><b>In this project:</b> the phase list and risks are in <code>Doc/PLAN.md</code> sections 7 and 8, and the decisions behind the current core are in <code>Doc/decisions/</code>.</div>
 
 <figure>
-  <svg viewBox="0 0 700 300" role="img" aria-label="Learning-path map of nine chapters in a three-by-three grid, read left to right and top to bottom. Chapter 1 teaches The big picture; 2 corpus and reproducibility; 3 parsing and chunking; 4 embeddings and vector search; 5 hybrid search and reranking; 6 Measuring honestly; 7 LLMs, graphs and local models; 8 grounding and security; 9 reading results skeptically.">
+  <svg viewBox="0 0 700 390" role="img" aria-label="Learning-path map of ten chapters. Chapters 1 to 9 form a three-by-three grid, read left to right and top to bottom. Chapter 1 teaches The big picture; 2 corpus and reproducibility; 3 parsing and chunking; 4 embeddings and vector search; 5 hybrid search and reranking; 6 Measuring honestly; 7 LLMs, graphs and local models; 8 grounding and security; 9 reading results skeptically. Chapter 10, on a fourth row, teaches serving and delivery.">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <rect class="box" x="20" y="20" width="190" height="70" rx="8"/><text x="115" y="44" text-anchor="middle" class="small">Chapter 1</text><text x="115" y="66" text-anchor="middle">The big picture</text>
@@ -238,8 +238,10 @@
     <rect class="boxgood" x="255" y="210" width="190" height="70" rx="8"/><text x="350" y="234" text-anchor="middle" class="small">Chapter 8</text><text x="350" y="256" text-anchor="middle">Grounding and security</text>
     <path class="arrow" d="M449,245 L486,245"/>
     <rect class="boxgood" x="490" y="210" width="190" height="70" rx="8"/><text x="585" y="234" text-anchor="middle" class="small">Chapter 9</text><text x="585" y="256" text-anchor="middle">Reading results, skeptically</text>
+    <path class="arrow" d="M585,282 L585,301"/>
+    <rect class="box" x="490" y="305" width="190" height="70" rx="8"/><text x="585" y="329" text-anchor="middle" class="small">Chapter 10</text><text x="585" y="351" text-anchor="middle">Serving and delivery</text>
   </svg>
-  <figcaption>Figure 3. Learning path. Chapters 1 to 5 build the data and the search, 6 teaches how to measure it, 7 and 8 add the LLM loop and grounding, and 9 teaches how to read the results. The chapter-to-skill mapping is a guide, not a grading scheme.</figcaption>
+  <figcaption>Figure 3. Learning path. Chapters 1 to 5 build the data and the search, 6 teaches how to measure it, 7 and 8 add the LLM loop and grounding, 9 teaches how to read the results, and 10 shows how one verified result reaches a web app, a desktop client and a script. The chapter-to-skill mapping is a guide, not a grading scheme.</figcaption>
 </figure>
 
 <h2>6. Glossary</h2>
@@ -284,7 +286,7 @@
   <dt><b>Verbatim quote</b></dt><dd>Exact text copied from a chunk, never written by a model. Chapter 8.</dd>
 </dl>
 
-<footer class="pager"><a href="08-grounding-and-security.html">&larr; Previous: Grounding and security</a><a href="index.html">Index &rarr;</a></footer>
+<footer class="pager"><a href="08-grounding-and-security.html">&larr; Previous: Grounding and security</a><a href="10-serving-and-delivery.html">Next: Serving and delivery &rarr;</a></footer>
 </main>
 </body>
 </html>

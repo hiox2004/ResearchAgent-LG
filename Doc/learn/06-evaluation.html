@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 6 of 9</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 6 of 10</span></nav>
 
 <h1>Evaluation: measuring a retrieval system honestly</h1>
 <p class="sub">A search system is only as good as the test you can prove it passed. This chapter shows how this project builds that test, and where the test itself is weak.</p>
@@ -198,7 +198,7 @@
 </figure>
 
 <p>Overlapping intervals (top) do not mean "no difference". Both retrievers were tested on the same questions, so their wobble is shared. The paired difference (bottom) removes the shared part. If its interval excludes zero, the gap is unlikely to be luck on this set. <code>scripts/compare_runs.py</code> does this for two run folders.</p>
-<p>This project shows both sides. On gold-v1, vector to hybrid-plus-rerank gives +0.27 with interval [+0.12, +0.42], which excludes zero on all three metrics. On gold-v2 the same comparison is +0.233 [+0.086, +0.379] on dev, still significant, but only +0.125 [0.000, +0.281] on the held-out test split, which is not significant. The dev-test gap is the reason the split exists. Vector to BM25 gives +0.15 with interval [0.00, +0.30]. That touches zero, so the report calls it not significant, even though the point estimate is the same size.</p>
+<p>This project shows both sides. On gold-v1, vector to hybrid-plus-rerank gives +0.27 with interval [+0.12, +0.42], which excludes zero on all three metrics. On gold-v2 the same comparison (earlier chunk-1 index) is +0.233 [+0.086, +0.379] on dev, still significant, but only +0.125 [0.000, +0.281] on the held-out test split, which is not significant. The dev-test gap is the reason the split exists. Vector to BM25 gives +0.15 with interval [0.00, +0.30]. That touches zero, so the report calls it not significant, even though the point estimate is the same size.</p>
 
 <div class="real"><b>In this project:</b> the paired comparisons are in <code>RESULTS.md</code> section 2, and the script is <code>scripts/compare_runs.py</code>. Its output prints "significant" or "not significant" next to every interval.</div>
 
@@ -211,7 +211,7 @@
   <li>nDCG: +0.025, interval [-0.052, +0.117]</li>
 </ul>
 <p>Every interval includes zero, so the report says "not significant on any metric". It also notes that the rewrite step fired on only 3 of 33 questions. The loop may still be worth keeping for its auditable trace, but not for this score. <code>RESULTS.md</code> section 3b has the full account.</p>
-<p>The clean gold-v2 run is the one to quote, and it tells a different story. On the held-out test split, recall is unchanged (+0.000), but ranking improves: MRR +0.042 [+0.008, +0.084] and nDCG +0.030 [+0.006, +0.060], both significant. Read that cautiously. The lower bounds sit close to zero, about 21 paired comparisons were examined in the ledger so a borderline hit can happen by chance, the effect is small, and the loop costs about 20 grader calls (roughly 35 s) per question. It was not run on dev.</p>
+<p>The gold-v2 run to quote is the re-run on the chunk-2 index, on both splits, and it does not give a clean win. Recall is unchanged on the held-out test split (+0.000) and does not move significantly on dev (+0.017, interval includes zero). Ranking improves on test: MRR +0.062 [+0.022, +0.114] and nDCG +0.045 [+0.016, +0.085], both significant. On dev the same comparison is not significant: MRR +0.022 [-0.069, +0.112] and nDCG +0.022 [-0.072, +0.115]. The ranking gain did not replicate, so the honest label is no proven benefit. The loop also costs about 20 grader calls (roughly 35 s) per question. The earlier chunk-1 test result (MRR +0.042) is superseded by this one.</p>
 <p>The ledger also says when a run was made from uncommitted code (its manifest records <code>git_dirty: true</code>). That is the same kind of honesty: state the caveat, do not hide it.</p>
 
 <h2>Common mistakes</h2>
@@ -221,6 +221,7 @@
   <li><b>Reading one metric alone.</b> Recall, MRR and nDCG measure different things. Report all three.</li>
   <li><b>Tuning on the test questions.</b> A set used to choose a method cannot also prove that method works. Hold some questions back.</li>
   <li><b>Quoting a headline from an earlier, easier set.</b> The gold-v1 reranking gain was significant there and did not hold on gold-v2. Quote the newest split, with its interval.</li>
+  <li><b>Trusting one split.</b> A gain on the test split that is absent on dev is not yet a result. The loop's gold-v2 ranking gain was significant on test and not on dev. Run the second split as a replication check before you claim a win.</li>
 </ul>
 
 <details><summary>Check yourself: why is the gold set written as page + quote and not as chunk ids?</summary><p>Chunk ids belong to one way of cutting papers, and they change when the chunker changes. A page and a verbatim quote name evidence in the source, so the same key works with any chunking method.</p></details>
@@ -229,7 +230,7 @@
 
 <details><summary>Check yourself: interval A is [0.45, 0.79] and interval B is [0.62, 0.91]. Can you conclude B is not better than A?</summary><p>No. The overlap says nothing decisive. Take each question's score for B minus A, bootstrap those differences, and check whether that interval excludes zero. Shared hard questions cancel out, so a real gap can be significant even when the separate intervals overlap.</p></details>
 
-<details><summary>Check yourself: why keep a test split when you already have a dev split?</summary><p>Dev is where you look while you improve, so the scores on it drift upward as you pick whatever looks best. The test split stays unseen until the final report, so it is the only check that an improvement is real. In this project, the gold-v1 reranking result looked significant, and the untouched gold-v2 test split was the check that corrected it.</p></details>
+<details><summary>Check yourself: why keep a test split when you already have a dev split?</summary><p>Dev is where you look while you improve, so the scores on it drift upward as you pick whatever looks best. The test split stays unseen until the final report, so it is the only check that an improvement is real. In this project, the gold-v1 reranking result looked significant, and the untouched gold-v2 test split was the check that corrected it. Later, the loop's ranking gain looked significant on test, and the dev split, run as a replication check, did not confirm it.</p></details>
 
 <footer class="pager"><a href="05-hybrid-and-reranking.html">&larr; Previous: hybrid search and reranking</a><a href="07-llm-graph-and-local-models.html">Next: the LLM graph and local models &rarr;</a></footer>
 </main>

@@ -58,7 +58,7 @@ Gold-v2 has 90 questions (dev 58, test 32), 53 of which do not name their paper,
 | Vector + rerank | 0.781 [0.64, 0.91] | 0.652 | 0.676 | 0.612 [0.48, 0.73] | 0.462 | 0.498 |
 | Hybrid + rerank | 0.812 [0.67, 0.92] | 0.630 | 0.666 | 0.741 [0.62, 0.84] | 0.546 | 0.588 |
 | Hybrid + rerank, grader off (control) | 0.812 [0.67, 0.92] | 0.630 | 0.666 | 0.741 [0.62, 0.84] | 0.546 | 0.588 |
-| Hybrid + rerank + verify loop (Qwen2.5 3B) | 0.812 [0.67, 0.92] | 0.672 | 0.696 | not run |
+| Hybrid + rerank + verify loop (Qwen2.5 3B), chunk-1 | 0.812 [0.67, 0.92] | 0.672 | 0.696 | not run (re-run on chunk-2, both splits: section 2d) |
 
 Paired differences (same questions; bootstrap of per-question differences; "sig" means the 95% interval excludes 0):
 
@@ -104,6 +104,24 @@ Paired bootstrap, chunk-2 minus chunk-1 (every interval includes zero):
 | BM25, test | -0.031 [-0.094, 0.000] | -0.016 [-0.037, 0.000] | -0.020 [-0.049, 0.000] |
 
 Reading: no change is distinguishable from zero, but nearly all point slightly down. That fits more distractor chunks (1,045 added) competing for the top 5. **gold-v2 contains no appendix questions on purpose, so it cannot show the benefit of the fix**; it only shows the cost, which is small. The fix widens what the index can answer; it does not raise these scores. A claim that it helps would need appendix questions in the gold set (not built). The ranking of retrievers and the section 2b conclusions are unchanged. The verify-loop numbers in 2b and 3 were measured on chunk-1 and were not re-run; the service now serves chunk-2.
+
+## 2d. Verify loop re-run on chunk-2, both splits (clean tree)
+
+The loop (Qwen2.5 3B grader, retrieve, grade, rewrite at most twice) was re-run on the chunk-2 index on **both** splits, from a clean tree (`git_dirty: false`), with the thermal guard (10 s rest per question, pause at 76 C). The control is the chunk-2 hybrid + rerank run from section 2c, so the only difference is the loop.
+
+| Split | Control recall / MRR / nDCG | Loop recall / MRR / nDCG |
+|---|---|---|
+| test (n=32) | 0.812 / 0.605 / 0.647 | 0.812 / 0.667 / 0.692 |
+| dev (n=58) | 0.724 / 0.534 / 0.575 | 0.741 / 0.556 / 0.598 |
+
+Paired bootstrap, loop minus control:
+
+| Split | recall | MRR | nDCG |
+|---|---|---|---|
+| test | +0.000 [0.000, 0.000] | **+0.062 [+0.022, +0.114]** | **+0.045 [+0.016, +0.085]** |
+| dev | +0.017 [-0.103, +0.155] | +0.022 [-0.069, +0.112] | +0.022 [-0.072, +0.115] |
+
+Reading: recall does not move on either split. The ranking gain that section 2b flagged as weak evidence is significant on test again, but **it does not replicate on dev**, where every interval includes zero. A gain that is significant on one split and absent on the other is consistent with chance plus a small real effect; we cannot tell which. We therefore report the loop as **no proven benefit**: no recall gain, an unreplicated ranking gain, and about 20 grader calls (about 35 s) per question. It stays in the project as a measured option, not as a default. (The earlier chunk-1 test result in 2b, +0.042 MRR, is superseded by this one; the dev split had never been run before.)
 
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
@@ -160,7 +178,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 
 1. Gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90) but its held-out test split has only 32 questions (intervals about plus or minus 0.12).
 2. The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2, so the v2 test split is not fully independent of that choice. The effect is probably small (model choice, not tuning of the loop), but it is not zero.
-3. About 21 paired comparisons were examined in section 2b. A borderline significant result (the loop's MRR/nDCG gain, lower bounds near 0) could be chance, and it is reported as weak evidence.
+3. About 21 paired comparisons were examined in section 2b. The loop's borderline test-split MRR/nDCG gain did not replicate on dev (section 2d), which supports reading it as chance or a very small effect.
 4. The chunker used to drop appendices and post-references sections; chunk-2 fixes that (section 2c), but no gold question exercises appendix content, so the benefit is unmeasured and the verify-loop numbers predate the fix. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.
 5. The two gold-v1 loop runs (section 3b) were made before the loop code was committed (`git_dirty: true`). The gold-v2 loop run in section 2b is clean and supersedes them as the headline.
 6. Docker/Qdrant server mode is untested (embedded mode used throughout).
