@@ -4,6 +4,30 @@ A research assistant over ML/AI papers. It serves verified, verbatim quotes with
 
 > **Status: retrieval, evals and the MCP/API edges are built.** Phases 0 to 13 have code in some state (see the table below). What is proven and what is not is listed in [Proven vs not proven](#proven-vs-not-proven). Architecture: [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md). Results ledger: [Doc/RESULTS.md](Doc/RESULTS.md). Guided diagram tour: [Doc/learn/index.html](Doc/learn/index.html). Plan: [Doc/PLAN.md](Doc/PLAN.md).
 
+## Core idea: deep research as an ongoing conversation (not built yet)
+
+The point of this project is research with depth, not one-shot lookup. The intended design:
+
+- **One expensive orchestrator holds the memory and the context.** It keeps the research thread: the user's goal, what has been asked, what was found, which claims are verified, and what is still open. The conversation is ongoing, so each question builds on the earlier ones.
+- **Cheap workers do the actual work.** The orchestrator breaks a question into sub-questions and hands each one to a cheaper worker (a small local model such as Qwen2.5 3B, or a Haiku-class model) with only the context that worker needs. A worker searches, grades, reads the verified quotes and returns a short finding with its citations. It does not carry the whole thread.
+- **Findings flow back into memory.** The orchestrator merges the workers' findings, checks every citation with the existing verifier, notes contradictions and gaps, and decides what to ask next. Nothing enters the report without a verified quote.
+
+**What exists today, and what does not.** Be clear about the gap:
+
+| Piece | Status |
+| --- | --- |
+| Verified retrieval (hybrid + rerank, quotes with page numbers, citation verifier) | Built and measured. This is the tool the workers would call. |
+| A single-question LangGraph loop (retrieve, grade, rewrite) | Built; its benefit is unproven (see results). |
+| Notes memory (`save_note`, `recall_notes`) | Built, but the chat client has to call it by hand. Nothing writes to it automatically. |
+| Job queue with retries and an approval pause | Built; only the live-feed job uses it. |
+| Conversation or session state across questions | **Not built.** Every `search` call is stateless. |
+| An orchestrator that plans and splits a question into sub-questions | **Not built.** |
+| Cheap workers that run sub-questions with scoped context and return cited findings | **Not built.** |
+| Merging findings, spotting contradictions and gaps, producing a cited report | **Not built.** |
+| Any measurement of depth (does the multi-step approach beat single-shot search?) | **Not built.** It would need its own eval, for example the decision-support pilot in `evals/decision/`. |
+
+Today the project is the foundation for this idea: a trustworthy, measured retrieval layer. It is not yet the deep-research system. Until the orchestrator and workers exist, the chat client (Claude) plays the orchestrator by hand: it keeps the conversation, calls `search_papers`, and writes the answer.
+
 ## Headline results
 
 Numbers are from the held-out gold-v2 split, passage level, k=5, against the frozen eval corpus `eval-snapshot-v1` (100 arXiv papers). Source: [Doc/RESULTS.md](Doc/RESULTS.md), section 2b. 95% intervals are bootstrap intervals over questions.
