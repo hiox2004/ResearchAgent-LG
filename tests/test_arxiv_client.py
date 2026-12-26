@@ -143,3 +143,14 @@ def test_search_passes_query_max_results_and_relevance_sort():
     assert search.sort_order.value == "descending"
     # Relevance order from arXiv is kept as-is: no re-sorting, no de-duplication.
     assert [p.arxiv_id for p in papers] == ["2005.11401", "2310.11511", "2312.10997"]
+
+
+def test_search_can_sort_by_last_updated_and_rejects_unknown_sort():
+    fake = FakeArxivClient([make_result(entry_id="http://arxiv.org/abs/2005.11401v4")])
+    client = ArxivClient(client=fake)
+
+    client.search("cat:cs.CL", max_results=1, sort_by="updated")
+
+    assert fake.received_search.sort_by.value == "lastUpdatedDate"
+    with pytest.raises(ValueError):
+        client.search("x", max_results=1, sort_by="popularity")

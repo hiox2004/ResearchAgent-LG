@@ -67,9 +67,11 @@ class FakeSearchClient:
     def __init__(self, papers: list[Paper]) -> None:
         self._papers = papers
         self.queries: list[tuple[str, int]] = []
+        self.sort_by = ""
 
-    def search(self, query: str, max_results: int) -> list[Paper]:
+    def search(self, query: str, max_results: int, sort_by: str = "relevance") -> list[Paper]:
         self.queries.append((query, max_results))
+        self.sort_by = sort_by
         return list(self._papers)
 
 
@@ -415,3 +417,10 @@ def test_digest_handles_naive_since(digest_setup):
     rows = weekly_digest(manifest, datetime(2026, 12, 13))
 
     assert len(rows) == 2
+
+
+def test_feed_asks_for_newest_first() -> None:
+    """The feed must sort newest-first, or a date window sees only a relevance sample."""
+    client = FakeSearchClient([])
+    fetch_recent(["cs.CL"], datetime(2026, 1, 1, tzinfo=UTC), 5, client)
+    assert client.sort_by == "updated"

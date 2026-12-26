@@ -51,7 +51,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 | 9 | MCP server | Done: stdio, token-protected HTTP, and OAuth 2.1 mode for web connectors (Doc/MCP.md, ADR 006). Tested locally with a 9-step smoke flow; not yet tried from Claude clients or claude.ai itself |
 | 10 | Async ingestion and notes memory | Done, on SQLite not Postgres (ADR 004): idempotent job queue with retries and approval pause, FTS notes. Not yet wired to a live ingest worker |
 | 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
-| 12 | Latest-updates feed | Built and tested offline with fakes (ADR 005); never run against live arXiv. HF papers, blogs and GitHub issues not built |
+| 12 | Latest-updates feed | Works against live arXiv (a 3-paper run added 3, the rerun added 0, frozen manifest untouched; ADR 005). Live papers are listed by `whats_new` but not yet chunked or indexed for search. HF papers, blogs and GitHub issues not built |
 | 13 | Decision-support evals | Pilot only: 10 agent-drafted questions and a scorer, no scores reported (needs human-written checklists) |
 
 ## Proven vs not proven
@@ -71,7 +71,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Docker/Qdrant server mode.** Only embedded Qdrant has been exercised.
 - **A connection from claude.ai.** The OAuth flow is tested with a client written for this project. Whether claude.ai accepts the metadata, registration response and token format is unverified.
 - **Connection from Claude Desktop or Claude Code.** The stdio setup is documented in [Doc/MCP.md](Doc/MCP.md) but has not been tried from those clients here.
-- **A live arXiv feed run.** The live feed is built and tested offline with fakes; it has never run against live arXiv.
+- **Searching live papers.** The live feed downloads and lists new papers (verified on a 3-paper run), but live papers are not yet chunked, indexed or searchable, and a full scheduled run has not been tried.
 - **Human review of the gold sets.** Gold-v1 and gold-v2 are agent-drafted and agent-audited.
 - **Decision-support scores.** Phase 13 is a pilot with no scores; it needs human-written pitfall checklists.
 - **How well chunk-2 serves appendix questions beyond a small check.** Measured only on 14 agent-drafted questions (Doc/RESULTS.md, section 2e); the main gold-v2 set has none.

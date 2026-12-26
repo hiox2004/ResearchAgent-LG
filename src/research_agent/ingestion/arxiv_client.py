@@ -109,15 +109,26 @@ class ArxivClient:
         log.info("arxiv_fetch_by_ids", count=len(papers))
         return papers
 
-    def search(self, query: str, max_results: int) -> list[Paper]:
-        """Return up to max_results papers matching the query, most relevant first."""
+    def search(self, query: str, max_results: int, sort_by: str = "relevance") -> list[Paper]:
+        """Return up to max_results papers matching the query.
+
+        sort_by is "relevance" (best matches first, the default, used to build the corpus)
+        or "updated" (most recently updated first, used by the live feed so that a date
+        window is applied to the newest papers instead of to a relevance-ranked sample).
+        """
+        criteria = {
+            "relevance": arxiv.SortCriterion.Relevance,
+            "updated": arxiv.SortCriterion.LastUpdatedDate,
+        }
+        if sort_by not in criteria:
+            raise ValueError(f"sort_by must be one of {sorted(criteria)}, got {sort_by!r}")
         # Concept: relevance sort. arXiv can sort by date or by relevance. We want the
         # best matches for a topic, so we sort by relevance, highest first. Descending
         # is the normal order for relevance.
         search = arxiv.Search(
             query=query,
             max_results=max_results,
-            sort_by=arxiv.SortCriterion.Relevance,
+            sort_by=criteria[sort_by],
             sort_order=arxiv.SortOrder.Descending,
         )
         # Design choice: we keep arXiv's order and do not remove duplicates. Ordering

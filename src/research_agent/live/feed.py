@@ -42,7 +42,7 @@ LIVE_SNAPSHOT_VERSION = "live"
 # method fits here. The real ArxivClient fits, and so does a fake in a test. Nothing
 # needs to inherit from anything, which keeps the test doubles simple.
 class PaperSearch(Protocol):
-    def search(self, query: str, max_results: int) -> list[Paper]: ...
+    def search(self, query: str, max_results: int, sort_by: str = ...) -> list[Paper]: ...
 
 
 # The shape of download_pdf(): (paper, destination folder, HTTP client) -> (path, sha256).
@@ -94,14 +94,15 @@ def fetch_recent(
     query = " OR ".join(f"cat:{category}" for category in categories)
     # Concept: the search runs through the injected client, so the 3 s delay between requests
     # is enforced by ArxivClient (and the arxiv library under it), not by this code.
-    papers = client.search(query, max_results=max_results)
+    papers = client.search(query, max_results=max_results, sort_by="updated")
     since_utc = _as_utc(since)
     # Concept: filter on `updated`, not `published`. A new version of an old paper is news
     # for the live corpus (ADR 001 says it becomes a new entry), and it shows up as a newer
     # `updated` date with an old `published` date.
-    # Design choice: we filter here rather than trusting arXiv's order, because the client
-    # sorts by relevance, not by date. The filter gives correct "newer than" results. The
-    # cost is that a window can miss papers when more than max_results match.
+    # Design choice: the search is sorted by last-updated date, newest first, so the newest
+    # max_results papers are the ones we look at. We still filter here rather than trusting the
+    # order alone. A window can still miss papers if more than max_results were updated in it;
+    # raise --max-results for busy windows.
     recent = [paper for paper in papers if _as_utc(paper.updated) >= since_utc]
     log.info("live_fetch_recent", categories=categories, returned=len(papers), recent=len(recent))
     return recent

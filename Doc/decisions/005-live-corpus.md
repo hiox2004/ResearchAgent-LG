@@ -49,10 +49,12 @@ future source types need no migration.
 
 ## Known limits
 
-- arXiv search sorts by relevance (the existing `ArxivClient.search`). The date window is applied
-  after the search, so a broad category query with `--max-results` too small can miss recent
-  papers. Raising `--max-results`, or adding a date sort to the client, fixes this. Neither is done
-  yet.
+- The first version sorted arXiv results by relevance and applied the date window afterwards, so a
+  7-day window over 10 results found 0 recent papers (seen in the first dry run on 2026-12-26). Fixed:
+  `ArxivClient.search(..., sort_by="updated")` sorts by last-updated date, newest first, and the feed
+  uses it. A window can still miss papers if more than `--max-results` were updated in it.
+- Live papers are downloaded and listed but not yet parsed, chunked or indexed, so `search_papers`
+  does not see them. Indexing them in a separate live collection is future work.
 - The digest reads the metadata files written by the feed. Papers stored without metadata show an
   empty title.
 
