@@ -16,7 +16,9 @@ and tested apart.
 Limits (honest):
 - The lockout counter lives in memory, per process, keyed by client IP. A restart clears it. A
   reverse proxy or tunnel makes every request come from the proxy's IP, so the lockout would
-  then lock everyone out together. We do NOT trust X-Forwarded-For (any caller can forge it).
+  then lock everyone out together. By default we key on the socket IP and ignore forwarded
+  headers (any caller can forge them). An operator behind a tunnel can opt in with
+  `trusted_proxy_header`, but only if the proxy overwrites that header. See ADR 006.
 - Passphrase verification is a single shared secret, not a user account system.
 """
 
@@ -231,8 +233,14 @@ def make_consent_routes(
     max_attempts: int = 5,
     lockout_seconds: int = 300,
     now: Callable[[], float] = time.monotonic,
+    trusted_proxy_header: str | None = None,
 ) -> list[Route]:
-    """Build GET /consent and POST /consent bound to one provider and one passphrase hash."""
+    """Build GET /consent and POST /consent bound to one provider and one passphrase hash.
+
+    `trusted_proxy_header` (default None) names a header, such as "X-Forwarded-For", that a
+    reverse proxy or tunnel sets. When it is set, the lockout is keyed on the first value of
+    that header. When it is None, or the header is absent or empty, the socket IP is used.
+    """
     # Concept: a per-process random secret. The CSRF token is an HMAC of the request id under
     # this secret, so a page from another site cannot forge a valid token: it cannot know the
     # secret. A restart invalidates old pages, which is acceptable for a consent screen.
@@ -243,6 +251,16 @@ def make_consent_routes(
         return hmac.new(server_secret, pending_id.encode("utf-8"), hashlib.sha256).hexdigest()
 
     def client_key(request: Request) -> str:
+        # Concept: a forwarded header is only a claim. It is read ONLY when the operator names it
+        # as trusted, because a direct caller can send any value. Taking the first comma-separated
+        # value follows the spec's "original client" convention. If the proxy appends rather than
+        # overwrites, a caller can forge that first value, so the operator must enable this only
+        # for a proxy that overwrites the header.
+        if trusted_proxy_header is not None:
+            raw = request.headers.get(trusted_proxy_header, "")
+            first = raw.split(",", 1)[0].strip()
+            if first:
+                return first
         return request.client.host if request.client else "unknown"
 
     def lock_remaining(key: str) -> float | None:

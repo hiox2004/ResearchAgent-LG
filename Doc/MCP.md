@@ -172,6 +172,31 @@ your passphrase.
 6. claude.ai opens the consent page on your server. Check the redirect host shown on the page,
    type your passphrase and approve. The connector then lists the tools.
 
+### Lockout behind a tunnel
+
+Five wrong passphrases lock the consent page for 5 minutes, per client address. Behind a tunnel
+every request may arrive from the same proxy address, so by default the lockout is keyed on the
+socket address and forwarded headers are ignored. A caller cannot dodge the lockout by sending a
+new header. If the lockout gets shared with real visitors, you can key it on the forwarded client
+address instead:
+
+```powershell
+uv run python scripts/serve_mcp.py --transport http --auth oauth --issuer-url https://<tunnel-host> --public-host <tunnel-host> --trusted-proxy-header X-Forwarded-For
+```
+
+Turn this on only if your tunnel or proxy **overwrites** `X-Forwarded-For` with the address it saw.
+The server uses the first value of the header. If the proxy appends to a header a caller sent, a
+caller can forge that first value and get a fresh lockout bucket for each try. When the header is
+absent or empty, the socket address is used.
+
+### Refresh-token reuse
+
+Refresh tokens rotate: each refresh returns a new refresh token and the old one stops working. If an
+old one is presented again, the server treats it as stolen. It deletes every access and refresh token
+from that authorization for that client, and refuses the request. Claude then has to be authorized
+again through the consent page. Tokens from other authorizations are not affected. An existing
+`data/oauth.db` is upgraded in place on start, so no reset is needed.
+
 ### Check it works
 
 With the server running, and the same passphrase available:
@@ -203,6 +228,10 @@ and exits with 1 if any step fails. Use the issuer URL as `--base-url`, the same
 - **Not tested:** a connection from claude.ai itself. We have not confirmed that claude.ai accepts
   this server's metadata, registration response or token format. The first real connection is the
   test that matters.
+- **Tested offline:** refresh-token reuse revokes the whole family (including tokens from later
+  rotations), leaves other authorizations working, and is not triggered by another client. The
+  lockout tests cover the socket-IP default, the forwarded-header opt-in, and a spoofed header that
+  is ignored by default.
 - **Not covered:** denial of service. Anyone who can reach the URL can send requests. The
   passphrase lockout limits guessing only, and the lockout counter resets when the server restarts.
 - **No TLS here.** The tunnel provides HTTPS. Do not expose the plain HTTP port directly.

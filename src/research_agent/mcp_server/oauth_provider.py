@@ -17,8 +17,9 @@ Security notes (honest):
 - Anyone can call dynamic registration, but a registered client gets nothing until the owner
   approves it on the consent page. The consent page must not be publicly reachable without
   the owner's own login, or this boundary is gone.
-- Refresh tokens rotate: a used refresh token is deleted. Reusing an old one simply fails.
-  We do not detect reuse and revoke the whole family, so that is a gap to close later.
+- Refresh tokens rotate. A used refresh token is kept, marked used, so that a replay is
+  recognised. Replaying one revokes the whole token family (every access and refresh token that
+  descends from the same authorization, for that client) and is refused. See ADR 006.
 - The static token (optional) is a single shared secret and never expires. It is compared in
   constant time, but it is only as strong as its length and secrecy.
 """
@@ -81,17 +82,34 @@ CREATE TABLE IF NOT EXISTS access_tokens (
     pair_id TEXT NOT NULL,
     client_id TEXT NOT NULL,
     data TEXT NOT NULL,
-    expires_at REAL NOT NULL
+    expires_at REAL NOT NULL,
+    family_id TEXT
 );
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     token_hash TEXT PRIMARY KEY,
     pair_id TEXT NOT NULL,
     client_id TEXT NOT NULL,
     data TEXT NOT NULL,
-    expires_at REAL NOT NULL
+    expires_at REAL NOT NULL,
+    family_id TEXT,
+    used INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS access_tokens_pair ON access_tokens (pair_id);
 CREATE INDEX IF NOT EXISTS refresh_tokens_pair ON refresh_tokens (pair_id);
+"""
+
+# Concept: columns added after the first release. CREATE TABLE IF NOT EXISTS does nothing to a
+# table that already exists, so an existing data/oauth.db needs these added by ALTER TABLE.
+# Each entry is (table, column, declaration). Only columns that are missing get added.
+_ADDED_COLUMNS = (
+    ("access_tokens", "family_id", "TEXT"),
+    ("refresh_tokens", "family_id", "TEXT"),
+    ("refresh_tokens", "used", "INTEGER NOT NULL DEFAULT 0"),
+)
+# Created after the migration, because the family_id column may not exist until then.
+_FAMILY_INDEXES = """
+CREATE INDEX IF NOT EXISTS access_tokens_family ON access_tokens (family_id);
+CREATE INDEX IF NOT EXISTS refresh_tokens_family ON refresh_tokens (family_id);
 """
 
 
@@ -166,6 +184,8 @@ class OwnerOAuthProvider:
         with closing(self._connect()) as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(_SCHEMA)
+            _migrate(conn)
+            conn.executescript(_FAMILY_INDEXES)
 
     def _connect(self) -> sqlite3.Connection:
         # isolation_level=None: we open transactions ourselves with BEGIN IMMEDIATE.
@@ -339,13 +359,22 @@ class OwnerOAuthProvider:
         self, client: OAuthClientInformationFull, refresh_token: str
     ) -> RefreshToken | None:
         now = time.time()
-        with closing(self._connect()) as conn:
+        with closing(self._connect()) as conn, _Transaction(conn):
             row = conn.execute(
-                "SELECT data FROM refresh_tokens WHERE token_hash = ? AND expires_at > ?",
+                "SELECT client_id, family_id, used, data FROM refresh_tokens "
+                "WHERE token_hash = ? AND expires_at > ?",
                 (_sha256(refresh_token), now),
             ).fetchone()
-        if row is None:
-            return None
+            if row is None:
+                return None
+            if row["used"]:
+                # Concept: reuse detection. A rotated refresh token was presented again, so
+                # either the client or a thief still holds the old copy. We cannot tell which,
+                # so the whole family is revoked. This returns None (no exception), so the
+                # revocation is committed; raising here would roll it back.
+                if row["client_id"] == client.client_id:
+                    _revoke_family(conn, row["family_id"], row["client_id"])
+                return None
         return RefreshToken(token=refresh_token, **json.loads(row["data"]))
 
     async def exchange_refresh_token(
@@ -355,31 +384,48 @@ class OwnerOAuthProvider:
         scopes: list[str],
     ) -> OAuthToken:
         now = time.time()
+        digest = _sha256(refresh_token.token)
+        token: OAuthToken | None = None  # stays None only on the reuse path below
         with closing(self._connect()) as conn, _Transaction(conn):
             self._purge(conn, now)
             row = conn.execute(
-                "SELECT pair_id FROM refresh_tokens "
+                "SELECT pair_id, family_id, used FROM refresh_tokens "
                 "WHERE token_hash = ? AND client_id = ? AND expires_at > ?",
-                (_sha256(refresh_token.token), refresh_token.client_id, now),
+                (digest, refresh_token.client_id, now),
             ).fetchone()
             if row is None:
                 raise TokenError(
                     "invalid_grant", "refresh token is unknown, expired, or already used"
                 )
-            if not set(scopes) <= set(refresh_token.scopes):
-                raise TokenError("invalid_scope", "requested scope was not granted to this token")
-            # Concept: rotation. The old refresh token and its access token (same pair_id) are
-            # deleted before the new pair is issued, so each refresh token works only once.
-            conn.execute("DELETE FROM refresh_tokens WHERE pair_id = ?", (row["pair_id"],))
-            conn.execute("DELETE FROM access_tokens WHERE pair_id = ?", (row["pair_id"],))
-            return _issue_tokens(
-                conn,
-                client_id=refresh_token.client_id,
-                scopes=scopes,
-                resource=refresh_token.resource,
-                subject=refresh_token.subject,
-                now=now,
+            if row["used"]:
+                # Concurrent replay: two requests presented the same token and this one lost
+                # the race. Same response as reuse in load_refresh_token.
+                _revoke_family(conn, row["family_id"], refresh_token.client_id)
+            else:
+                if not set(scopes) <= set(refresh_token.scopes):
+                    raise TokenError(
+                        "invalid_scope", "requested scope was not granted to this token"
+                    )
+                # Concept: rotation. The old refresh token is marked used (kept, so a replay can
+                # be recognised), and its access token (same pair_id) is deleted. The new pair
+                # joins the same family, so a later replay of the old token revokes all of it.
+                conn.execute("UPDATE refresh_tokens SET used = 1 WHERE token_hash = ?", (digest,))
+                conn.execute("DELETE FROM access_tokens WHERE pair_id = ?", (row["pair_id"],))
+                token = _issue_tokens(
+                    conn,
+                    client_id=refresh_token.client_id,
+                    scopes=scopes,
+                    resource=refresh_token.resource,
+                    subject=refresh_token.subject,
+                    now=now,
+                    family_id=row["family_id"],
+                )
+        if token is None:
+            # Raised after the transaction has committed, so the family revocation is kept.
+            raise TokenError(
+                "invalid_grant", "refresh token was already used; all its tokens were revoked"
             )
+        return token
 
     # ---- access tokens -----------------------------------------------------------------------
 
@@ -423,6 +469,35 @@ class OwnerOAuthProvider:
             conn.execute("DELETE FROM refresh_tokens WHERE pair_id = ?", (row["pair_id"],))
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add any column from _ADDED_COLUMNS that an older database file lacks. Safe to re-run.
+
+    Concept: SQLite's ALTER TABLE ADD COLUMN is cheap and keeps existing rows. Each old token
+    pair becomes its own family (family_id = pair_id). That is correct, because the old code
+    deleted used refresh tokens, so no old pair has a rotation chain to join.
+    """
+    for table, column, declaration in _ADDED_COLUMNS:
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column in existing:
+            continue
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
+        if column == "family_id":
+            conn.execute(f"UPDATE {table} SET family_id = pair_id WHERE family_id IS NULL")
+
+
+def _revoke_family(conn: sqlite3.Connection, family_id: str | None, client_id: str) -> None:
+    """Delete every access and refresh token of one client's family, used or not."""
+    # Concept: a family is the chain of tokens from one authorization: the first pair, then each
+    # rotation. Revoking it cuts off a thief who replayed an old token, and the legitimate
+    # client must authorize again. Only this client's tokens are touched.
+    conn.execute(
+        "DELETE FROM access_tokens WHERE family_id = ? AND client_id = ?", (family_id, client_id)
+    )
+    conn.execute(
+        "DELETE FROM refresh_tokens WHERE family_id = ? AND client_id = ?", (family_id, client_id)
+    )
+
+
 def _load_client(conn: sqlite3.Connection, client_id: str) -> OAuthClientInformationFull | None:
     row = conn.execute("SELECT json FROM clients WHERE client_id = ?", (client_id,)).fetchone()
     if row is None:
@@ -451,9 +526,16 @@ def _issue_tokens(
     resource: str | None,
     subject: str | None,
     now: float,
+    family_id: str | None = None,
 ) -> OAuthToken:
-    """Insert a new access and refresh token pair. Only their hashes reach the database."""
+    """Insert a new access and refresh token pair. Only their hashes reach the database.
+
+    A first pair (from an authorization code) starts a new family, so family_id defaults to the
+    new pair_id. A rotated pair passes the family_id of the token it replaces.
+    """
     pair_id = _new_secret()
+    if family_id is None:
+        family_id = pair_id
     access = _new_secret()
     refresh = _new_secret()
     # Concept: expiry is stored as int(now) + TTL, so it is never later than now + TTL.
@@ -474,25 +556,28 @@ def _issue_tokens(
         subject=subject,
     )
     conn.execute(
-        "INSERT INTO access_tokens (token_hash, pair_id, client_id, data, expires_at) "
-        "VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO access_tokens (token_hash, pair_id, client_id, data, expires_at, family_id) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
         (
             _sha256(access),
             pair_id,
             client_id,
             access_model.model_dump_json(exclude={"token"}),
             float(access_model.expires_at or 0),
+            family_id,
         ),
     )
     conn.execute(
-        "INSERT INTO refresh_tokens (token_hash, pair_id, client_id, data, expires_at) "
-        "VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO refresh_tokens "
+        "(token_hash, pair_id, client_id, data, expires_at, family_id, used) "
+        "VALUES (?, ?, ?, ?, ?, ?, 0)",
         (
             _sha256(refresh),
             pair_id,
             client_id,
             refresh_model.model_dump_json(exclude={"token"}),
             float(refresh_model.expires_at or 0),
+            family_id,
         ),
     )
     return OAuthToken(

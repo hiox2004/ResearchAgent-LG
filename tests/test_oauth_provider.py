@@ -16,7 +16,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from mcp.server.auth.provider import AuthorizationParams, RegistrationError, TokenError
+from mcp.server.auth.provider import (
+    AuthorizationParams,
+    RefreshToken,
+    RegistrationError,
+    TokenError,
+)
 from mcp.shared.auth import OAuthClientInformationFull
 from pydantic import AnyUrl
 
@@ -391,16 +396,140 @@ def test_refresh_rotation_kills_old_refresh_and_access_tokens(tmp_path: Path) ->
     new_access, new_refresh = asyncio.run(rotate())
 
     assert new_refresh != old_refresh
-    assert asyncio.run(provider.load_refresh_token(client, old_refresh)) is None
     assert asyncio.run(provider.load_access_token(old_access)) is None
     assert asyncio.run(provider.load_access_token(new_access)) is not None
     assert asyncio.run(provider.load_refresh_token(client, new_refresh)) is not None
+    # Replaying old_refresh is covered by the reuse tests below: it revokes the family.
 
-    async def reuse_old() -> None:
-        loaded = await provider.load_refresh_token(client, old_refresh)
-        assert loaded is None
 
-    asyncio.run(reuse_old())
+def _rotate(
+    provider: OwnerOAuthProvider, client: OAuthClientInformationFull, refresh: str
+) -> tuple[str, str]:
+    async def run() -> tuple[str, str]:
+        loaded = await provider.load_refresh_token(client, refresh)
+        assert loaded is not None
+        token = await provider.exchange_refresh_token(client, loaded, ["mcp"])
+        return token.access_token, token.refresh_token or ""
+
+    return asyncio.run(run())
+
+
+def test_reuse_of_rotated_refresh_token_revokes_whole_family(tmp_path: Path) -> None:
+    provider = _provider(tmp_path)
+    client = _client_info()
+    _register(provider, client)
+    a0, r0 = _issue_pair(provider, client)
+    a1, r1 = _rotate(provider, client, r0)
+    a2, r2 = _rotate(provider, client, r1)  # the family now has three pairs; only r2 is live
+
+    # A thief replays r0, an already-rotated token. The load call sees reuse and revokes.
+    assert asyncio.run(provider.load_refresh_token(client, r0)) is None
+
+    for access in (a0, a1, a2):
+        assert asyncio.run(provider.load_access_token(access)) is None
+    for refresh in (r0, r1, r2):
+        assert asyncio.run(provider.load_refresh_token(client, refresh)) is None
+
+
+def test_reuse_detected_at_exchange_revokes_family_and_raises(tmp_path: Path) -> None:
+    provider = _provider(tmp_path)
+    client = _client_info()
+    _register(provider, client)
+    _, r0 = _issue_pair(provider, client)
+    a1, r1 = _rotate(provider, client, r0)
+
+    async def replay() -> None:
+        # Build the token object as the SDK would after a successful load of the stale copy.
+        stale = RefreshToken(
+            token=r0, client_id="client-1", scopes=["mcp"], expires_at=int(START_TIME) + 99
+        )
+        with pytest.raises(TokenError) as info:
+            await provider.exchange_refresh_token(client, stale, ["mcp"])
+        assert info.value.error == "invalid_grant"
+
+    asyncio.run(replay())
+
+    # The raise must not roll back the revocation: the live token of the family is dead too.
+    assert asyncio.run(provider.load_access_token(a1)) is None
+    assert asyncio.run(provider.load_refresh_token(client, r1)) is None
+
+
+def test_reuse_leaves_other_families_working(tmp_path: Path) -> None:
+    provider = _provider(tmp_path)
+    client = _client_info()
+    _register(provider, client)
+    _, r0 = _issue_pair(provider, client)
+    _rotate(provider, client, r0)
+    other_access, other_refresh = _issue_pair(provider, client)  # a separate authorization
+
+    assert asyncio.run(provider.load_refresh_token(client, r0)) is None  # reuse
+
+    assert asyncio.run(provider.load_access_token(other_access)) is not None
+    assert asyncio.run(provider.load_refresh_token(client, other_refresh)) is not None
+
+
+def test_reuse_by_another_client_does_not_revoke_family(tmp_path: Path) -> None:
+    provider = _provider(tmp_path)
+    client = _client_info()
+    other = _client_info(client_id="client-2")
+    _register(provider, client)
+    _register(provider, other)
+    _, r0 = _issue_pair(provider, client)
+    a1, r1 = _rotate(provider, client, r0)
+
+    # client-2 presents client-1's used token. It is refused, and client-1's family is intact.
+    assert asyncio.run(provider.load_refresh_token(other, r0)) is None
+    assert asyncio.run(provider.load_access_token(a1)) is not None
+    assert asyncio.run(provider.load_refresh_token(client, r1)) is not None
+
+
+def test_migration_adds_family_columns_to_existing_database(
+    tmp_path: Path, clock: FakeClock
+) -> None:
+    # An old data/oauth.db: the token tables without family_id or used. Its one refresh token
+    # is live and was never rotated.
+    legacy = tmp_path / "oauth.sqlite"
+    conn = sqlite3.connect(legacy)
+    conn.executescript(
+        """
+        CREATE TABLE access_tokens (
+            token_hash TEXT PRIMARY KEY, pair_id TEXT NOT NULL, client_id TEXT NOT NULL,
+            data TEXT NOT NULL, expires_at REAL NOT NULL);
+        CREATE TABLE refresh_tokens (
+            token_hash TEXT PRIMARY KEY, pair_id TEXT NOT NULL, client_id TEXT NOT NULL,
+            data TEXT NOT NULL, expires_at REAL NOT NULL);
+        """
+    )
+    legacy_refresh = secrets.token_urlsafe(32)
+    legacy_data = RefreshToken(
+        token="unused", client_id="client-1", scopes=["mcp"], expires_at=int(START_TIME) + 3600
+    ).model_dump_json(exclude={"token"})
+    conn.execute(
+        "INSERT INTO refresh_tokens (token_hash, pair_id, client_id, data, expires_at) "
+        "VALUES (?, 'old-pair', 'client-1', ?, ?)",
+        (hashlib.sha256(legacy_refresh.encode()).hexdigest(), legacy_data, START_TIME + 3600),
+    )
+    conn.commit()
+    conn.close()
+
+    provider = _provider(tmp_path)  # runs the migration
+    _provider(tmp_path)  # running it again changes nothing and must not fail
+    client = _client_info()
+
+    conn = sqlite3.connect(legacy)
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(refresh_tokens)")}
+    family = conn.execute("SELECT family_id, used FROM refresh_tokens").fetchone()
+    conn.close()
+    assert {"family_id", "used"} <= columns
+    assert family == ("old-pair", 0)  # the legacy pair becomes its own family
+
+    # The legacy token still works, and its rotation joins the family, so a replay revokes it.
+    loaded = asyncio.run(provider.load_refresh_token(client, legacy_refresh))
+    assert loaded is not None
+    new_access, new_refresh = _rotate(provider, client, legacy_refresh)
+    assert asyncio.run(provider.load_refresh_token(client, legacy_refresh)) is None
+    assert asyncio.run(provider.load_access_token(new_access)) is None
+    assert asyncio.run(provider.load_refresh_token(client, new_refresh)) is None
 
 
 def test_refresh_exchange_rejects_scope_not_granted(tmp_path: Path) -> None:

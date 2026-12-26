@@ -61,8 +61,8 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Citation validity 165 of 165** on the 33 gold-v1 questions (hybrid + rerank, 165 evidence records). This is expected by construction, because evidence is copied from chunk text; it is a regression guard, not a quality claim.
 - **Tamper control: 66 of 66 corrupted records caught** (altered quote, wrong chunk hash, wrong PDF hash). The verifier can fail.
 - **Prompt-injection suite passes** (12 adversarial chunks). It tests the prompt framing and the absence of tool paths. It does not prove a real 3B model resists every attack.
-- **Tests and static checks pass, and CI is green on GitHub:** 524 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
-- **OAuth 2.1 flow works locally:** a 9-step smoke flow (discovery, 401 without a token, client registration, PKCE, consent, token, MCP call, refresh rotation, two refusals) passes against a live local server ([scripts/oauth_smoke.py](scripts/oauth_smoke.py); ADR 006).
+- **Tests and static checks pass, and CI is green on GitHub:** 600 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
+- **OAuth 2.1 flow works locally (now with refresh-token reuse detection that revokes the token family, and an opt-in trusted proxy header for the lockout):** a 9-step smoke flow (discovery, 401 without a token, client registration, PKCE, consent, token, MCP call, refresh rotation, two refusals) passes against a live local server ([scripts/oauth_smoke.py](scripts/oauth_smoke.py); ADR 006).
 - **Reproducibility of the build:** re-running fetch and chunking changes nothing (0 downloaded, 100 skipped; byte-identical manifest).
 
 **Not proven:**
@@ -71,7 +71,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Docker/Qdrant server mode.** Only embedded Qdrant has been exercised.
 - **A connection from claude.ai.** The OAuth flow is tested with a client written for this project. Whether claude.ai accepts the metadata, registration response and token format is unverified.
 - **Connection from Claude Desktop or Claude Code.** The stdio setup is documented in [Doc/MCP.md](Doc/MCP.md) but has not been tried from those clients here.
-- **A scheduled live run.** Live search works on a 3-paper run (305 chunks, verified quotes), but nothing schedules `update_live.py` and `index_live.py`, retrieval quality on live papers has no eval, and a long-running server needs a restart to see papers indexed after it started.
+- **A scheduled live run.** `scripts/live_cycle.py` does fetch + index + stamp in one command and running servers reload the live index when the stamp changes ([Doc/LIVE.md](Doc/LIVE.md), includes a `schtasks` example), but nothing is scheduled on this machine yet, and retrieval quality on live papers has no eval. Embedded Qdrant allows one process, so a scheduled index step fails while a server holds the lock.
 - **Human review of the gold sets.** Gold-v1 and gold-v2 are agent-drafted and agent-audited.
 - **Decision-support scores.** Phase 13 is a pilot with no scores; it needs human-written pitfall checklists.
 - **How well chunk-2 serves appendix questions beyond a small check.** Measured only on 14 agent-drafted questions (Doc/RESULTS.md, section 2e); the main gold-v2 set has none.

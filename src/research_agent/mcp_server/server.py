@@ -34,6 +34,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.routing import Route
 
 from research_agent.config import settings
+from research_agent.live.cycle import read_stamp
 from research_agent.live.digest import weekly_digest
 from research_agent.memory.notes import NotesStore
 from research_agent.provenance.corpus_manifest import load_manifest
@@ -121,6 +122,45 @@ class _LazyService:
             return self._service
 
 
+class _StampedLazyService:
+    """Builds the live ResearchService on first use, and again whenever the live index changes.
+
+    Concept: hot reload. The daily cycle writes data/live/index_stamp.txt when it adds vectors.
+    Each tool call reads that small file first. If the stamp differs from the one seen when the
+    service was built, the cached service is dropped and rebuilt, so a running server sees new
+    papers without a restart. The frozen service keeps the plain _LazyService: it never changes.
+    """
+
+    def __init__(self, factory: ServiceFactory, stamp_reader: Callable[[], str | None]) -> None:
+        self._factory = factory
+        self._stamp_reader = stamp_reader
+        self._service: ResearchService | None = None
+        self._built_stamp: str | None = None
+        self._lock = threading.Lock()
+
+    def get(self) -> ResearchService:
+        with self._lock:
+            stamp = self._stamp_reader()
+            if self._service is not None and stamp != self._built_stamp:
+                self._service = None
+            if self._service is None:
+                try:
+                    service = self._factory()
+                except LiveCorpusEmpty:
+                    raise
+                except Exception as exc:
+                    raise RuntimeError(
+                        "research service could not be built: "
+                        f"{exc}. Build the corpus, chunks and index first "
+                        "(see Doc/MCP.md, prerequisites)."
+                    ) from exc
+                # Concept: the stamp is read before the build, so an index change during the build
+                # makes the next call rebuild again instead of serving a half-old view.
+                self._service = service
+                self._built_stamp = stamp
+            return self._service
+
+
 def _clean_question(question: str) -> str:
     """Trim the question and reject empty or over-long input with a clear message."""
     cleaned = question.strip()
@@ -178,6 +218,7 @@ def create_server(
     auth_provider: OAuthAuthorizationServerProvider[Any, Any, Any] | None = None,
     extra_routes: list[Route] | None = None,
     live_service_factory: ServiceFactory = build_live_service,
+    live_stamp_reader: Callable[[], str | None] | None = None,
 ) -> FastMCP:
     """Return a FastMCP app with the tools registered.
 
@@ -200,7 +241,10 @@ def create_server(
     lazy = _LazyService(service_factory)
     # Concept: a second lazy service for the live corpus. It is built only when search_live is
     # first called, so a client that only searches the frozen corpus never pays for it.
-    live_lazy = _LazyService(live_service_factory)
+    # Concept: the live service reloads when the index stamp changes (see _StampedLazyService).
+    # The default reader looks at the data folder from settings; tests pass their own.
+    stamp_reader = live_stamp_reader or (lambda: read_stamp(settings.data_dir))
+    live_lazy = _StampedLazyService(live_service_factory, stamp_reader)
     # Concept: notes are the USER'S own text in a separate SQLite file. They never enter the
     # paper index, so a note can never be mistaken for a cited source.
     notes_holder: list[NotesStore] = []

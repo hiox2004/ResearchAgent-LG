@@ -90,13 +90,19 @@ def provider() -> FakeProvider:
     return p
 
 
-def _client(provider: FakeProvider, pass_hash: str, clock: Clock | None = None) -> TestClient:
+def _client(
+    provider: FakeProvider,
+    pass_hash: str,
+    clock: Clock | None = None,
+    trusted_proxy_header: str | None = None,
+) -> TestClient:
     routes = make_consent_routes(
         provider,
         pass_hash,
         max_attempts=5,
         lockout_seconds=300,
         now=clock if clock is not None else Clock(),
+        trusted_proxy_header=trusted_proxy_header,
     )
     app = Starlette(routes=routes)
     return TestClient(app, follow_redirects=False)
@@ -319,6 +325,68 @@ def test_failures_outside_window_do_not_accumulate(provider: FakeProvider, pass_
     clock.t += 301  # the old failures have aged out of the window
     assert client.post("/consent", data=_form(csrf, passphrase=WRONG)).status_code == 401
     assert client.post("/consent", data=_form(csrf)).status_code == 303
+
+
+# --- Lockout key: socket IP by default, forwarded header only when trusted --------------------
+
+
+def _wrong_with_header(client: TestClient, csrf: str, value: str | None) -> int:
+    headers = {"X-Forwarded-For": value} if value is not None else {}
+    return client.post("/consent", data=_form(csrf, passphrase=WRONG), headers=headers).status_code
+
+
+def test_default_lockout_ignores_forwarded_header(provider: FakeProvider, pass_hash: str) -> None:
+    # Concept: by default a forwarded header is not evidence of anything. Rotating it per attempt
+    # must not dodge the lockout, because the socket IP (the same for every attempt) is the key.
+    client = _client(provider, pass_hash)
+    csrf = _csrf(client)
+    for i in range(5):
+        assert _wrong_with_header(client, csrf, f"198.51.100.{i}") == 401
+    assert _wrong_with_header(client, csrf, "203.0.113.200") == 429
+    assert client.post("/consent", data=_form(csrf)).status_code == 429
+
+
+def test_trusted_header_keys_lockout_per_forwarded_client(
+    provider: FakeProvider, pass_hash: str
+) -> None:
+    client = _client(provider, pass_hash, trusted_proxy_header="X-Forwarded-For")
+    csrf = _csrf(client)
+    for _ in range(5):
+        _wrong_with_header(client, csrf, "203.0.113.7")
+    assert _wrong_with_header(client, csrf, "203.0.113.7") == 429
+    # A different forwarded client is not locked out by the first client's failures.
+    r = client.post("/consent", data=_form(csrf), headers={"X-Forwarded-For": "198.51.100.9"})
+    assert r.status_code == 303
+    assert provider.approved == [PENDING]
+
+
+def test_trusted_header_uses_first_value_of_list(provider: FakeProvider, pass_hash: str) -> None:
+    client = _client(provider, pass_hash, trusted_proxy_header="X-Forwarded-For")
+    csrf = _csrf(client)
+    for _ in range(5):
+        _wrong_with_header(client, csrf, "203.0.113.7, 10.0.0.1")
+    # Same first value, different trailing hops: same lockout bucket.
+    assert _wrong_with_header(client, csrf, "203.0.113.7") == 429
+
+
+def test_trusted_header_absent_falls_back_to_socket_ip(
+    provider: FakeProvider, pass_hash: str
+) -> None:
+    client = _client(provider, pass_hash, trusted_proxy_header="X-Forwarded-For")
+    csrf = _csrf(client)
+    for _ in range(5):
+        _wrong_with_header(client, csrf, None)
+    assert _wrong_with_header(client, csrf, None) == 429
+    # An empty header value is also treated as absent.
+    assert _wrong_with_header(client, csrf, "") == 429
+
+
+def test_trusted_header_name_is_case_insensitive(provider: FakeProvider, pass_hash: str) -> None:
+    client = _client(provider, pass_hash, trusted_proxy_header="x-forwarded-for")
+    csrf = _csrf(client)
+    for _ in range(5):
+        _wrong_with_header(client, csrf, "203.0.113.7")
+    assert _wrong_with_header(client, csrf, "203.0.113.7") == 429
 
 
 # --- Deny ------------------------------------------------------------------------------------

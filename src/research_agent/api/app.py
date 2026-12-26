@@ -32,6 +32,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
+from research_agent.config import settings
+from research_agent.live.cycle import read_stamp
 from research_agent.observability.logs import bind_request_id, get_logger
 from research_agent.service.core import PaperInfo, ResearchService, SearchResult
 from research_agent.service.factory import LiveCorpusEmpty, build_live_service, build_service
@@ -53,6 +55,16 @@ DEFAULT_REQUEST_TIMEOUT_S = 60.0
 # Maps HTTP status codes raised by Starlette (for example 404 for an unknown path) to the
 # error codes of our shape. Any status not listed becomes "http_error".
 _HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
+
+# Concept: the reader of the live index stamp. Production reads data/live/index_stamp.txt; a test
+# passes a function that returns whatever stamp it wants, so the "index changed" case is easy to
+# simulate without touching disk.
+LiveStampReader = Callable[[], str | None]
+
+
+def _default_live_stamp() -> str | None:
+    return read_stamp(settings.data_dir)
+
 
 T = TypeVar("T")
 
@@ -116,6 +128,16 @@ def _get_or_build_service(app: FastAPI, live: bool = False) -> ResearchService:
     # Concept: a lock. Two requests can arrive at the same moment before the service exists.
     # The lock makes the second one wait, so the expensive build runs only once.
     with lock:
+        stamp: str | None = None
+        if live:
+            # Concept: hot reload. The live index can change while the server runs (the daily
+            # cycle adds papers). Each request reads the small stamp file. If it differs from the
+            # stamp seen when the live service was built, the cached service is dropped and built
+            # again. The frozen service below is never checked, so it is cached as before.
+            stamp = app.state.live_stamp_reader()
+            if app.state.live_service is not None and stamp != app.state.live_built_stamp:
+                log.info("live_service_reload", old=app.state.live_built_stamp, new=stamp)
+                app.state.live_service = None
         current = app.state.live_service if live else app.state.service
         if current is None:
             factory = app.state.live_service_factory if live else app.state.service_factory
@@ -133,6 +155,9 @@ def _get_or_build_service(app: FastAPI, live: bool = False) -> ResearchService:
                 ) from exc
             if live:
                 app.state.live_service = current
+                # Concept: the stamp is read before the build starts. If the index changes during
+                # the build, the stored stamp is already old, so the next request rebuilds again.
+                app.state.live_built_stamp = stamp
             else:
                 app.state.service = current
         return current  # type: ignore[no-any-return]
@@ -189,6 +214,7 @@ def create_app(
     service_factory: Callable[[], ResearchService] = build_service,
     request_timeout_s: float | None = None,
     live_service_factory: Callable[[], ResearchService] = build_live_service,
+    live_stamp_reader: LiveStampReader = _default_live_stamp,
 ) -> FastAPI:
     """Build the app. Tests pass fake factories; production uses the real builders."""
     # Concept: an application factory is a function that returns a new app each time. Tests can
@@ -203,6 +229,9 @@ def create_app(
     app.state.live_service_factory = live_service_factory
     app.state.live_service = None
     app.state.live_build_lock = threading.Lock()
+    # Concept: the stamp the live service was built from. None until the first build.
+    app.state.live_stamp_reader = live_stamp_reader
+    app.state.live_built_stamp = None
     app.state.request_timeout_s = (
         request_timeout_s if request_timeout_s is not None else _timeout_from_env()
     )

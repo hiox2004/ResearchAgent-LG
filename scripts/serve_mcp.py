@@ -39,6 +39,15 @@ def main() -> None:
     parser.add_argument(
         "--issuer-url", help="public https URL of this server (OAuth mode), e.g. your tunnel"
     )
+    parser.add_argument(
+        "--trusted-proxy-header",
+        default=None,
+        help=(
+            "OAuth mode only: key the consent lockout on the first value of this header "
+            '(e.g. "X-Forwarded-For") instead of the socket IP. Set it only when your '
+            "tunnel or proxy overwrites the header. Default: socket IP."
+        ),
+    )
     parser.add_argument("--hash-passphrase", action="store_true")
     args = parser.parse_args()
 
@@ -139,7 +148,9 @@ def _run_oauth(args: argparse.Namespace, security: TransportSecuritySettings) ->
         auth_settings=auth,
         auth_provider=provider,
         extra_routes=[
-            *make_consent_routes(provider, passphrase_hash),
+            *make_consent_routes(
+                provider, passphrase_hash, trusted_proxy_header=args.trusted_proxy_header
+            ),
             Route("/health", health, methods=["GET"]),
         ],
     )

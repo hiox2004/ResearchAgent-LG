@@ -40,6 +40,24 @@ table, and no sign-up flow.
   SQLite (`data/oauth.db`) as hashes. A copy of the database does not reveal a usable token.
 - **Short-lived access tokens and rotating refresh tokens.** Access tokens expire quickly. Each
   refresh returns a new refresh token, and the old one stops working.
+- **Refresh-token reuse is treated as theft.** Every token pair belongs to a *family*: the first
+  pair from an authorization code starts it, and each rotation joins it (`family_id` column on
+  both token tables). A rotated refresh token is kept and marked `used`, not deleted. If a used
+  token is presented again, the server deletes every access and refresh token of that family for
+  that client, then refuses the request with `invalid_grant`. The legitimate client, and the thief,
+  must both authorize again. Reuse is detected in two places: when the token is loaded, and when it
+  is exchanged (for two requests that race on the same token). The check runs only for the same
+  client, so another client cannot use a stolen token to revoke someone else's family. Other
+  families are not touched. An existing `data/oauth.db` is migrated on start: the missing columns
+  are added, and each existing token pair becomes its own family. The migration is safe to repeat.
+- **Lockout is keyed on a client address, optionally from a trusted proxy header.** The default
+  key is the socket address, and forwarded headers are ignored, so a caller cannot dodge the
+  lockout by sending a new header on each try. Behind a tunnel, every request may share the proxy's
+  address, so the owner can opt in with `--trusted-proxy-header X-Forwarded-For` (or the
+  `trusted_proxy_header` argument). The key is then the first value of that header. If the header
+  is absent or empty, the socket address is used. The opt-in is safe only if the proxy overwrites
+  the header with the address it saw. If the proxy appends to a header that a caller sent, the
+  first value is the caller's own, and the caller can rotate it to get a fresh lockout bucket.
 
 The implementation is split across `oauth_provider.py` (the SQLite store, registration, PKCE
 checks, rotation) and `consent.py` (the consent page, CSRF, lockout). `scripts/serve_mcp.py` wires
@@ -54,11 +72,12 @@ them in with `--auth oauth --issuer-url https://<host>`. The end-to-end check is
   for example one that imitates claude.ai. Mitigations: the consent page shows the redirect host
   so the owner can see where the code would go. All client-supplied text is escaped before it is
   shown. Approval needs the passphrase. Wrong passphrases lock out further attempts.
-- **Passphrase guessing.** A lockout counter limits guesses per client address. Passphrase
-  verification uses scrypt, which is slow for an attacker, and a constant-time comparison.
+- **Passphrase guessing.** A lockout counter limits guesses per client address (the socket
+  address, or the trusted proxy header when the owner has enabled it). Passphrase verification uses
+  scrypt, which is slow for an attacker, and a constant-time comparison.
 - **Token theft.** A stolen access token works only until it expires. Revocation (deleting
-  `data/oauth.db`, or the revoke endpoint) cuts off all tokens at once. Refresh rotation means a
-  replayed refresh token is refused.
+  `data/oauth.db`, or the revoke endpoint) cuts off all tokens at once. A replayed refresh token
+  is refused, and its whole family is revoked, so a thief's copies of the family die with it.
 - **Code interception.** PKCE stops a code from being redeemed without the verifier. Codes are
   single-use and short-lived.
 - **Denial of service: not addressed.** Anyone who can reach the URL can send many requests. The
@@ -99,8 +118,8 @@ them in with `--auth oauth --issuer-url https://<host>`. The end-to-end check is
 
 ## Further limits found while building
 
-- **Lockout is per client IP and in memory.** Behind a tunnel every request may share the proxy's address, so an attacker's failed guesses can lock the owner out for the lockout window (default 5 minutes). It resets on restart. Forwarded-for headers are deliberately not trusted.
-- **Refresh-token reuse is not treated as theft.** A used, rotated refresh token just fails; the whole token family is not revoked.
+- **The lockout counter is in memory.** It resets on restart. The trusted-header opt-in depends on
+  the proxy overwriting that header, which the server cannot check.
 - **Refresh tokens slide:** each rotation grants a fresh 30-day lifetime, so an active client never has to log in again unless revoked.
 - **The static token, if set, never expires.**
 - **SQLite calls are synchronous inside async handlers.** Fine for one owner; not for load.
