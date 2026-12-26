@@ -1,8 +1,8 @@
 """FastAPI application factory for the research agent's HTTP API.
 
-What: `create_app()` returns a FastAPI app with three endpoints (GET /health, GET /papers,
-POST /search), a middleware that gives every request an id, and one error shape for every
-failure.
+What: `create_app()` returns a FastAPI app with four endpoints (GET /health, GET /papers,
+POST /search, and POST /search/live for recently added papers), a middleware that gives every
+request an id, and one error shape for every failure.
 
 Why: the HTTP edge must stay thin and predictable. Three things need care here: the sync
 retrieval code must not block the event loop, one slow question must not hang a connection
@@ -34,7 +34,7 @@ from starlette.responses import Response
 
 from research_agent.observability.logs import bind_request_id, get_logger
 from research_agent.service.core import PaperInfo, ResearchService, SearchResult
-from research_agent.service.factory import build_service
+from research_agent.service.factory import LiveCorpusEmpty, build_live_service, build_service
 
 log = get_logger(__name__)
 
@@ -105,24 +105,42 @@ def _error_response(status_code: int, code: str, message: str, request_id: str) 
     )
 
 
-def _get_or_build_service(app: FastAPI) -> ResearchService:
-    """Return the shared service, building it on first use. Runs in a worker thread."""
+def _get_or_build_service(app: FastAPI, live: bool = False) -> ResearchService:
+    """Return the shared service for the frozen (default) or live corpus, building it on first use.
+
+    Runs in a worker thread.
+    """
+    # Concept: two slots, two locks. The frozen and live services are built independently, so
+    # a slow live build never holds up a frozen search, and each one is built at most once.
+    lock = app.state.live_build_lock if live else app.state.build_lock
     # Concept: a lock. Two requests can arrive at the same moment before the service exists.
     # The lock makes the second one wait, so the expensive build runs only once.
-    with app.state.build_lock:
-        if app.state.service is None:
+    with lock:
+        current = app.state.live_service if live else app.state.service
+        if current is None:
+            factory = app.state.live_service_factory if live else app.state.service_factory
             try:
-                app.state.service = app.state.service_factory()
+                current = factory()
+            except LiveCorpusEmpty as exc:
+                # Not an outage: nothing has been indexed yet. The message says what to run.
+                # Nothing is cached, so the next request tries again after indexing.
+                raise ApiError(503, "live_corpus_empty", str(exc)) from exc
             except Exception as exc:
                 # The traceback goes to the server log only. The client gets a short message.
-                log.exception("service_build_failed")
+                log.exception("service_build_failed", live=live)
                 raise ApiError(
                     503, "service_unavailable", "The search service is not ready. Try again later."
                 ) from exc
-        return app.state.service  # type: ignore[no-any-return]
+            if live:
+                app.state.live_service = current
+            else:
+                app.state.service = current
+        return current  # type: ignore[no-any-return]
 
 
-async def _run_service(request: Request, call: Callable[[ResearchService], T]) -> T:
+async def _run_service(
+    request: Request, call: Callable[[ResearchService], T], live: bool = False
+) -> T:
     """Build (if needed) and call the service, in a worker thread, under the request timeout."""
     app = request.app
     timeout: float = app.state.request_timeout_s
@@ -131,7 +149,7 @@ async def _run_service(request: Request, call: Callable[[ResearchService], T]) -
         # Concept: the service is synchronous (retrieval and models are blocking code). Calling
         # it directly inside an `async def` would freeze the event loop, so every other request
         # would wait too. run_in_threadpool moves the blocking call to a worker thread.
-        service = await run_in_threadpool(_get_or_build_service, app)
+        service = await run_in_threadpool(_get_or_build_service, app, live)
         return await run_in_threadpool(call, service)
 
     try:
@@ -170,8 +188,9 @@ async def _http_handler(request: Request, exc: Any) -> JSONResponse:
 def create_app(
     service_factory: Callable[[], ResearchService] = build_service,
     request_timeout_s: float | None = None,
+    live_service_factory: Callable[[], ResearchService] = build_live_service,
 ) -> FastAPI:
-    """Build the app. Tests pass a fake factory; production uses the real build_service."""
+    """Build the app. Tests pass fake factories; production uses the real builders."""
     # Concept: an application factory is a function that returns a new app each time. Tests can
     # create many apps with different fakes, and nothing is shared between them except what
     # each one stores on its own `app.state`.
@@ -179,6 +198,11 @@ def create_app(
     app.state.service_factory = service_factory
     app.state.service = None  # built lazily on the first request that needs it
     app.state.build_lock = threading.Lock()
+    # Concept: the live corpus is a second, separately built service with its own lock, so the
+    # frozen /search and the live /search/live never wait on each other's build.
+    app.state.live_service_factory = live_service_factory
+    app.state.live_service = None
+    app.state.live_build_lock = threading.Lock()
     app.state.request_timeout_s = (
         request_timeout_s if request_timeout_s is not None else _timeout_from_env()
     )
@@ -237,6 +261,17 @@ def create_app(
         return await _run_service(
             request,
             lambda service: service.search(body.question, body.k, rid),
+        )
+
+    @app.post("/search/live", response_model=SearchResult)
+    async def search_live(body: SearchRequest, request: Request) -> SearchResult:
+        # Concept: the same body, the same response and the same id handling as /search. The only
+        # difference is which corpus is searched: recently added papers, not the frozen eval set.
+        rid = _request_id(request)
+        return await _run_service(
+            request,
+            lambda service: service.search(body.question, body.k, rid),
+            live=True,
         )
 
     return app

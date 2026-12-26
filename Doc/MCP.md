@@ -206,3 +206,5 @@ and exits with 1 if any step fails. Use the issuer URL as `--base-url`, the same
 - **Not covered:** denial of service. Anyone who can reach the URL can send requests. The
   passphrase lockout limits guessing only, and the lockout counter resets when the server restarts.
 - **No TLS here.** The tunnel provides HTTPS. Do not expose the plain HTTP port directly.
+
+- `search_live(question, k)`: like `search_papers` but over recently added papers from the live feed (a separate index, never the frozen evaluation corpus). Build it with `uv run python scripts/update_live.py` then `uv run python scripts/index_live.py`. It returns a clear error until papers are indexed, and a running server must be restarted to see papers indexed after it started. The HTTP API has the same thing at `POST /search/live`.

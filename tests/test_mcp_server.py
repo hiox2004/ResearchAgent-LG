@@ -8,6 +8,7 @@ How it fits: calls FastMCP's in-memory list_tools/call_tool, so no stdio process
 """
 
 import asyncio
+import re
 from typing import Any
 
 import pytest
@@ -21,6 +22,7 @@ from research_agent.mcp_server.server import (
 )
 from research_agent.schemas import Evidence
 from research_agent.service.core import PaperInfo, SearchResult, VerifiedEvidence
+from research_agent.service.factory import LiveCorpusEmpty
 
 QUOTE = "Retrieval-augmented generation combines a retriever with a generator."
 
@@ -87,6 +89,7 @@ def test_both_tools_listed_with_descriptions() -> None:
     tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
     assert set(tools) == {
         "search_papers",
+        "search_live",
         "list_corpus",
         "save_note",
         "recall_notes",
@@ -235,3 +238,98 @@ def test_notes_round_trip_and_whats_new_without_feed(tmp_path: Any) -> None:
     found = _call(mcp, "recall_notes", {"query": "hybrid"})
     assert found["count"] == 1
     assert _call(mcp, "whats_new", {})["count"] == 0
+
+
+# --- Live corpus: search_live ------------------------------------------------------------------
+
+LIVE_EMPTY_MESSAGE = "No live papers indexed: run scripts/update_live.py then scripts/index_live.py"
+
+
+class FakeLiveService(FakeService):
+    """Stands in for the live ResearchService. Same contract, its own call log."""
+
+
+def _make_live(
+    live: FakeLiveService | None = None,
+    frozen: FakeService | None = None,
+) -> tuple[Any, FakeService, FakeLiveService]:
+    frozen_fake = frozen if frozen is not None else FakeService()
+    live_fake = live if live is not None else FakeLiveService()
+    mcp = create_server(lambda: frozen_fake, live_service_factory=lambda: live_fake)
+    return mcp, frozen_fake, live_fake
+
+
+def test_search_live_returns_the_same_fields_as_search_papers() -> None:
+    mcp, frozen, live = _make_live()
+    frozen_out = _call(mcp, "search_papers", {"question": "What is new?", "k": 3})
+    live_out = _call(mcp, "search_live", {"question": "What is new?", "k": 3})
+    # Same keys, same hit formatting, same verified flag and failure reasons.
+    assert set(live_out) == set(frozen_out)
+    assert live_out["hits"] == frozen_out["hits"]
+    assert live_out["hits"][1]["verified"] is False
+    assert live_out["hits"][1]["failures"] == ["quote not found in chunk"]
+    assert live_out["hits"][0]["quote"] == QUOTE
+    assert "untrusted" in live_out["note"]
+    assert live_out["k_used"] == 3
+    assert live.search_calls == [("What is new?", 3)]
+
+
+def test_search_live_does_not_touch_the_frozen_service() -> None:
+    mcp, frozen, live = _make_live()
+    _call(mcp, "search_live", {"question": "rag"})
+    assert frozen.search_calls == []
+    assert live.search_calls == [("rag", 5)]
+
+
+def test_search_live_clamps_k_and_trims_the_question() -> None:
+    mcp, _, live = _make_live()
+    out = _call(mcp, "search_live", {"question": "   new rag  ", "k": 999})
+    assert out["k_used"] == K_MAX
+    assert live.search_calls == [("new rag", K_MAX)]
+
+
+@pytest.mark.parametrize("bad", ["", "   \n\t "])
+def test_search_live_empty_question_is_an_error(bad: str) -> None:
+    mcp, _, live = _make_live()
+    with pytest.raises(ToolError, match="question must not be empty"):
+        asyncio.run(mcp.call_tool("search_live", {"question": bad}))
+    assert live.search_calls == []
+
+
+def test_search_live_too_long_question_is_an_error() -> None:
+    mcp, _, live = _make_live()
+    with pytest.raises(ToolError, match=f"limit is {MAX_QUESTION_CHARS}"):
+        asyncio.run(mcp.call_tool("search_live", {"question": "x" * (MAX_QUESTION_CHARS + 1)}))
+    assert live.search_calls == []
+
+
+def test_search_live_requires_question_argument() -> None:
+    mcp, _, _ = _make_live()
+    with pytest.raises(ToolError):
+        asyncio.run(mcp.call_tool("search_live", {}))
+
+
+def test_search_live_empty_corpus_is_a_tool_error_with_the_message() -> None:
+    def empty() -> FakeLiveService:
+        raise LiveCorpusEmpty(LIVE_EMPTY_MESSAGE)
+
+    mcp = create_server(lambda: FakeService(), live_service_factory=empty)
+    with pytest.raises(ToolError, match=re.escape(LIVE_EMPTY_MESSAGE)):
+        asyncio.run(mcp.call_tool("search_live", {"question": "anything"}))
+
+
+def test_search_live_service_is_built_lazily_and_once() -> None:
+    builds: list[int] = []
+    live = FakeLiveService()
+
+    def factory() -> FakeLiveService:
+        builds.append(1)
+        return live
+
+    mcp = create_server(lambda: FakeService(), live_service_factory=factory)
+    assert builds == []  # server start must not build the live service
+    _call(mcp, "list_corpus", {})  # frozen tools never build the live service
+    assert builds == []
+    _call(mcp, "search_live", {"question": "rag"})
+    _call(mcp, "search_live", {"question": "rag again"})
+    assert builds == [1]

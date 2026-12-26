@@ -53,8 +53,10 @@ future source types need no migration.
   7-day window over 10 results found 0 recent papers (seen in the first dry run on 2026-12-26). Fixed:
   `ArxivClient.search(..., sort_by="updated")` sorts by last-updated date, newest first, and the feed
   uses it. A window can still miss papers if more than `--max-results` were updated in it.
-- Live papers are downloaded and listed but not yet parsed, chunked or indexed, so `search_papers`
-  does not see them. Indexing them in a separate live collection is future work.
+- Live papers are indexed by `scripts/index_live.py` into their own collection
+  (`live__<embedder>__<chunker>`) and searched through `search_live` / `POST /search/live`, never
+  through `search_papers`. A server that already built the live service must be restarted to see
+  papers indexed later. There is no eval for retrieval quality on live papers.
 - The digest reads the metadata files written by the feed. Papers stored without metadata show an
   empty title.
 

@@ -44,11 +44,31 @@ def collection_name(embedding_model: str, chunker_version: str) -> str:
 # to a server over HTTP or stores files in a local folder. "Embedded" mode needs no
 # Docker and works in tests and on a laptop. "Server" mode (docker-compose.yml) is the
 # same code pointed at a running Qdrant, which is what a shared or production setup uses.
+def live_collection_name(embedding_model: str, chunker_version: str) -> str:
+    """Collection for the LIVE corpus, e.g. 'live__BAAI_bge-small-en-v1_5__chunk-2'.
+
+    Concept: separate collections keep the live corpus out of the frozen eval index (ADR 001),
+    so a search over live papers can never change an eval number and vice versa.
+    """
+    frozen = collection_name(embedding_model, chunker_version)
+    return "live__" + frozen.removeprefix("chunks__")
+
+
+# Concept: one embedded client per process. Embedded Qdrant locks its folder, so a second
+# QdrantClient(path=...) in the same process fails with "already accessed by another instance".
+# A server that offers both frozen and live search needs to share one client; a cache keyed by
+# path does that. Server mode (QDRANT_URL) has no such lock and is not cached.
+_EMBEDDED_CLIENTS: dict[str, QdrantClient] = {}
+
+
 def make_client() -> QdrantClient:
     """Open Qdrant at settings.qdrant_url if set, otherwise an embedded store on disk."""
     if settings.qdrant_url:
         return QdrantClient(url=settings.qdrant_url)
-    return QdrantClient(path=str(settings.data_dir / "qdrant"))
+    path = str(settings.data_dir / "qdrant")
+    if path not in _EMBEDDED_CLIENTS:
+        _EMBEDDED_CLIENTS[path] = QdrantClient(path=path)
+    return _EMBEDDED_CLIENTS[path]
 
 
 class VectorStore:

@@ -9,6 +9,7 @@ real network. The fake service records what it was called with.
 """
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -17,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from research_agent.api.app import DEFAULT_REQUEST_TIMEOUT_S, TIMEOUT_ENV_VAR, create_app
 from research_agent.service.core import PaperInfo, SearchResult
+from research_agent.service.factory import LiveCorpusEmpty
 
 
 class FakeService:
@@ -249,3 +251,151 @@ def test_timeout_default_comes_from_environment(monkeypatch: pytest.MonkeyPatch)
     )
     monkeypatch.setenv(TIMEOUT_ENV_VAR, "7")
     assert create_app(service_factory=FakeService).state.request_timeout_s == 7.0
+
+
+# --- Live corpus: POST /search/live -------------------------------------------------------------
+
+LIVE_EMPTY_MESSAGE = "No live papers indexed: run scripts/update_live.py then scripts/index_live.py"
+
+
+class FakeLiveService(FakeService):
+    """Stands in for the live ResearchService. Same contract, separate call log."""
+
+
+def _live_client(
+    live_factory: Callable[[], Any],
+    service_factory: Callable[[], Any] | None = None,
+) -> TestClient:
+    return TestClient(
+        create_app(
+            service_factory=service_factory or (lambda: FakeService()),
+            live_service_factory=live_factory,
+        )
+    )
+
+
+def test_live_search_happy_path_returns_the_same_shape_as_search() -> None:
+    live = FakeLiveService()
+    frozen = FakeService()
+    client = _live_client(lambda: live, lambda: frozen)
+    response = client.post("/search/live", json={"question": "What is new?", "k": 3})
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"request_id", "question", "results", "citation_validity"}
+    assert body["question"] == "What is new?"
+    assert live.search_calls[0][:2] == ("What is new?", 3)
+    # The frozen corpus is a different service and must not be touched by a live search.
+    assert frozen.search_calls == []
+
+
+def test_frozen_search_does_not_touch_the_live_service() -> None:
+    live = FakeLiveService()
+    frozen = FakeService()
+    client = _live_client(lambda: live, lambda: frozen)
+    assert client.post("/search", json={"question": "frozen"}).status_code == 200
+    assert live.search_calls == []
+    assert len(frozen.search_calls) == 1
+
+
+def test_live_corpus_empty_gives_503_with_the_clear_message() -> None:
+    def empty() -> FakeService:
+        raise LiveCorpusEmpty(LIVE_EMPTY_MESSAGE)
+
+    client = _live_client(empty)
+    response = client.post("/search/live", json={"question": "anything"})
+    assert response.status_code == 503
+    _assert_error_shape(response.json(), "live_corpus_empty")
+    assert response.json()["error"]["message"] == LIVE_EMPTY_MESSAGE
+    # The frozen search is unaffected by an empty live corpus.
+    assert client.get("/health").json()["service_ready"] is False
+
+
+def test_live_corpus_empty_is_not_cached_so_indexing_takes_effect() -> None:
+    # Concept: an empty live corpus is not an outage, so nothing is cached. After someone runs
+    # the indexer, the next request builds the live service again and succeeds.
+    attempts: list[int] = []
+    live = FakeLiveService()
+
+    def factory() -> FakeService:
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise LiveCorpusEmpty(LIVE_EMPTY_MESSAGE)
+        return live
+
+    client = _live_client(factory)
+    assert client.post("/search/live", json={"question": "x"}).status_code == 503
+    assert client.post("/search/live", json={"question": "x"}).status_code == 200
+    assert len(attempts) == 2
+    assert client.post("/search/live", json={"question": "y"}).status_code == 200
+    assert len(attempts) == 2  # built once, then reused
+
+
+def test_other_live_build_failures_are_generic_503_without_internals() -> None:
+    def broken() -> FakeService:
+        raise RuntimeError("bad manifest at /srv/private/live")
+
+    client = _live_client(broken)
+    response = client.post("/search/live", json={"question": "x"})
+    assert response.status_code == 503
+    _assert_error_shape(response.json(), "service_unavailable")
+    assert "/srv/private" not in response.text
+
+
+def test_live_request_id_is_generated_echoed_and_passed_to_service() -> None:
+    live = FakeLiveService()
+    client = _live_client(lambda: live)
+    response = client.post("/search/live", json={"question": "hello"})
+    rid = response.headers["X-Request-ID"]
+    assert len(rid) == 32
+    assert response.json()["request_id"] == rid
+    assert live.search_calls[0][2] == rid
+
+
+def test_live_incoming_request_id_is_kept() -> None:
+    live = FakeLiveService()
+    client = _live_client(lambda: live)
+    response = client.post(
+        "/search/live", json={"question": "hello"}, headers={"X-Request-ID": "gateway-live.1"}
+    )
+    assert response.headers["X-Request-ID"] == "gateway-live.1"
+    assert live.search_calls[0][2] == "gateway-live.1"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"question": ""},
+        {"question": "x" * 1001},
+        {"question": "hi", "k": 0},
+        {"question": "hi", "k": 21},
+        {},
+    ],
+)
+def test_live_validation_errors_match_search(payload: dict[str, Any]) -> None:
+    live = FakeLiveService()
+    client = _live_client(lambda: live)
+    response = client.post("/search/live", json=payload)
+    assert response.status_code == 422
+    _assert_error_shape(response.json(), "invalid_request")
+    assert live.search_calls == []  # bad input never reaches the live service
+
+
+def test_live_search_defaults_k_to_five() -> None:
+    live = FakeLiveService()
+    client = _live_client(lambda: live)
+    assert client.post("/search/live", json={"question": "hello"}).status_code == 200
+    assert live.search_calls[0][1] == 5
+
+
+def test_live_service_is_built_once_and_reused() -> None:
+    builds: list[int] = []
+    live = FakeLiveService()
+
+    def factory() -> FakeService:
+        builds.append(1)
+        return live
+
+    client = _live_client(factory)
+    client.post("/search/live", json={"question": "one"})
+    client.post("/search/live", json={"question": "two"})
+    assert len(builds) == 1

@@ -10,6 +10,7 @@ layout; this module decides only what to embed, in what batches, and when to ski
 scripts/index_chunks.py is the thin command-line wrapper around index_chunks().
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -77,6 +78,10 @@ def index_chunks(
     embedder: Embedder,
     client: QdrantClient,
     batch_size: int = 128,
+    # Concept: an injected naming rule. The frozen corpus uses collection_name ("chunks__...").
+    # The live corpus passes live_collection_name ("live__...") so its vectors land in a
+    # separate collection. The default keeps every existing caller unchanged.
+    name_fn: Callable[[str, str], str] = collection_name,
 ) -> IndexReport:
     """Embed and upsert every chunk of the corpus into its vector collection."""
     if batch_size < 1:
@@ -92,7 +97,7 @@ def index_chunks(
     # Concept: the collection name encodes the embedding model and the chunker version.
     # Two different models or two different chunking rules therefore never share a
     # collection, and the name alone tells a reader which vectors they are looking at.
-    name = collection_name(embedder.name, _single_chunker_version(chunks))
+    name = name_fn(embedder.name, _single_chunker_version(chunks))
     store = VectorStore(client, name, embedder.dim)
     report = IndexReport(n_chunks=len(chunks), collection=name)
 
