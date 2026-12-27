@@ -122,7 +122,13 @@ def score(directory: Path, threads_path: Path) -> list[TurnResult]:
                     tool_calls=0,
                     out_chars=0,
                 )
-                covered, unverified = covered_fact_ids(record, question.facts, real_verifier)
+                covered, _ = covered_fact_ids(record, question.facts, real_verifier)
+                # Concept: count unverified findings per turn, from THIS turn's own findings only.
+                # Counting over the cumulative list counted one bad finding again on every later
+                # turn (found in review: 5 reported, really 2).
+                unverified = sum(
+                    1 for f in this_turn if not real_verifier(f.arxiv_id, f.page, f.quote)
+                )
                 # Secondary metric: did any verified finding come from each needed paper?
                 verified_papers = {
                     f.arxiv_id for f in cumulative if real_verifier(f.arxiv_id, f.page, f.quote)

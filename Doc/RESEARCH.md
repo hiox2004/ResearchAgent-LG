@@ -333,6 +333,7 @@ needs the corpus files to exist.
   returns the brief in the same call (`open_session(goal, resume_session_id=...)`, added so agents
   need not remember to ask), yet on follow-up turns the harness used 8.2% more real tokens
   (403,512 vs 373,029) and made more searches (35 vs 24) than a baseline given the earlier
-  answers as text. The gate held: 0 unverified findings against 5. `scripts/score_threads.py`
+  answers as text. (An earlier version claimed the gate held, 0 unverified against 5; that was a
+  matcher bug plus double counting, corrected in section 2g: both arms 0.) `scripts/score_threads.py`
   applies the rules written before the run in `evals/research/THREADS.md`.
 - Raw files: `evals/research/experiment-v0/`, `evals/research/experiment-v1/`.

@@ -50,6 +50,7 @@ arm. The questions are about papers in the frozen corpus, so this does not test 
 
 By the decision rule above the memory claim is **not supported**: on turns 2 and later the
 harness used 403,512 real tokens against 373,029 (+8.2%) and made 35 `search_papers` calls
-against 24. Strict coverage was 0.333 against 0.250 (2 facts in 18; inside the noise). The
-harness returned 0 unverified findings against 3 on those turns (5 in all 13). Full table and
+against 24. Strict coverage was 0.333 against 0.250 (2 facts in 18; inside the noise). Unverified
+findings: first reported 0 against 3 (5 in all), corrected after review to 0 against 0 (a
+matcher bug and cumulative counting). Full table and
 limits: `Doc/RESULTS.md` section 2g. Raw data: `experiment-v1/`.

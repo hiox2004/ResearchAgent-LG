@@ -21,7 +21,7 @@ It directs; it cannot force. Claude can ignore the protocol. The hard guarantee 
 | Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, 130+ offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
 | Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
 | **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.29, tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
-| What the harness does show | The verification gate: 0 unverified findings in 13 turns against 5 for plain search, because the server rejects a bad quote and the worker fixes it |
+| What the harness does show | Nothing yet beyond the retrieval itself. An earlier claim that the gate gave 0 unverified findings against 5 was **wrong**: it came from a quote-matcher bug (a real quote with a PDF line break was rejected) and double counting. Fixed and rescored: 0 against 0 ([section 2g](Doc/RESULTS.md)) |
 | Human-reviewed multi-step questions | Not done (the 18 questions are agent-drafted) |
 
 ## Headline results
@@ -82,7 +82,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Citation validity 165 of 165** on the 33 gold-v1 questions (hybrid + rerank, 165 evidence records). This is expected by construction, because evidence is copied from chunk text; it is a regression guard, not a quality claim.
 - **Tamper control: 66 of 66 corrupted records caught** (altered quote, wrong chunk hash, wrong PDF hash). The verifier can fail.
 - **Prompt-injection suite passes** (12 adversarial chunks). It tests the prompt framing and the absence of tool paths. It does not prove a real 3B model resists every attack.
-- **Tests and static checks pass, and CI is green on GitHub:** 753 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
+- **Tests and static checks pass, and CI is green on GitHub:** 761 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
 - **OAuth 2.1 flow works locally (now with refresh-token reuse detection that revokes the token family, and an opt-in trusted proxy header for the lockout):** a 9-step smoke flow (discovery, 401 without a token, client registration, PKCE, consent, token, MCP call, refresh rotation, two refusals) passes against a live local server ([scripts/oauth_smoke.py](scripts/oauth_smoke.py); ADR 006).
 - **Reproducibility of the build:** re-running fetch and chunking changes nothing (0 downloaded, 100 skipped; byte-identical manifest).
 
@@ -96,7 +96,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Human review of the gold sets.** Gold-v1 and gold-v2 are agent-drafted and agent-audited.
 - **Decision-support scores.** Phase 13 is a pilot with no scores; it needs human-written pitfall checklists.
 - **How well chunk-2 serves appendix questions beyond a small check.** Measured only on 14 agent-drafted questions (Doc/RESULTS.md, section 2e); the main gold-v2 set has none.
-- **Whether the session memory helps.** Two experiments (single questions, then 5 multi-turn threads, 42 runs in all) found no token or coverage benefit; only the verification gate shows a consistent effect (Doc/RESULTS.md 2f and 2g). Small n, Haiku only, agent-drafted questions.
+- **Whether the session memory helps.** Two experiments (single questions, then 5 multi-turn threads, 42 runs in all) found no token or coverage benefit; the gate showed no effect either once a matcher bug was fixed (Doc/RESULTS.md 2f and 2g). Small n, Haiku only, agent-drafted questions.
 - **Web sources in the harness.** Fetching works against one real arXiv page and in offline tests; it has not been exercised on a wide range of real sites. A DNS-rebinding gap is documented in `research/sources.py`.
 - **Answer quality.** No answers are generated, so none is measured.
 

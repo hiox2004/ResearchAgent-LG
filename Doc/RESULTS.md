@@ -139,13 +139,15 @@ The chunk-1 comparison is a **derived counterfactual, not a re-run**: re-parsing
 
 ## 2f. Research harness vs plain search, 8 multi-step questions (first experiment)
 
+> **Correction (review found a matcher bug).** The table below is as first published. One baseline finding (r05) was counted unverified because the quote matcher rejected a genuine quote (a PDF line break inside "Lucene-" + "BM25"). With the matcher fixed (`provenance/quote_match.py`), rescoring gives baseline coverage **0.33** [0.12, 0.58], harness **0.27** [0.10, 0.44], unverified **0 and 0** (`experiment-v0/score_rescored.json`). The conclusion (no benefit) is unchanged; the baseline is, if anything, slightly ahead.
+
 **Question:** does the session ledger (ADR 007, Doc/RESEARCH.md) help cheap subagents do multi-step research better or cheaper than plain `search_papers`?
 
 **Setup.** 8 of the 18 questions in `evals/research/questions.json` (research-v0, agent-drafted, not human-reviewed): r01 to r06, r11, r12 (compare, two-hop and aggregate kinds). Each question ran twice with a Haiku subagent, same 20-call cap, same server, same corpus: **baseline** (only `search_papers`) and **harness** (`search_papers` plus the session tools and the protocol text). 16 runs in total. Files: `evals/research/experiment-v0/` (`runs.jsonl`, `score.json`, `subagent_tokens.txt`). Scored by `scripts/score_research.py`: every returned quote is re-verified against the PDF page, then matched to the gold facts.
 
 | Arm | Fact coverage [95% CI] | Unverified findings | Shim tool calls | Output size (chars/4) | Real subagent tokens (sum of 8) |
 | --- | --- | --- | --- | --- | --- |
-| Baseline | 0.29 [0.12, 0.54] | 1 | 35 | 21,334 | 391,413 |
+| Baseline | 0.29 [0.12, 0.54] (rescored: 0.33) | 1 (rescored: 0) | 35 | 21,334 | 391,413 |
 | Harness | 0.27 [0.10, 0.44] | 0 | 92 | 16,864 | 400,021 (+2.2%) |
 
 **Result: no measurable difference.** Coverage is a tie (0.29 vs 0.27; per question the arms differ on only 2 of 8, one up and one down). The harness did not save tokens: the real cost per run was about 48k to 52k tokens in both arms, because the fixed prompt and tool overhead dominate; the harness cost 2.2% more. The harness made 92 calls to the baseline's 35 because the session bookkeeping calls count. Its tool outputs were smaller in characters (16.9k vs 21.3k tokens by the chars/4 estimate), which is real but tiny next to the fixed overhead.
@@ -180,16 +182,17 @@ All 13 turns: baseline 600,715 tokens, coverage 0.231; harness 648,985 tokens (+
 - **Reuse happened but was small.** At least three harness follow-ups said in their answers that they reused the brief instead of searching again (B2 reused the ReAct 71% against 45% result and ran 1 search against the baseline's 2; D2 reused DPR as RAG's retriever; C3 reused the BM25 and DPR findings). But most follow-ups needed mostly new facts from new papers, so there was little to reuse. The thread set was designed to overlap and the overlap was still modest.
 - **The fixed per-run overhead still dominates.** About 44k to 49k tokens of every run is prompt and tool schema, so a saved search (about 1.5k tokens) cannot show up.
 
-**One thing the harness did do: no unverified findings.** The baseline returned 5 unverified findings in 13 turns (3 on turns 2+), mostly quotes trimmed or reworded from the search hit; the harness arm returned 0, because the server rejects a bad quote and the worker fixes it. This is the gate working, a quality property that coverage does not credit, and it is the part of the harness with consistent evidence behind it (also the 165/165 citation validity and 66/66 tamper control in section 4).
+**Correction: the "0 against 5 unverified findings" claim in the first version of this section was wrong.** The scorer counted unverified findings over each thread's cumulative list, so one bad finding was counted again on every later turn (5 reported, really 2), and both were the same genuine quote from the DPR paper that the matcher wrongly rejected: the PDF has "Lucene-" then a line break then "BM25", the search hit shows "Lucene- BM25", and the old matcher turned them into different strings. With the matcher fixed and unverified findings counted per turn, **both arms have 0 unverified findings**. So this experiment gives **no evidence that the gate improves worker output**, and the explanation first given ("quotes trimmed or reworded") was wrong. Rescored all-turn coverage: baseline 0.295 (pooled 0.323), harness 0.333 (pooled 0.323); turns 2+ unchanged (0.250 against 0.333). The verdict on memory is unchanged. What still holds about the gate is the tamper test and its unit tests (section 4), not this experiment.
 
 **Limits.**
+- The result files in `evals/research/experiment-v1/results/` keep each worker's findings (quotes, pages) but I shortened the answers and claims to placeholders when saving them, and the worker prompts and transcripts were not kept, so statements about what a worker said (for example that it reused the brief) cannot be re-checked from the repo.
 - n is 8 follow-up turns, one run per arm, one model (Haiku), agent-drafted threads. Only a large difference could count, and none appeared in the harness's favour.
 - Strict coverage undercounts both arms (agents often found valid but different passages than the gold ones); it was not changed.
 - The baseline was given the earlier answers as text, as a real orchestrator would. A baseline that had to start cold would look worse; that comparison is not what was run.
 - Real tokens come from each worker's completion notice and include reasoning; they are one sample per run, and Haiku runs vary by a few thousand tokens.
 - The questions are about the 100-paper frozen corpus; this does not test web research, and the thread overlap favours the harness, so the result is an upper bound on the benefit.
 
-**Conclusion.** On this test the session memory does not make follow-up research cheaper. What is supported is the verification gate, not the memory. The README and ADR 007 are updated to say so.
+**Conclusion.** On this test the session memory does not make follow-up research cheaper, and the experiment shows no gate benefit either (see the correction above). Nothing in the harness has been shown to beat plain search; what is shown elsewhere is the verified retrieval itself (section 2b, 4).
 
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
@@ -239,7 +242,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 
 - Reproducibility: re-running corpus fetch and chunking changes nothing (0 downloaded, 100 skipped; 0 built, 100 skipped; byte-identical manifest). Every eval run records git commit, dirty flag, corpus hash, gold version and (for loop runs) the LLM model.
 - Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (8 with empty pages, 3 with few headings, 1 with a heading flood), documented in ADR 002.
-- Tests: 299 pass offline (no network, no GPU); ruff and pyright clean.
+- Tests: 761 pass offline (no network, no GPU); ruff and pyright clean (the count at the time of the last change; see README).
 - Runs behind the numbers are in `evals/published/` (23 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
 
 ## 6. Known weaknesses (stated up front)

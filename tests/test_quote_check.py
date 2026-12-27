@@ -12,6 +12,7 @@ read the real corpus and need no network.
 from pathlib import Path
 
 import pymupdf
+import pytest
 
 from research_agent.evals.quote_check import find_quote_pages, normalize, verify_quote
 
@@ -159,3 +160,30 @@ def test_quote_wrapping_inside_one_column_of_a_two_column_page(tmp_path: Path) -
     assert find_quote_pages(pdf, quote) == [1]
     # A quote stitched across the two columns is still not on the page as written.
     assert verify_quote(pdf, 1, "the evaluator unrelated words") is False
+
+
+# --- review fix: a hyphen followed by a line break must match "hyphen then space" ---------------
+
+
+def test_hyphen_then_space_quote_matches_a_pdf_line_break() -> None:
+    """Real DPR quote: PDF has 'Lucene-' newline 'BM25'; the search hit has 'Lucene- BM25'."""
+    from research_agent.provenance.quote_match import contains, normalize
+
+    page = normalize("a strong Lucene-\nBM25 system greatly by 9%-19% absolute in\nterms of top-20")
+    quote = normalize("a strong Lucene- BM25 system greatly by 9%-19% absolute in terms of top-20")
+    assert contains(page, quote)
+
+
+@pytest.mark.parametrize(
+    "altered",
+    [
+        "a strong lucene- bm25 system greatly by 9%-29% absolute in terms of top-20",  # number
+        "a strong lucene- bm25 system not greatly by 9%-19% absolute in terms of top-20",  # word
+        "a strong lucene- bm25 system greatly by 9%-19% absolute in terms of top-100",  # number
+    ],
+)
+def test_near_miss_quotes_are_still_rejected(altered: str) -> None:
+    from research_agent.provenance.quote_match import contains, normalize
+
+    page = normalize("a strong Lucene-\nBM25 system greatly by 9%-19% absolute in\nterms of top-20")
+    assert not contains(page, normalize(altered))

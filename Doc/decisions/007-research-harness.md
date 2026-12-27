@@ -54,8 +54,8 @@ harness) scoring fact coverage against tokens per verified finding. A loss is re
 - **Multi-turn threads** (Doc/RESULTS.md 2g, rules written before the run): the memory claim is
   **not supported**. On follow-up turns the harness used 8.2% more real subagent tokens and made
   more searches than a baseline that was given the earlier answers as text.
-- **What held:** the verification gate (0 unverified findings against 5 for plain search).
+- **The gate:** an earlier version of this note said the gate held (0 unverified findings against 5). That was wrong: a quote-matcher bug rejected a genuine quote and the scorer double counted. Fixed: 0 against 0. The experiments show no gate benefit.
 - **Consequence for the decision:** the harness is kept as a verified-citation layer, not sold as
-  a token saver. The session memory is retained (it works and costs little) but is not claimed to
+  a token saver or as improving worker output. The session memory is retained (it works and costs little) but is not claimed to
   help; a different test (a longer thread, or a worker that must start cold) would be needed to
   show a benefit, and none is planned. This decision is revisited if such a test is run.

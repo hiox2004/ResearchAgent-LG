@@ -75,7 +75,16 @@ def contains(page_text: str, normalized_quote: str) -> bool:
         return True
     # Concept: a fallback comparison. A line-broken "retrieval-" + "augmented" is stored
     # on the page as "retrievalaugmented", while a person (or an agent) copying the quote
-    # naturally writes "retrieval-augmented". Dropping every hyphen on both sides makes
-    # those equal. It is slightly more lenient, which is acceptable here: the quote is
-    # already at least 20 characters, so a hyphen-free match is still specific evidence.
-    return normalized_quote.replace("-", "") in page_text.replace("-", "")
+    # naturally writes "retrieval-augmented". Likewise a PDF line break inside "Lucene-\nBM25"
+    # becomes "lucenebm25" on the page, while the search hit shows "Lucene- BM25" (hyphen, then
+    # a space). Dropping every hyphen AND every space on both sides makes those equal.
+    # Tradeoff (found in review, after a real quote was wrongly rejected): this is more lenient
+    # about word boundaries. It stays safe because the quote is already at least 20 characters
+    # and every letter and digit must still match in order, so a changed number or a dropped
+    # "not" still fails (tests/test_quote_check.py).
+    return _squash(normalized_quote) in _squash(page_text)
+
+
+def _squash(text: str) -> str:
+    """Remove hyphens and all whitespace, keeping every letter and digit in order."""
+    return _WHITESPACE.sub("", text.replace("-", ""))
