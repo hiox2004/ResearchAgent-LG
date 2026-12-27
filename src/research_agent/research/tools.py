@@ -47,7 +47,9 @@ _PAGE_MAX = 25
 PROTOCOL = "\n".join(
     [
         "Research protocol (go deep without burning tokens):",
-        "1. open_session(goal) once. Keep the session_id and pass it to every later call.",
+        "1. open_session(goal) once. Keep the session_id and pass it to every later call. For a "
+        "follow-up question, open_session(goal, resume_session_id=<id>) returns the brief of "
+        "what is already verified: build on it.",
         "2. Before searching, call check_known(session_id, query). If a verified finding "
         "already answers it, use that and skip the search.",
         "3. Split the goal into small sub-questions (add_open_question). Give each to a cheap "
@@ -116,9 +118,20 @@ def register_research_tools(
     @mcp.tool(
         description="Start a research session with a goal and get a session_id. Call once at the "
         "start of a multi-step research task; pass the id to the other research tools. "
-        "Call the research_protocol prompt for the recommended workflow."
+        "To CONTINUE an earlier session with a follow-up question, pass its id as "
+        "resume_session_id: you get the verified-findings brief back immediately, so build on "
+        "it instead of re-searching. Call the research_protocol prompt for the workflow."
     )
-    def open_session(goal: str) -> dict[str, Any]:
+    def open_session(goal: str, resume_session_id: str = "") -> dict[str, Any]:
+        # Concept: in the first experiment agents never called session_brief, so the memory
+        # never reached them. Resuming now returns the brief in the same call, so a follow-up
+        # turn starts from what is already verified without having to remember to ask.
+        if resume_session_id:
+            session_or_error(resume_session_id)
+            payload = make_brief(resume_session_id, DEFAULT_BRIEF_TOKENS)
+            payload["resumed"] = True
+            payload["new_question"] = sanitize(goal)
+            return reply(resume_session_id, "open_session", payload)
         try:
             session = ledger().open_session(goal)
         except LedgerError as exc:
@@ -129,13 +142,7 @@ def register_research_tools(
             {"session_id": session.id, "goal": sanitize(session.goal)},
         )
 
-    @mcp.tool(
-        description="A compact summary of the session: goal, open questions, and the VERIFIED "
-        "findings so far (newest first), sized to token_budget (200-3000). Read this instead of "
-        "re-reading earlier search results."
-    )
-    def session_brief(session_id: str, token_budget: int = DEFAULT_BRIEF_TOKENS) -> dict[str, Any]:
-        session_or_error(session_id)
+    def make_brief(session_id: str, token_budget: int) -> dict[str, Any]:
         led = ledger()
         session = led.get_session(session_id)
         assert session is not None
@@ -152,7 +159,16 @@ def register_research_tools(
             sources_for(everything),
             _clamp(token_budget, _BUDGET_MIN, _BUDGET_MAX),
         )
-        return reply(session_id, "session_brief", brief)
+        return dict(brief)
+
+    @mcp.tool(
+        description="A compact summary of the session: goal, open questions, and the VERIFIED "
+        "findings so far (newest first), sized to token_budget (200-3000). Read this instead of "
+        "re-reading earlier search results."
+    )
+    def session_brief(session_id: str, token_budget: int = DEFAULT_BRIEF_TOKENS) -> dict[str, Any]:
+        session_or_error(session_id)
+        return reply(session_id, "session_brief", make_brief(session_id, token_budget))
 
     @mcp.tool(
         description="Check whether this session already has a verified finding about a topic, "

@@ -1,0 +1,1 @@
+{"answer": "x", "findings": [{"arxiv_id": "2310.11511", "page": 18, "quote": "In most aspects, our reward model shows higher than 80% accuracy, indicating the powerful ability of fine-tuned specialized LMs to evaluate text.", "claim": "c"}]}

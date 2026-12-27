@@ -1,0 +1,1 @@
+{"session_id": "970f249e901b", "answer": "x", "findings": [{"arxiv_id": "2302.04761", "page": 2, "quote": "We then execute these API calls and filter out all calls which do not reduce the loss Li over the next tokens.", "claim": "c"}]}

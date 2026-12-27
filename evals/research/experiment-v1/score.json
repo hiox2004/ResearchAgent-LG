@@ -1,0 +1,53 @@
+{
+  "summary": {
+    "turns 2+ (primary)": {
+      "baseline": {
+        "turns": 8,
+        "tokens": 373029,
+        "mean_coverage": 0.25,
+        "pooled_coverage": 0.2777777777777778,
+        "search_calls": 24,
+        "tool_calls": 24,
+        "out_tokens_est": 13869,
+        "unverified": 3,
+        "paper_level": 17
+      },
+      "harness": {
+        "turns": 8,
+        "tokens": 403512,
+        "mean_coverage": 0.3333333333333333,
+        "pooled_coverage": 0.3333333333333333,
+        "search_calls": 35,
+        "tool_calls": 79,
+        "out_tokens_est": 25730,
+        "unverified": 0,
+        "paper_level": 18
+      }
+    },
+    "all turns": {
+      "baseline": {
+        "turns": 13,
+        "tokens": 600715,
+        "mean_coverage": 0.23076923076923078,
+        "pooled_coverage": 0.25806451612903225,
+        "search_calls": 37,
+        "tool_calls": 37,
+        "out_tokens_est": 21867,
+        "unverified": 5,
+        "paper_level": 25
+      },
+      "harness": {
+        "turns": 13,
+        "tokens": 648985,
+        "mean_coverage": 0.3333333333333333,
+        "pooled_coverage": 0.3225806451612903,
+        "search_calls": 51,
+        "tool_calls": 126,
+        "out_tokens_est": 36299,
+        "unverified": 0,
+        "paper_level": 26
+      }
+    }
+  },
+  "memory_claim_supported": false
+}

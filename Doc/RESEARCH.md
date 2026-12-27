@@ -328,5 +328,11 @@ needs the corpus files to exist.
   Coverage 0.27 (harness) vs 0.29 (plain search); real subagent tokens +2.2% for the harness,
   because the fixed per-run overhead (about 48k to 52k tokens) dominates. Single-question
   sessions give the ledger little to remember, so the experiment does not test the main idea.
-  The next test is a multi-turn research thread.
-- Raw files: `evals/research/experiment-v0/`.
+  The next test was a multi-turn research thread.
+- **Second result (5 threads, 13 turns, 26 runs, section 2g):** memory not supported. Resuming a session
+  returns the brief in the same call (`open_session(goal, resume_session_id=...)`, added so agents
+  need not remember to ask), yet on follow-up turns the harness used 8.2% more real tokens
+  (403,512 vs 373,029) and made more searches (35 vs 24) than a baseline given the earlier
+  answers as text. The gate held: 0 unverified findings against 5. `scripts/score_threads.py`
+  applies the rules written before the run in `evals/research/THREADS.md`.
+- Raw files: `evals/research/experiment-v0/`, `evals/research/experiment-v1/`.

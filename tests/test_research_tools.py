@@ -235,6 +235,26 @@ def test_open_session_then_empty_brief_shows_the_goal(harness: Harness) -> None:
     assert "SUPPORTED:" not in brief["text"]
 
 
+def test_resume_returns_the_brief_in_the_same_call(harness: Harness) -> None:
+    sid = _open(harness)
+    claim = "RAG pairs a retriever with a generator"
+    assert _record_paper(harness, sid, claim, RAG_QUOTE)["verified"] is True
+    resumed = _call(
+        harness, "open_session", {"goal": "follow-up question", "resume_session_id": sid}
+    )
+    assert resumed["resumed"] is True
+    assert resumed["session_id"] == sid
+    assert claim in resumed["text"]
+    assert resumed["new_question"] == "follow-up question"
+
+
+def test_resume_of_an_unknown_session_raises(harness: Harness) -> None:
+    with pytest.raises(ToolError):
+        asyncio.run(
+            harness.mcp.call_tool("open_session", {"goal": "x", "resume_session_id": "nope"})
+        )
+
+
 # --- the verification gate, as the tools expose it ----------------------------------------------
 
 

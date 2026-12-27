@@ -47,3 +47,15 @@ Workers are Haiku subagents spawned by the chat client. This project does not ca
 
 A multi-hop question set (`evals/research/`) run in two arms (plain `search_papers` vs the
 harness) scoring fact coverage against tokens per verified finding. A loss is reported as a loss.
+
+## Outcome so far (added after two experiments)
+
+- **Single questions** (Doc/RESULTS.md 2f): a tie, tokens +2.2%.
+- **Multi-turn threads** (Doc/RESULTS.md 2g, rules written before the run): the memory claim is
+  **not supported**. On follow-up turns the harness used 8.2% more real subagent tokens and made
+  more searches than a baseline that was given the earlier answers as text.
+- **What held:** the verification gate (0 unverified findings against 5 for plain search).
+- **Consequence for the decision:** the harness is kept as a verified-citation layer, not sold as
+  a token saver. The session memory is retained (it works and costs little) but is not claimed to
+  help; a different test (a longer thread, or a worker that must start cold) would be needed to
+  show a benefit, and none is planned. This decision is revisited if such a test is run.

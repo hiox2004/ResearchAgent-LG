@@ -160,6 +160,37 @@ The chunk-1 comparison is a **derived counterfactual, not a re-run**: re-parsing
 
 **Conclusion.** The harness works as built (verification gate, ledger, bounded outputs, SSRF-guarded web snapshots) but this first experiment found **no proven benefit in coverage or tokens** for single-question research. Next test: multi-turn threads.
 
+## 2g. Multi-turn research threads: does memory help a follow-up turn? (second experiment)
+
+**Question:** when a follow-up question arrives, does a fresh Haiku worker that resumes the session ledger do the follow-up cheaper or better than one that is simply given the earlier answers as text? This is the claim the first experiment could not test.
+
+**Setup (written down before any run, in `evals/research/THREADS.md`).** 5 threads, 13 turns, 31 facts, built from papers the 18 research-v0 questions already share, so facts and quotes are the same ones checked against the PDFs; only the follow-up wording is new. A fresh Haiku subagent per turn, same 20-call cap. **Baseline:** `search_papers` only, plus the earlier turns' answers pasted in as text (so it is not starved of context). **Harness:** all tools; turn 2 and later called `open_session(goal, resume_session_id=...)`, which returns the verified-findings brief in the same call (added for this experiment, because in the first experiment no agent ever called `session_brief`). 26 runs. Coverage at turn n counts every verified finding from turns 1 to n in both arms. Metric rules and the decision rule were fixed first. Files: `evals/research/experiment-v1/` (results, shim logs, `subagent_tokens.txt`, `score.json`), scored by `scripts/score_threads.py`.
+
+| Turns 2+ (8 turns per arm) | Real subagent tokens | Mean strict coverage | `search_papers` calls | All tool calls | Unverified findings |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 373,029 | 0.250 | 24 | 24 | 3 |
+| Harness | 403,512 (+8.2%) | 0.333 | 35 | 79 | 0 |
+
+All 13 turns: baseline 600,715 tokens, coverage 0.231; harness 648,985 tokens (+8.0%), coverage 0.333.
+
+**Result by the rule fixed in advance: the memory claim is NOT supported.** The harness did not use fewer real tokens on follow-up turns (it used more), and it did not search less (35 searches against 24). Its coverage was nominally higher (0.333 against 0.250), but that is 2 more facts out of 18 and is inside the noise of 8 turns; I do not read it as a benefit.
+
+**Why, as far as the data shows.**
+- **The protocol costs more than the reuse saves.** A harness run makes about 10 tool calls (open or resume the session, `check_known`, `record_finding` per fact) against about 3 for the baseline. Each call's output and each reasoning step add tokens; the harness run averaged 50.4k tokens against 46.6k.
+- **Reuse happened but was small.** At least three harness follow-ups said in their answers that they reused the brief instead of searching again (B2 reused the ReAct 71% against 45% result and ran 1 search against the baseline's 2; D2 reused DPR as RAG's retriever; C3 reused the BM25 and DPR findings). But most follow-ups needed mostly new facts from new papers, so there was little to reuse. The thread set was designed to overlap and the overlap was still modest.
+- **The fixed per-run overhead still dominates.** About 44k to 49k tokens of every run is prompt and tool schema, so a saved search (about 1.5k tokens) cannot show up.
+
+**One thing the harness did do: no unverified findings.** The baseline returned 5 unverified findings in 13 turns (3 on turns 2+), mostly quotes trimmed or reworded from the search hit; the harness arm returned 0, because the server rejects a bad quote and the worker fixes it. This is the gate working, a quality property that coverage does not credit, and it is the part of the harness with consistent evidence behind it (also the 165/165 citation validity and 66/66 tamper control in section 4).
+
+**Limits.**
+- n is 8 follow-up turns, one run per arm, one model (Haiku), agent-drafted threads. Only a large difference could count, and none appeared in the harness's favour.
+- Strict coverage undercounts both arms (agents often found valid but different passages than the gold ones); it was not changed.
+- The baseline was given the earlier answers as text, as a real orchestrator would. A baseline that had to start cold would look worse; that comparison is not what was run.
+- Real tokens come from each worker's completion notice and include reasoning; they are one sample per run, and Haiku runs vary by a few thousand tokens.
+- The questions are about the 100-paper frozen corpus; this does not test web research, and the thread overlap favours the harness, so the result is an upper bound on the benefit.
+
+**Conclusion.** On this test the session memory does not make follow-up research cheaper. What is supported is the verification gate, not the memory. The README and ADR 007 are updated to say so.
+
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).

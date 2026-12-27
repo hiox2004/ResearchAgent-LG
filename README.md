@@ -20,8 +20,8 @@ It directs; it cannot force. Claude can ignore the protocol. The hard guarantee 
 | Verified retrieval (hybrid + rerank, verified quotes with page numbers) | Built and measured |
 | Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, 130+ offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
 | Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
-| **Does it beat plain search?** | **Not shown.** First experiment, 8 questions: coverage 0.27 vs 0.29 for plain search, tokens +2.2%, no proven benefit ([Doc/RESULTS.md](Doc/RESULTS.md) section 2f) |
-| Multi-turn research threads (follow-ups that depend on earlier findings) | **Not built or tested.** This is the real test of the idea |
+| **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.29, tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
+| What the harness does show | The verification gate: 0 unverified findings in 13 turns against 5 for plain search, because the server rejects a bad quote and the worker fixes it |
 | Human-reviewed multi-step questions | Not done (the 18 questions are agent-drafted) |
 
 ## Headline results
@@ -96,7 +96,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Human review of the gold sets.** Gold-v1 and gold-v2 are agent-drafted and agent-audited.
 - **Decision-support scores.** Phase 13 is a pilot with no scores; it needs human-written pitfall checklists.
 - **How well chunk-2 serves appendix questions beyond a small check.** Measured only on 14 agent-drafted questions (Doc/RESULTS.md, section 2e); the main gold-v2 set has none.
-- **Whether the research harness helps.** The first experiment (8 questions, 16 runs) found no benefit; multi-turn threads, the real test, are untested (Doc/RESULTS.md 2f).
+- **Whether the session memory helps.** Two experiments (single questions, then 5 multi-turn threads, 42 runs in all) found no token or coverage benefit; only the verification gate shows a consistent effect (Doc/RESULTS.md 2f and 2g). Small n, Haiku only, agent-drafted questions.
 - **Web sources in the harness.** Fetching works against one real arXiv page and in offline tests; it has not been exercised on a wide range of real sites. A DNS-rebinding gap is documented in `research/sources.py`.
 - **Answer quality.** No answers are generated, so none is measured.
 
