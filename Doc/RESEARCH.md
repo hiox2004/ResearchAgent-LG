@@ -337,3 +337,10 @@ needs the corpus files to exist.
   matcher bug plus double counting, corrected in section 2g: both arms 0.) `scripts/score_threads.py`
   applies the rules written before the run in `evals/research/THREADS.md`.
 - Raw files: `evals/research/experiment-v0/`, `evals/research/experiment-v1/`.
+- **Claim-support hint.** The gate checks that a quote is on a page, not that it backs the claim.
+  `record_finding` therefore also returns `support: {hint, missing_numbers, overlap}` from
+  `research/claim_support.py`: a number in the claim that is absent from the quote (names such as
+  GPT-4 and bare years are ignored), or fewer than 20 percent of the claim's content words in the
+  quote, gives `hint: false`. It never changes `verified`. On the 59 findings of the first
+  experiment it flagged 4 (after one tuning pass made on those same findings, so the rate is not
+  out-of-sample; no human labels exist, so precision and recall are unknown).

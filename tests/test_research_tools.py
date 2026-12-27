@@ -302,6 +302,29 @@ def test_same_quote_on_wrong_page_fails(harness: Harness) -> None:
     assert "RAG pairs" not in _brief_text(harness, sid)
 
 
+def test_record_finding_returns_a_support_hint_that_never_changes_verified(
+    harness: Harness,
+) -> None:
+    sid = _open(harness)
+    # Concept: the hint is advice. A claim that restates the quote gets hint True, and a claim
+    # with a number the quote does not have gets hint False, yet both stay verified (the gate
+    # only checks that the quote is on the page).
+    restated = "Retrieval-augmented generation combines a retriever with a generator"
+    good = _record_paper(harness, sid, restated, RAG_QUOTE)
+    assert good["verified"] is True
+    assert good["support"] == {"hint": True, "missing_numbers": [], "overlap": 1.0}
+
+    numeric = _record_paper(harness, sid, "RAG pairs 85.9% of queries with a generator", RAG_QUOTE)
+    assert numeric["verified"] is True
+    assert numeric["support"]["hint"] is False
+    assert numeric["support"]["missing_numbers"] == ["85.9"]
+
+    # The unverified path carries the same key, so the worker sees the hint either way.
+    fabricated = _record_paper(harness, sid, FABRICATED_CLAIM, FABRICATED_QUOTE)
+    assert fabricated["verified"] is False
+    assert set(fabricated["support"]) == {"hint", "missing_numbers", "overlap"}
+
+
 def test_recording_the_same_quote_twice_returns_duplicate(harness: Harness) -> None:
     sid = _open(harness)
     first = _record_paper(harness, sid, "First wording of the claim", RAG_QUOTE)

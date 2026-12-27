@@ -2,7 +2,7 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** All phases 0-14 have code (14 = research harness, ADR 007). Measured and documented: gold-v2 held-out results, chunk-2 re-measurement, verify-loop replication (no proven benefit), appendix set. Research harness: built and smoke-tested; two experiments (Doc/RESULTS.md 2f single questions, 2g multi-turn threads) found no proven benefit; the gate result first reported in 2g was corrected after review (quote-matcher bug). Unproven: Docker image build (daemon unavailable), claude.ai connector, live arXiv feed run, human review of gold-v2, decision-support scores. See README and Doc/RESULTS.md.
+- **Status:** All phases 0-14 have code (14 = research harness, ADR 007). Measured and documented: gold-v2 held-out results, chunk-2 re-measurement, verify-loop replication (no proven benefit), appendix set. Research harness: built and smoke-tested; two experiments (Doc/RESULTS.md 2f single questions, 2g multi-turn threads) found no proven benefit; the gate result first reported in 2g was corrected after review (quote-matcher bug). Unproven: Docker image build (daemon unavailable), claude.ai connector, live arXiv feed run, human review of gold-v2, decision-support scores. Baselines vs LLM alone and LLM + web search: first run in Doc/RESULTS.md 2i. Human review pack for 30 gold questions is ready (evals/gold/REVIEW_30.md) but not filled in. See README and Doc/RESULTS.md.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
 - **Last updated:** 2026-12-19
 

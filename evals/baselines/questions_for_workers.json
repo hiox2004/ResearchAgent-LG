@@ -1,0 +1,14 @@
+{
+ "n008": "When the number of attention heads was varied at constant computation, how did a single head and a very large number of heads compare with the best setting?",
+ "n027": "According to the 2023 survey of LLM-based autonomous agents, which four modules make up an agent, and what is the profiling module for?",
+ "n010": "How did the chunk-retrieval language model with a 2-trillion-token database limit test set leakage between its training data and evaluation documents?",
+ "n002": "When the Wikipedia index was swapped between a 2016 and a 2018 dump to answer questions about world leaders, what accuracy did the model reach with each matching index?",
+ "n004": "How are the critique labels put into the generator's training data in the approach that trains one LM to emit retrieval and critique tokens, and what overhead does this avoid?",
+ "n012": "Two retrieval-augmented models keep the document side of their retriever frozen: the 2020 BART-based generator and DeepMind's trillion-token chunk retriever. What reason does each give?",
+ "n032": "In Ragas, what is the context relevance dimension meant to capture?",
+ "n029": "At roughly what model size does adding step-by-step reasoning to few-shot exemplars start to help, and what goes wrong with smaller models?",
+ "n006": "How was the learning rate scheduled when training the original attention-only translation model, and how many warmup steps were used?",
+ "n009": "In the corrective retrieval method's inference algorithm, what knowledge is passed to the generator when the evaluator's confidence is ambiguous?",
+ "n066": "How do the DPR paper and the BEIR benchmark differ in their verdict on dense retrievers versus BM25?",
+ "qd04": "In Self-RAG, what is the job of the special tokens the model generates?"
+}

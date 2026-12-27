@@ -1,0 +1,109 @@
+{
+  "arms": {
+    "service": {
+      "questions": 12,
+      "citations": 60,
+      "citations_per_question": 5.0,
+      "page_valid_rate": 1.0,
+      "quote_in_paper_rate": 1.0,
+      "in_corpus_rate": 1.0,
+      "answered": 5,
+      "answered_rate": 0.4166666666666667,
+      "ci95": [
+        0.16666666666666666,
+        0.6666666666666666
+      ],
+      "answered_by_question": {
+        "n002": true,
+        "n004": true,
+        "n006": true,
+        "n008": true,
+        "n009": false,
+        "n010": true,
+        "n012": false,
+        "n027": false,
+        "n029": false,
+        "n032": false,
+        "n066": false,
+        "qd04": false
+      }
+    },
+    "llm_alone": {
+      "questions": 12,
+      "citations": 16,
+      "citations_per_question": 1.3333333333333333,
+      "page_valid_rate": 0.375,
+      "quote_in_paper_rate": 0.5,
+      "in_corpus_rate": 1.0,
+      "answered": 3,
+      "answered_rate": 0.25,
+      "ci95": [
+        0.0,
+        0.5
+      ],
+      "answered_by_question": {
+        "n008": true,
+        "n027": false,
+        "n010": false,
+        "n002": false,
+        "n004": false,
+        "n012": false,
+        "n032": true,
+        "n029": false,
+        "n006": true,
+        "n009": false,
+        "n066": false,
+        "qd04": false
+      }
+    },
+    "llm_web": {
+      "questions": 12,
+      "citations": 27,
+      "citations_per_question": 2.25,
+      "page_valid_rate": 0.5555555555555556,
+      "quote_in_paper_rate": 0.9629629629629629,
+      "in_corpus_rate": 1.0,
+      "answered": 4,
+      "answered_rate": 0.3333333333333333,
+      "ci95": [
+        0.08333333333333333,
+        0.5833333333333334
+      ],
+      "answered_by_question": {
+        "n008": false,
+        "n027": false,
+        "n010": true,
+        "n002": true,
+        "n004": true,
+        "n012": false,
+        "n032": false,
+        "n029": false,
+        "n006": true,
+        "n009": false,
+        "n066": false,
+        "qd04": false
+      }
+    }
+  },
+  "paired_vs_service": {
+    "llm_alone": {
+      "questions": 12,
+      "service_only": 3,
+      "arm_only": 1,
+      "both": 2,
+      "neither": 6
+    },
+    "llm_web": {
+      "questions": 12,
+      "service_only": 1,
+      "arm_only": 0,
+      "both": 4,
+      "neither": 7
+    }
+  },
+  "questions_without_run": {
+    "service": [],
+    "llm_alone": [],
+    "llm_web": []
+  }
+}

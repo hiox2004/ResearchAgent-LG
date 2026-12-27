@@ -53,7 +53,9 @@ It directs; it cannot force. Claude can ignore the protocol. The gate checks tha
 | Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
 | **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.29, tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
 | What the harness does show | Nothing yet beyond the retrieval itself. An earlier claim that the gate gave 0 unverified findings against 5 was **wrong**: it came from a quote-matcher bug (a real quote with a PDF line break was rejected) and double counting. Fixed and rescored: 0 against 0 ([section 2g](Doc/RESULTS.md)) |
-| Human-reviewed multi-step questions | Not done (the 18 questions are agent-drafted) |
+| Against "LLM alone" and "LLM + web search" | First run, 12 questions: the models' citations are on the right page 38% (alone) and 56% (web) of the time against 100% for the server (partly by construction); answering the gold questions is not separable (5, 3 and 4 of 12) ([section 2i](Doc/RESULTS.md)) |
+| Claim-support hint | `record_finding` returns a `support` hint (numbers in the claim missing from the quote, low word overlap). A heuristic with no labelled accuracy; it never changes `verified` |
+| Human-reviewed gold and multi-step questions | Not done (agent-drafted). A 30-question review pack and scorer are ready: `evals/gold/REVIEW_30.md`, `scripts/score_review.py` |
 
 ## Status
 
@@ -82,7 +84,7 @@ It directs; it cannot force. Claude can ignore the protocol. The gate checks tha
 - **Citation validity 165 of 165** on the 33 gold-v1 questions (hybrid + rerank, 165 evidence records). This is expected by construction, because evidence is copied from chunk text; it is a regression guard, not a quality claim.
 - **Tamper control: 66 of 66 corrupted records caught** (altered quote, wrong chunk hash, wrong PDF hash). The verifier can fail.
 - **Prompt-injection suite passes** (12 adversarial chunks). It tests the prompt framing and the absence of tool paths. It does not prove a real 3B model resists every attack.
-- **Tests and static checks pass, and CI is green on GitHub:** 773 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
+- **Tests and static checks pass, and CI is green on GitHub:** 803 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
 - **OAuth 2.1 flow works locally (now with refresh-token reuse detection that revokes the token family, and an opt-in trusted proxy header for the lockout):** a 9-step smoke flow (discovery, 401 without a token, client registration, PKCE, consent, token, MCP call, refresh rotation, two refusals) passes against a live local server ([scripts/oauth_smoke.py](scripts/oauth_smoke.py); ADR 006).
 - **Reproducibility of the build:** re-running fetch and chunking changes nothing (0 downloaded, 100 skipped; byte-identical manifest).
 

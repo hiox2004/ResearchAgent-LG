@@ -25,6 +25,7 @@ from typing import Any, cast
 from mcp.server.fastmcp import FastMCP
 
 from research_agent.research.brief import build_brief, build_report, sanitize, source_tag
+from research_agent.research.claim_support import check_support
 from research_agent.research.ledger import LedgerError, ResearchLedger
 from research_agent.research.models import (
     DEFAULT_BRIEF_TOKENS,
@@ -59,7 +60,8 @@ PROTOCOL = "\n".join(
         "from it.",
         "5. A worker records each finding with record_finding(session_id, claim, quote, "
         "source, page). The quote must be copied verbatim. Only verified findings count: "
-        "read 'failures' and fix the quote or page if it fails.",
+        "read 'failures' and fix the quote or page if it fails. If support.hint is false, "
+        "the quote may not back the claim: rewrite the claim or find a better quote.",
         "6. Call session_brief(session_id) to see the state in a few hundred tokens. Do not "
         "re-read raw search results you already recorded.",
         "7. Mark disproved or contradicted claims with set_finding_stance (contested or "
@@ -270,6 +272,9 @@ def register_research_tools(
             saved, created = led.add_finding(candidate.model_copy(update={"created_at": _now()}))
         except (LedgerError, ValueError) as exc:
             raise ValueError(str(exc)) from exc
+        # Concept: a hint only. It is computed from the same claim and quote, but it never feeds
+        # `verified`; a False hint tells the worker to re-read its claim against the quote.
+        check = check_support(claim.strip(), quote.strip())
         return reply(
             session_id,
             "record_finding",
@@ -278,6 +283,11 @@ def register_research_tools(
                 "verified": saved.verified,
                 "failures": saved.failures,
                 "duplicate": not created,
+                "support": {
+                    "hint": check.supported_hint,
+                    "missing_numbers": check.missing_numbers,
+                    "overlap": check.overlap,
+                },
             },
         )
 

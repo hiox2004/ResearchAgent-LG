@@ -211,6 +211,28 @@ A second check on chunk-start quotes (`scripts/check_quote_rejections.py`, 1,500
 
 **Limits.** The check is the same function the gate uses, so this shows the two agree, not that the quote is a good answer. The gate still does not check that a quote supports the claim written next to it. 90 questions, one corpus.
 
+## 2i. Our server vs "LLM alone" vs "LLM + web search": citation quality (first baseline run)
+
+**Question:** when asked a question about the paper corpus, whose citations are real, on the right page, and on the passage that answers it? PLAN section 1 asked for these baselines; this is a small first version. Protocol written before the run: `evals/baselines/README.md`. 12 test-split gold-v2 questions (chosen by rule, `question_ids.json`), one Haiku worker per question per model arm, workers saw only the question. Scored by `scripts/score_baselines.py` with the real PDF-page check. Runs, scores and worker token counts: `evals/baselines/`.
+
+| Arm | Citations | Page-valid | Quote on some page of that paper | Questions answered (95% CI) | Real worker tokens |
+| --- | --- | --- | --- | --- | --- |
+| Our server (top-5, no model) | 60 | **1.00** | 1.00 | 5/12 = 0.42 (0.17 to 0.67) | none (no model) |
+| LLM alone (no tools) | 16 | 0.38 | 0.50 | 3/12 = 0.25 (0.00 to 0.50) | 433,403 |
+| LLM + web search | 27 | 0.56 | 0.96 | 4/12 = 0.33 (0.08 to 0.58) | 550,621 |
+
+Paired against the server on the same questions: it answered 3 that LLM alone missed and missed 1 that LLM alone got; it answered 1 that web search missed and missed none that web search got.
+
+**What this shows.**
+- **Page-precise citations are where the gap is.** The web-search workers quoted real text (96% of their quotes are on some page of the cited paper) but gave the right page only 56% of the time; the no-tools workers got a valid page 38% of the time and half their quotes were not in the cited paper at all. Every arXiv id they cited was a real corpus paper.
+- **On answering the gold questions the three arms are not separable.** 5, 4 and 3 of 12 are inside each other's intervals; the server is nominally ahead.
+
+**Read the server's 1.00 with care.** The server now chooses quotes using the same PDF-page check that this scorer uses (section 2h), so its page-valid rate is 1.00 by construction. It shows the server never hands out an unverifiable quote; it is not an independent measurement of quote quality. The comparison that carries information is the two model arms' page-valid rates.
+
+**Limits.** n = 12 questions, one run per arm, Haiku only, agent-drafted gold that no human has reviewed. "Answered" is strict: every gold target must be matched by a page-valid citation whose quote contains or overlaps (60 percent of words) the gold quote, so a correct answer that cites a different valid sentence scores zero, and the server's 300-character quote may pick a different sentence in the right chunk than the gold one. This answered rate is not comparable to passage-level recall@5 (section 2b). Answer correctness was not scored. The LLM-alone workers could have the papers memorised, which is allowed. Web workers sometimes read an HTML rendering of the paper, so their page numbers are estimates by design.
+
+**Conclusion.** Against what Claude can do on its own, the measured advantage of this server is checkable, page-precise citations, not a better chance of finding the gold passage. That matches how the README now describes the project.
+
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).
@@ -259,7 +281,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 
 - Reproducibility: re-running corpus fetch and chunking changes nothing (0 downloaded, 100 skipped; 0 built, 100 skipped; byte-identical manifest). Every eval run records git commit, dirty flag, corpus hash, gold version and (for loop runs) the LLM model.
 - Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (8 with empty pages, 3 with few headings, 1 with a heading flood), documented in ADR 002.
-- Tests: 773 pass offline (no network, no GPU); ruff and pyright clean (the count at the time of the last change; see README).
+- Tests: 803 pass offline (no network, no GPU); ruff and pyright clean (the count at the time of the last change; see README).
 - Runs behind the numbers are in `evals/published/` (23 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
 
 ## 6. Known weaknesses (stated up front)
