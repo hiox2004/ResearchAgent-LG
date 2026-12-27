@@ -245,3 +245,19 @@ def test_paper_with_missing_pdf_file_is_source_missing(tmp_path: Path) -> None:
     _register_paper_fixture(tmp_path).unlink()
     result = verify_finding(_paper_source("2005.11401"), 2, RAG_QUOTE, tmp_path)
     assert result.failures == [FAIL_SOURCE_MISSING]
+
+
+def test_make_quote_checker_accepts_a_real_quote_and_rejects_others(tmp_path: Path) -> None:
+    from research_agent.research.verify import make_quote_checker
+
+    _register_paper(
+        tmp_path,
+        "2005.11401",
+        [["Retrieval augmented generation mixes search with a language model."]],
+        live=False,
+    )
+    check = make_quote_checker(tmp_path)
+    assert check("2005.11401", 1, "mixes search with a language model")
+    assert not check("2005.11401", 1, "this sentence is nowhere on the page at all")
+    assert not check("2005.11401", 2, "mixes search with a language model")  # wrong page
+    assert not check("9999.99999", 1, "mixes search with a language model")  # unknown paper

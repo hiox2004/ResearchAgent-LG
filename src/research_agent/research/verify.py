@@ -13,6 +13,7 @@ brief.py only renders findings with `verified=True`.
 """
 
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 
 import pymupdf
@@ -71,6 +72,31 @@ def _pdf_for(arxiv_id: str, data_dir: Path) -> Path | None:
         if pdf.is_file():
             return pdf
     return None
+
+
+def make_quote_checker(data_dir: Path) -> Callable[[str, int, str], bool]:
+    """Build the page check the search path uses to pick quotes the gate will accept.
+
+    Concept: the same test as the gate (`verify_quote` on the paper's PDF page), wrapped as a
+    plain function (arxiv_id, page, quote) -> bool. The PDF lookup is remembered per paper,
+    because choosing one quote may test several candidates and reloading the manifests each
+    time would be slow. A missing or unreadable PDF answers False, so the caller falls back to
+    its unchecked pick and the gate reports the problem later instead of it being hidden.
+    """
+    pdfs: dict[str, Path | None] = {}
+
+    def check(arxiv_id: str, page: int, quote: str) -> bool:
+        if arxiv_id not in pdfs:
+            pdfs[arxiv_id] = _pdf_for(arxiv_id, data_dir)
+        pdf = pdfs[arxiv_id]
+        if pdf is None:
+            return False
+        try:
+            return verify_quote(pdf, page, quote)
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    return check
 
 
 def _check_paper(source: Source, page: int | None, quote: str, data_dir: Path) -> list[str]:

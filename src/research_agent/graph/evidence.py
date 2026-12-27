@@ -16,6 +16,7 @@ the chunk text, chosen by rules: no LLM is involved, so the result is the same o
 """
 
 import re
+from collections.abc import Callable
 
 from research_agent.evals.retriever import RetrievedItem
 from research_agent.provenance.corpus_manifest import CorpusManifest
@@ -51,7 +52,12 @@ def _sentence_spans(text: str) -> list[tuple[int, int]]:
     return [(m.start(), m.end()) for m in _SENTENCE.finditer(text)]
 
 
-def select_quote(text: str, question: str, max_quote_chars: int = 300) -> str:
+def select_quote(
+    text: str,
+    question: str,
+    max_quote_chars: int = 300,
+    accept: Callable[[str], bool] | None = None,
+) -> str:
     """Pick the run of consecutive sentences, at most max_quote_chars long, that best matches.
 
     Why: a passage can be long, but the reader needs the part that answers the question.
@@ -59,11 +65,21 @@ def select_quote(text: str, question: str, max_quote_chars: int = 300) -> str:
     it contains, keep the best (earliest wins ties). If no run shares a word with the
     question, fall back to the chunk start, which is the natural reading order.
     The result is always text[start:end] for some offsets, so it can be found verbatim.
+
+    `accept` (optional) is a page check: it takes a candidate quote and says whether the quote is
+    really on the paper's PDF page. When given, the best-scoring candidate that passes is
+    returned, so the server does not hand out a quote that its own gate would later reject. If
+    no candidate passes, the unchecked best pick is returned as before (the gate will still
+    reject it later, honestly).
     """
     spans = _sentence_spans(text)
     if not spans:
         return ""
     terms = _question_terms(question)
+    if accept is not None:
+        checked = _first_accepted(text, spans, terms, max_quote_chars, accept)
+        if checked is not None:
+            return checked
 
     best_start, best_end = spans[0][0], spans[0][1]
     best_score = 0
@@ -98,6 +114,34 @@ def select_quote(text: str, question: str, max_quote_chars: int = 300) -> str:
     return text[best_start:best_end]
 
 
+def _first_accepted(
+    text: str,
+    spans: list[tuple[int, int]],
+    terms: set[str],
+    max_quote_chars: int,
+    accept: Callable[[str], bool],
+) -> str | None:
+    """Best run (question-word score, then shorter, then earlier) that passes `accept`."""
+    # Concept: rank every run of whole sentences, then walk down the ranking until the page check
+    # says yes. With no question words (score 0) the ranking prefers longer runs from the chunk
+    # start, which matches the old fallback, then falls back to later text.
+    candidates: list[tuple[int, int, int, int]] = []  # (-score, length_key, start, end)
+    for i, (start, _) in enumerate(spans):
+        for _, sent_end in spans[i:]:
+            if sent_end - start > max_quote_chars:
+                break
+            window = text[start:sent_end]
+            score = len(terms & set(_WORD.findall(window.lower())))
+            length_key = (sent_end - start) if score > 0 else -(sent_end - start)
+            candidates.append((-score, length_key, start, sent_end))
+    candidates.sort()
+    for _, _, start, end in candidates:
+        quote = text[start:end]
+        if accept(quote):
+            return quote
+    return None
+
+
 def build_evidence_pack(
     request_id: str,
     question: str,
@@ -105,6 +149,7 @@ def build_evidence_pack(
     chunks_by_id: dict[str, Chunk],
     manifest: CorpusManifest,
     max_quote_chars: int = 300,
+    quote_ok: Callable[[str, int, str], bool] | None = None,
 ) -> EvidencePack:
     """Build one Evidence per kept item whose chunk is known, in the same order as `kept`.
 
@@ -136,7 +181,16 @@ def build_evidence_pack(
                 page=chunk.page,
                 section=chunk.section,
                 # The quote is copied from chunk.text, never generated. See select_quote().
-                quote=select_quote(chunk.text, question, max_quote_chars),
+                quote=select_quote(
+                    chunk.text,
+                    question,
+                    max_quote_chars,
+                    accept=(
+                        None
+                        if quote_ok is None
+                        else lambda q, c=chunk: quote_ok(c.arxiv_id, c.page, q)
+                    ),
+                ),
                 chunk_content_hash=chunk.content_hash,
                 pdf_sha256=chunk.pdf_sha256,
                 source_type=chunk.source_type,

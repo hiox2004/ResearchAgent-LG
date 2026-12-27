@@ -59,6 +59,7 @@ def _assemble(
     from research_agent.ingestion.chunking import CHUNKER_VERSION
     from research_agent.models.embeddings import FastEmbedder
     from research_agent.provenance.citation_verifier import load_chunks_by_id
+    from research_agent.research.verify import make_quote_checker
     from research_agent.retrieval.bm25 import Bm25Retriever, load_corpus_chunks
     from research_agent.retrieval.fusion import HybridRetriever
     from research_agent.retrieval.rerank import CrossEncoderReranker, RerankRetriever
@@ -74,7 +75,14 @@ def _assemble(
     retriever = RerankRetriever(
         hybrid, CrossEncoderReranker(), fetch_k=FETCH_K, name="hybrid-rerank"
     )
-    return ResearchService(retriever, load_chunks_by_id(data_dir, manifest), manifest)
+    # Concept: quotes are chosen among candidates that really appear on the PDF page, so what
+    # search returns also passes the research gate (a review found the two could disagree).
+    return ResearchService(
+        retriever,
+        load_chunks_by_id(data_dir, manifest),
+        manifest,
+        quote_ok=make_quote_checker(settings.data_dir),
+    )
 
 
 def build_service() -> ResearchService:

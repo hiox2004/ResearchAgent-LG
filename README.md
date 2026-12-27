@@ -1,28 +1,8 @@
 # ResearchAgent-LG
 
-A research assistant over ML/AI papers. It serves verified, verbatim quotes with page numbers over MCP (Model Context Protocol), so a chat client such as Claude Code or Claude Desktop can search the corpus, and over HTTP for web clients. It is built on RAG (retrieval-augmented generation) and LangGraph, and it is designed to be measurable, traceable and reproducible from the first commit. The goal is a report where every claim points to a real passage in a real paper. It runs at zero cost, with local models only, and it never generates answers itself: the chat client writes the answer and cites the quotes.
+A research assistant over ML/AI papers. It serves verified, verbatim quotes with page numbers over MCP (Model Context Protocol), so a chat client such as Claude Code or Claude Desktop can search the corpus, and over HTTP for web clients. It is built on RAG (retrieval-augmented generation) and LangGraph, and it is designed to be measurable, traceable and reproducible from the first commit. The core of the project is retrieval whose quotes are checked against the real PDF page; the aim is a report where every claim points to a real passage. Quotes are verified; whether a quote supports the claim written next to it is not checked. It runs at zero cost, with local models only, and it never generates answers itself: the chat client writes the answer and cites the quotes.
 
-> **Status: retrieval, evals and the MCP/API edges are built.** Phases 0 to 13 have code in some state (see the table below). What is proven and what is not is listed in [Proven vs not proven](#proven-vs-not-proven). Architecture: [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md). Results ledger: [Doc/RESULTS.md](Doc/RESULTS.md). Guided diagram tour: [Doc/learn/index.html](Doc/learn/index.html). Plan: [Doc/PLAN.md](Doc/PLAN.md).
-
-## Core idea: a research harness for Claude (built; benefit not yet proven)
-
-The aim is research with depth, not one-shot lookup, without burning tokens. The design decision (ADR 007): **this project does not compete with Claude as a researcher. It is the harness Claude uses.** Claude keeps its web search and its Haiku subagents. The MCP server adds what Claude lacks:
-
-- **Memory across steps.** A per-session ledger of claims, sources, open questions and ruled-out leads, so a follow-up builds on earlier output (`open_session`, `session_brief`, `check_known`, `record_finding`).
-- **A verification gate.** A finding counts only if its quote really appears in a registered source: a paper page, or a snapshot of a web page that the server fetched itself (https only, public addresses only, redirects re-checked). Unverified claims are stored for audit but never reach the brief or the report.
-- **Short outputs and a size count.** Every reply is bounded; the output size of each session is recorded.
-- **Guidance.** A `research_protocol` prompt: check what is known first, give each cheap subagent one sub-question, register sources, stop when searches add nothing.
-
-It directs; it cannot force. Claude can ignore the protocol. The hard guarantee is the gate. Details: [Doc/RESEARCH.md](Doc/RESEARCH.md).
-
-| Piece | Status |
-| --- | --- |
-| Verified retrieval (hybrid + rerank, verified quotes with page numbers) | Built and measured |
-| Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, 130+ offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
-| Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
-| **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.29, tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
-| What the harness does show | Nothing yet beyond the retrieval itself. An earlier claim that the gate gave 0 unverified findings against 5 was **wrong**: it came from a quote-matcher bug (a real quote with a PDF line break was rejected) and double counting. Fixed and rescored: 0 against 0 ([section 2g](Doc/RESULTS.md)) |
-| Human-reviewed multi-step questions | Not done (the 18 questions are agent-drafted) |
+> **Status: retrieval, evals and the MCP/API edges are built; the research harness is experimental and has not been shown to help.** Phases 0 to 13 have code in some state (see the table below). What is proven and what is not is listed in [Proven vs not proven](#proven-vs-not-proven). Architecture: [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md). Results ledger: [Doc/RESULTS.md](Doc/RESULTS.md). Guided diagram tour: [Doc/learn/index.html](Doc/learn/index.html). Plan: [Doc/PLAN.md](Doc/PLAN.md).
 
 ## Headline results
 
@@ -55,6 +35,26 @@ Caveats, in plain words:
 
 The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/RESULTS.md](Doc/RESULTS.md), sections 2 and 3.
 
+## Research harness for Claude (experimental: built, benefit not shown)
+
+This is the project's secondary, experimental part. The aim was research with depth, not one-shot lookup, without burning tokens. Two experiments found no benefit (below). The design decision (ADR 007): **this project does not compete with Claude as a researcher. It is the harness Claude uses.** Claude keeps its web search and its Haiku subagents. The MCP server adds what Claude lacks:
+
+- **Memory across steps.** A per-session ledger of claims, sources, open questions and ruled-out leads, so a follow-up builds on earlier output (`open_session`, `session_brief`, `check_known`, `record_finding`).
+- **A verification gate.** A finding counts only if its quote really appears in a registered source: a paper page, or a snapshot of a web page that the server fetched itself (https only, public addresses only, redirects re-checked). Unverified claims are stored for audit but never reach the brief or the report.
+- **Short outputs and a size count.** Every reply is bounded; the output size of each session is recorded.
+- **Guidance.** A `research_protocol` prompt: check what is known first, give each cheap subagent one sub-question, register sources, stop when searches add nothing.
+
+It directs; it cannot force. Claude can ignore the protocol. The gate checks that a quote is on a page; it does not check that the quote supports the claim. Details: [Doc/RESEARCH.md](Doc/RESEARCH.md).
+
+| Piece | Status |
+| --- | --- |
+| Verified retrieval (hybrid + rerank, verified quotes with page numbers) | Built and measured. Every quote search returns passes the PDF-page check the research gate uses: 450/450 on the 90 gold-v2 questions (97.8% before a fix found in review; Doc/RESULTS.md 2h). It does not check that a quote supports the claim written next to it |
+| Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, 130+ offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
+| Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
+| **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.29, tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
+| What the harness does show | Nothing yet beyond the retrieval itself. An earlier claim that the gate gave 0 unverified findings against 5 was **wrong**: it came from a quote-matcher bug (a real quote with a PDF line break was rejected) and double counting. Fixed and rescored: 0 against 0 ([section 2g](Doc/RESULTS.md)) |
+| Human-reviewed multi-step questions | Not done (the 18 questions are agent-drafted) |
+
 ## Status
 
 | Phase | Name | State |
@@ -73,7 +73,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 | 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
 | 12 | Latest-updates feed | Works against live arXiv (a 3-paper run added 3, the rerun added 0, frozen manifest untouched; ADR 005). Live papers are chunked and indexed into a separate collection (`scripts/index_live.py`) and searchable through `search_live` and `POST /search/live`, with verified quotes. HF papers, blogs and GitHub issues not built |
 | 13 | Decision-support evals | Pilot only: 10 agent-drafted questions and a scorer, no scores reported (needs human-written checklists) |
-| 14 | Research harness | Done: session ledger, verification gate, web snapshots, 11 MCP tools, multi-step eval set and scorer. First experiment shows no proven benefit yet (ADR 007, Doc/RESEARCH.md) |
+| 14 | Research harness | Done: session ledger, verification gate, web snapshots, 11 MCP tools, multi-step eval set and scorer. Two experiments show no benefit, and a gate-result claim was corrected (ADR 007, Doc/RESEARCH.md, RESULTS 2f and 2g) |
 
 ## Proven vs not proven
 
@@ -82,7 +82,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Citation validity 165 of 165** on the 33 gold-v1 questions (hybrid + rerank, 165 evidence records). This is expected by construction, because evidence is copied from chunk text; it is a regression guard, not a quality claim.
 - **Tamper control: 66 of 66 corrupted records caught** (altered quote, wrong chunk hash, wrong PDF hash). The verifier can fail.
 - **Prompt-injection suite passes** (12 adversarial chunks). It tests the prompt framing and the absence of tool paths. It does not prove a real 3B model resists every attack.
-- **Tests and static checks pass, and CI is green on GitHub:** 761 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
+- **Tests and static checks pass, and CI is green on GitHub:** 773 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
 - **OAuth 2.1 flow works locally (now with refresh-token reuse detection that revokes the token family, and an opt-in trusted proxy header for the lockout):** a 9-step smoke flow (discovery, 401 without a token, client registration, PKCE, consent, token, MCP call, refresh rotation, two refusals) passes against a live local server ([scripts/oauth_smoke.py](scripts/oauth_smoke.py); ADR 006).
 - **Reproducibility of the build:** re-running fetch and chunking changes nothing (0 downloaded, 100 skipped; byte-identical manifest).
 
@@ -200,6 +200,7 @@ ResearchAgent-LG/
 - [004: SQLite, not Postgres](Doc/decisions/004-sqlite-not-postgres.md)
 - [005: Live corpus for recent papers](Doc/decisions/005-live-corpus.md)
 - [006: OAuth for web connectors](Doc/decisions/006-oauth-for-web-connectors.md)
+- [007: Research harness, not a competing agent](Doc/decisions/007-research-harness.md)
 
 ## More
 

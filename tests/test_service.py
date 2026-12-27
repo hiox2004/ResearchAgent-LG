@@ -93,3 +93,17 @@ def test_list_papers() -> None:
     papers = svc.list_papers()
     assert [p.arxiv_id for p in papers] == ["2005.11401"]
     assert papers[0].url.endswith("2005.11401v4")
+
+
+def test_service_uses_the_page_check_when_given() -> None:
+    chunk = _chunk()
+    calls: list[str] = []
+
+    def quote_ok(arxiv_id: str, page: int, quote: str) -> bool:
+        calls.append(quote)
+        return True
+
+    svc = ResearchService(_FakeRetriever(), {chunk.chunk_id: chunk}, _manifest(), quote_ok=quote_ok)
+    result = svc.search("retrieval augmented generation", k=5, request_id="r2")
+    assert calls
+    assert result.results[0].evidence.quote in TEXT

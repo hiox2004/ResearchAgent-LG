@@ -159,3 +159,44 @@ def test_missing_manifest_entry_leaves_published_and_url_empty() -> None:
 def test_empty_kept_gives_empty_pack() -> None:
     pack = build_evidence_pack("r", "q", [], {}, _manifest())
     assert pack.evidence == []
+
+
+# --- page-checked quote selection (review fix: search must not return quotes the gate rejects) ---
+
+
+def test_select_quote_with_accept_skips_a_candidate_the_page_check_rejects() -> None:
+    text = "Alpha retrieval beats beta. Gamma retrieval also helps. Delta is unrelated."
+    unchecked = select_quote(text, "retrieval")
+    # Reject the unchecked best pick; the next best candidate that passes must be returned.
+    chosen = select_quote(text, "retrieval", accept=lambda q: q != unchecked)
+    assert chosen != unchecked
+    assert chosen in text
+    assert "retrieval" in chosen
+
+
+def test_select_quote_with_accept_always_false_falls_back_to_the_unchecked_pick() -> None:
+    text = "Alpha retrieval beats beta. Gamma retrieval also helps."
+    assert select_quote(text, "retrieval", accept=lambda q: False) == select_quote(
+        text, "retrieval"
+    )
+
+
+def test_select_quote_with_accept_always_true_matches_the_unchecked_pick() -> None:
+    text = "Alpha retrieval beats beta. Gamma retrieval also helps. Delta is unrelated."
+    assert select_quote(text, "retrieval", accept=lambda q: True) in text
+
+
+def test_build_pack_passes_arxiv_id_and_page_to_the_page_check() -> None:
+    chunk = _chunk()
+    kept = [RetrievedItem(arxiv_id="2005.11401", page=3, chunk_id=chunk.chunk_id)]
+    seen: list[tuple[str, int]] = []
+
+    def quote_ok(arxiv_id: str, page: int, quote: str) -> bool:
+        seen.append((arxiv_id, page))
+        return True
+
+    build_evidence_pack(
+        "r", "retrieval?", kept, {chunk.chunk_id: chunk}, _manifest(), quote_ok=quote_ok
+    )
+    assert seen
+    assert set(seen) == {("2005.11401", 3)}

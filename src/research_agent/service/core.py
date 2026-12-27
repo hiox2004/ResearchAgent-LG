@@ -14,6 +14,7 @@ returns evidence, not a generated answer, so there is nothing that can hallucina
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict
@@ -63,16 +64,23 @@ class ResearchService:
         retriever: Retriever,
         chunks_by_id: dict[str, Chunk],
         manifest: CorpusManifest,
+        quote_ok: Callable[[str, int, str], bool] | None = None,
     ) -> None:
         self._retriever = retriever
         self._chunks = chunks_by_id
         self._manifest = manifest
+        # Concept: an optional page check (arxiv_id, page, quote) -> bool. When set, quotes are
+        # chosen among candidates that really appear on the PDF page, so what search returns
+        # also passes the research gate.
+        self._quote_ok = quote_ok
 
     def search(self, question: str, k: int = 5, request_id: str | None = None) -> SearchResult:
         """Retrieve top-k chunks and return them as verified, quotable evidence."""
         rid = request_id or uuid4().hex
         kept = self._retriever.retrieve(question, k)
-        pack = build_evidence_pack(rid, question, kept, self._chunks, self._manifest)
+        pack = build_evidence_pack(
+            rid, question, kept, self._chunks, self._manifest, quote_ok=self._quote_ok
+        )
         checks: list[CitationCheck] = verify_pack(pack, self._chunks, self._manifest)
         rows = [
             VerifiedEvidence(evidence=e, valid=c.valid, failures=list(c.failures))

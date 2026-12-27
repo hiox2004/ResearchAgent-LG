@@ -194,6 +194,23 @@ All 13 turns: baseline 600,715 tokens, coverage 0.231; harness 648,985 tokens (+
 
 **Conclusion.** On this test the session memory does not make follow-up research cheaper, and the experiment shows no gate benefit either (see the correction above). Nothing in the harness has been shown to beat plain search; what is shown elsewhere is the verified retrieval itself (section 2b, 4).
 
+## 2h. Do the search quotes pass the research gate? (found in review, fixed)
+
+**Problem.** Search picked each quote from the stored chunk text and checked it only against that chunk (section 4). The research gate checks a quote against the PDF page. The two texts differ (line-break hyphens, table and figure text, maths), so search could return a quote that the gate then rejected. A review also found the matcher itself rejected a genuine quote ("Lucene-" line break "BM25"); that was fixed first (`provenance/quote_match.py`).
+
+**Measured on real data** (`scripts/check_returned_quotes.py`: the real service on all 90 gold-v2 questions, k=5, 450 quotes, each tested with the gate's PDF-page check):
+
+| Quote selection | Quotes passing the gate's check |
+| --- | --- |
+| Before the fix (chunk text only) | 440 / 450 (97.8%); the 10 failures are mostly table and figure text, plus one 8-character fragment ("context.") |
+| After the fix (candidates tested against the PDF page, best passing one returned) | **450 / 450 (100%)** |
+
+A second check on chunk-start quotes (`scripts/check_quote_rejections.py`, 1,500 random chunks, seed 0): 83 rejected (5.5%) before, 5 (0.3%) after; the 5 left have no passing candidate in the chunk at all.
+
+**How it works.** `select_quote(..., accept=)` ranks the same candidate sentence runs as before and returns the best one that passes the page check; if none passes it returns the old pick, so the gate still rejects it honestly. The service passes the check in (`service/factory.py`, `research.verify.make_quote_checker`). Retrieval and ranking are unchanged, so no retrieval number moves.
+
+**Limits.** The check is the same function the gate uses, so this shows the two agree, not that the quote is a good answer. The gate still does not check that a quote supports the claim written next to it. 90 questions, one corpus.
+
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).
@@ -242,7 +259,7 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 
 - Reproducibility: re-running corpus fetch and chunking changes nothing (0 downloaded, 100 skipped; 0 built, 100 skipped; byte-identical manifest). Every eval run records git commit, dirty flag, corpus hash, gold version and (for loop runs) the LLM model.
 - Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (8 with empty pages, 3 with few headings, 1 with a heading flood), documented in ADR 002.
-- Tests: 761 pass offline (no network, no GPU); ruff and pyright clean (the count at the time of the last change; see README).
+- Tests: 773 pass offline (no network, no GPU); ruff and pyright clean (the count at the time of the last change; see README).
 - Runs behind the numbers are in `evals/published/` (23 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
 
 ## 6. Known weaknesses (stated up front)
