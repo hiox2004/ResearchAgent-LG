@@ -15,67 +15,11 @@ the gold-set builder calls verify_quote once per question, so the page text is c
 """
 
 import functools
-import re
-import unicodedata
 from pathlib import Path
 
 from research_agent.ingestion.pdf_text import page_block_texts, page_texts
-
-# Concept: minimum length. A quote of two or three words (for example "the model")
-# appears on almost every page, so finding it proves nothing. Requiring 20 normalized
-# characters keeps only quotes specific enough to be real evidence.
-MIN_QUOTE_CHARS = 20
-
-# Concept: a regex for a hyphen that ends a line. PDFs break long words with a hyphen
-# at the line end ("inter-" then "national"). The lookahead (?=[a-z]) only joins the
-# two halves when the next character is a lowercase letter. That is the usual case for
-# a broken word. A real compound split across lines, such as "state-of-" followed by
-# "the-art", keeps its hyphen when the next word starts with a capital, and for an
-# uppercase or digit start we leave the hyphen alone too.
-# Tradeoff: a real hyphenated word broken at its hyphen (for example "retrieval-" then
-# "augmented") is also joined, giving "retrievalaugmented". We accept that, because
-# breaking at a hyphen is far more common than a genuine hyphen at a line end, and
-# a quote that runs over such a line can still be matched by its other words.
-_LINE_BREAK_HYPHEN = re.compile(r"-\s*\n\s*(?=[a-z])")
-
-# Concept: curly quotes and dashes. PDFs (and word processors) store typographic
-# quotes and dashes, but a person typing a quote uses straight ones. Mapping both to
-# the plain form makes them compare equal.
-_PUNCT_MAP = str.maketrans(
-    {
-        "\u2018": "'",  # left single quote
-        "\u2019": "'",  # right single quote
-        "\u201c": '"',  # left double quote
-        "\u201d": '"',  # right double quote
-        "\u2010": "-",  # hyphen
-        "\u2011": "-",  # non-breaking hyphen
-        "\u2012": "-",  # figure dash
-        "\u2013": "-",  # en dash
-        "\u2014": "-",  # em dash
-    }
-)
-
-_WHITESPACE = re.compile(r"\s+")
-
-
-def normalize(text: str) -> str:
-    """Return a canonical form of text for comparison."""
-    # Concept: NFKC (Unicode compatibility normalization). It rewrites "compatibility"
-    # characters into their plain letters. For example the single character "ﬁ" (U+FB01)
-    # becomes the two letters "fi". So a quote typed with "fi" matches a PDF that stores
-    # the ligature. Do this first, because later steps expect plain characters.
-    text = unicodedata.normalize("NFKC", text)
-    # Lowercasing makes "Retrieval" and "retrieval" equal. Done before the hyphen rule,
-    # so the lowercase lookahead sees the same letters on both sides.
-    text = text.lower()
-    text = text.translate(_PUNCT_MAP)
-    # The hyphen rule must run before whitespace is collapsed, because it looks for
-    # the newline itself.
-    text = _LINE_BREAK_HYPHEN.sub("", text)
-    # Concept: whitespace collapse. Text from a PDF has newlines, tabs and runs of
-    # spaces where a person would type one space. Replacing each run with a single
-    # space makes "a\n  b" and "a b" equal. strip() removes leading and trailing space.
-    return _WHITESPACE.sub(" ", text).strip()
+from research_agent.provenance.quote_match import MIN_QUOTE_CHARS, normalize
+from research_agent.provenance.quote_match import contains as _contains
 
 
 @functools.lru_cache(maxsize=128)
@@ -101,18 +45,6 @@ def _cached_page_texts(pdf_path_str: str) -> tuple[tuple[str, ...], ...]:
         (normalize(lines), normalize(blocks))
         for lines, blocks in zip(by_lines, by_blocks, strict=True)
     )
-
-
-def _contains(page_text: str, normalized_quote: str) -> bool:
-    """Substring test on one text, tolerating hyphenation differences."""
-    if normalized_quote in page_text:
-        return True
-    # Concept: a fallback comparison. A line-broken "retrieval-" + "augmented" is stored
-    # on the page as "retrievalaugmented", while a person (or an agent) copying the quote
-    # naturally writes "retrieval-augmented". Dropping every hyphen on both sides makes
-    # those equal. It is slightly more lenient, which is acceptable here: the quote is
-    # already at least 20 characters, so a hyphen-free match is still specific evidence.
-    return normalized_quote.replace("-", "") in page_text.replace("-", "")
 
 
 def _contains_any(page_readings: tuple[str, ...], normalized_quote: str) -> bool:

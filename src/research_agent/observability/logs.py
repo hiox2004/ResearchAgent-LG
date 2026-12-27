@@ -11,6 +11,7 @@ get_logger() and tags its work with bind_request_id().
 import logging
 import sys
 import uuid
+from typing import TextIO, cast
 
 import structlog
 
@@ -56,13 +57,31 @@ def setup_logging() -> None:
         # Design choice: logs go to stderr, not stdout. A future MCP stdio server
         # uses stdout to send protocol messages to its client. Any log printed
         # there would corrupt the protocol. stderr keeps the two streams apart.
-        logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
+        logger_factory=structlog.PrintLoggerFactory(
+            file=cast("TextIO", _LiveStderr())
+        ),  # duck-typed file
         # Design choice: by default structlog caches a logger after its first use,
         # so later configure() calls have no effect on it. Turning the cache off
         # means a test (or a second setup_logging() call) can reconfigure logging
         # and see the change right away. The cost is negligible.
         cache_logger_on_first_use=False,
     )
+
+
+class _LiveStderr:
+    """A file-like that writes to whatever `sys.stderr` is at the moment of each write.
+
+    Concept: late binding. `PrintLoggerFactory(file=sys.stderr)` would remember the stream
+    object that existed when logging was set up. Test runners and servers swap sys.stderr
+    (to capture output) and later close that stream, and every later log line would then fail
+    with "I/O operation on closed file". Looking sys.stderr up on each write avoids that.
+    """
+
+    def write(self, text: str) -> int:
+        return sys.stderr.write(text)
+
+    def flush(self) -> None:
+        sys.stderr.flush()
 
 
 def bind_request_id(request_id: str | None = None) -> str:

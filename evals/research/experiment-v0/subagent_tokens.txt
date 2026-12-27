@@ -1,0 +1,16 @@
+r01_baseline 51339
+r01_harness 49052
+r02_baseline 50306
+r02_harness 49049
+r03_baseline 48490
+r04_baseline 47171
+r04_harness 48780
+r03_harness 49790
+r05_baseline 48633
+r06_baseline 49563
+r06_harness 49335
+r11_baseline 48201
+r05_harness 51042
+r12_baseline 47710
+r11_harness 50660
+r12_harness 52313

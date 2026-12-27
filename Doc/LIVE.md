@@ -57,7 +57,7 @@ The older steps still work on their own, for debugging: `scripts/update_live.py`
 Create a task that runs the cycle every day at 07:00:
 
 ```powershell
-schtasks /Create /TN "ResearchAgent Live Cycle" /TR "uv run --directory C:\Users\hiox2\Desktop\PROJECTS\ResearchAgent-LG python scripts/live_cycle.py" /SC DAILY /ST 07:00 /F
+schtasks /Create /TN "ResearchAgent Live Cycle" /TR "uv run --directory C:\path\to\ResearchAgent-LG python scripts/live_cycle.py" /SC DAILY /ST 07:00 /F
 ```
 
 - `/F` replaces the task if it already exists.
@@ -78,7 +78,7 @@ schtasks /Delete /TN "ResearchAgent Live Cycle" /F           # remove the task
 To keep a log of each run, use a `cmd` wrapper in `/TR`:
 
 ```powershell
-schtasks /Create /TN "ResearchAgent Live Cycle" /TR "cmd /c cd /d C:\Users\hiox2\Desktop\PROJECTS\ResearchAgent-LG && uv run python scripts/live_cycle.py >> data\live\cycle.log 2>&1" /SC DAILY /ST 07:00 /F
+schtasks /Create /TN "ResearchAgent Live Cycle" /TR "cmd /c cd /d C:\path\to\ResearchAgent-LG && uv run python scripts/live_cycle.py >> data\live\cycle.log 2>&1" /SC DAILY /ST 07:00 /F
 ```
 
 ## One process at a time: the embedded Qdrant lock

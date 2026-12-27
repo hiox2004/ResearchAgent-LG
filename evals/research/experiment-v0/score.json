@@ -1,0 +1,142 @@
+{
+  "arms": {
+    "baseline": {
+      "questions_scored": 8,
+      "mean_coverage": 0.29166666666666663,
+      "ci95": [
+        0.125,
+        0.5416666666666666
+      ],
+      "unverified_findings": 1,
+      "total_findings": 34,
+      "total_tool_calls": 35,
+      "approx_tokens": 21334,
+      "covered_facts": 6,
+      "tokens_per_covered_fact": 3555.6666666666665,
+      "per_question": {
+        "r01": {
+          "covered": 0,
+          "total": 2,
+          "coverage": 0.0
+        },
+        "r02": {
+          "covered": 0,
+          "total": 3,
+          "coverage": 0.0
+        },
+        "r03": {
+          "covered": 2,
+          "total": 2,
+          "coverage": 1.0
+        },
+        "r04": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        },
+        "r05": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        },
+        "r06": {
+          "covered": 0,
+          "total": 2,
+          "coverage": 0.0
+        },
+        "r11": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        },
+        "r12": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        }
+      }
+    },
+    "harness": {
+      "questions_scored": 8,
+      "mean_coverage": 0.2708333333333333,
+      "ci95": [
+        0.10416666666666666,
+        0.4375
+      ],
+      "unverified_findings": 0,
+      "total_findings": 25,
+      "total_tool_calls": 92,
+      "approx_tokens": 16864,
+      "covered_facts": 6,
+      "tokens_per_covered_fact": 2810.6666666666665,
+      "per_question": {
+        "r01": {
+          "covered": 0,
+          "total": 2,
+          "coverage": 0.0
+        },
+        "r02": {
+          "covered": 0,
+          "total": 3,
+          "coverage": 0.0
+        },
+        "r03": {
+          "covered": 1,
+          "total": 2,
+          "coverage": 0.5
+        },
+        "r04": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        },
+        "r05": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        },
+        "r06": {
+          "covered": 0,
+          "total": 2,
+          "coverage": 0.0
+        },
+        "r11": {
+          "covered": 1,
+          "total": 3,
+          "coverage": 0.3333333333333333
+        },
+        "r12": {
+          "covered": 2,
+          "total": 3,
+          "coverage": 0.6666666666666666
+        }
+      }
+    }
+  },
+  "questions_without_run": {
+    "baseline": [
+      "r07",
+      "r08",
+      "r09",
+      "r10",
+      "r13",
+      "r14",
+      "r15",
+      "r16",
+      "r17",
+      "r18"
+    ],
+    "harness": [
+      "r07",
+      "r08",
+      "r09",
+      "r10",
+      "r13",
+      "r14",
+      "r15",
+      "r16",
+      "r17",
+      "r18"
+    ]
+  }
+}

@@ -1,0 +1,385 @@
+{
+  "version": "research-v0",
+  "snapshot_version": "eval-snapshot-v1",
+  "review_status": "agent-drafted, mechanically verified; not human-reviewed",
+  "questions": [
+    {
+      "id": "r01",
+      "question": "Both Self-RAG and corrective RAG must decide what to do when retrieved passages may not help. How does each one make that decision, and which part is trained or added for it?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r01f1",
+          "arxiv_id": "2310.11511",
+          "page": 1,
+          "quote": "Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand"
+        },
+        {
+          "id": "r01f2",
+          "arxiv_id": "2401.15884",
+          "page": 1,
+          "quote": "a lightweight retrieval evaluator is designed to assess the"
+        }
+      ]
+    },
+    {
+      "id": "r02",
+      "question": "A late-interaction retrieval model shrinks its stored vectors by compressing residuals. Which earlier model is its starting point, and what does the compressed version report?",
+      "kind": "two_hop",
+      "facts": [
+        {
+          "id": "r02f1",
+          "arxiv_id": "2112.01488",
+          "page": 2,
+          "quote": "uses a residual compression mechanism (§3.3)"
+        },
+        {
+          "id": "r02f2",
+          "arxiv_id": "2004.12832",
+          "page": 2,
+          "quote": "We propose late interaction (§3.1) as a paradigm for efficient"
+        },
+        {
+          "id": "r02f3",
+          "arxiv_id": "2112.01488",
+          "page": 15,
+          "quote": "2-bit compression is 36.2% MRR@10 and 82.3% Recall@50"
+        }
+      ]
+    },
+    {
+      "id": "r03",
+      "question": "RAGAS and ARES both score retrieval-augmented pipelines automatically. What does each need from people, and what cost claim does ARES make?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r03f1",
+          "arxiv_id": "2309.15217",
+          "page": 1,
+          "quote": "reference-free evaluation of Retrieval Augmented Generation (RAG) pipelines"
+        },
+        {
+          "id": "r03f2",
+          "arxiv_id": "2311.09476",
+          "page": 2,
+          "quote": "requiring 78% less annotations than the baseline"
+        }
+      ]
+    },
+    {
+      "id": "r04",
+      "question": "Reflexion measures its gains against a base agent. Which earlier agent supplies its action generator, and how does that agent compare with plain action generation?",
+      "kind": "two_hop",
+      "facts": [
+        {
+          "id": "r04f1",
+          "arxiv_id": "2303.11366",
+          "page": 5,
+          "quote": "ReAct [30] as the action generator as Yao et al. [30] has shown success"
+        },
+        {
+          "id": "r04f2",
+          "arxiv_id": "2210.03629",
+          "page": 3,
+          "quote": "ReAct outperforms vanilla action generation models while being competitive with chain-of-thought"
+        },
+        {
+          "id": "r04f3",
+          "arxiv_id": "2303.11366",
+          "page": 5,
+          "quote": "baselines by 22% in AlfWorld, 20% in HotPotQA, and 11% on HumanEval"
+        }
+      ]
+    },
+    {
+      "id": "r05",
+      "question": "The 2020 retrieval-augmented generator uses a known dense retriever. What does the paper that introduced that retriever report on top-20 accuracy, and on which open benchmark did it compare with ORQA?",
+      "kind": "two_hop",
+      "facts": [
+        {
+          "id": "r05f1",
+          "arxiv_id": "2005.11401",
+          "page": 2,
+          "quote": "retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents"
+        },
+        {
+          "id": "r05f2",
+          "arxiv_id": "2004.04906",
+          "page": 1,
+          "quote": "terms of top-20 passage retrieval accuracy"
+        },
+        {
+          "id": "r05f3",
+          "arxiv_id": "2004.04906",
+          "page": 2,
+          "quote": "(41.5% vs. 33.3%) in the open Natural Questions"
+        }
+      ]
+    },
+    {
+      "id": "r06",
+      "question": "LLM judges and long-context readers are both sensitive to something other than the content itself. What do the MT-Bench paper and the lost-in-the-middle paper each report about that sensitivity?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r06f1",
+          "arxiv_id": "2306.05685",
+          "page": 1,
+          "quote": "We examine the usage and limitations of LLM-as-a-judge, including position, verbosity"
+        },
+        {
+          "id": "r06f2",
+          "arxiv_id": "2307.03172",
+          "page": 7,
+          "quote": "performance degrades significantly when changing the position of relevant information"
+        }
+      ]
+    },
+    {
+      "id": "r07",
+      "question": "MemGPT and Generative Agents each control which past information a language model gets to see. How does each one decide, one by moving data between tiers and one by scoring memories?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r07f1",
+          "arxiv_id": "2310.08560",
+          "page": 3,
+          "quote": "move data between main context and external context (the archival and recall storage databases)"
+        },
+        {
+          "id": "r07f2",
+          "arxiv_id": "2304.03442",
+          "page": 2,
+          "quote": "combines relevance, recency, and importance to surface the"
+        }
+      ]
+    },
+    {
+      "id": "r08",
+      "question": "AutoGen and MetaGPT both coordinate several LLM agents. What does each treat as the basic building block of multi-agent work?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r08f1",
+          "arxiv_id": "2308.08155",
+          "page": 1,
+          "quote": "AutoGen agents are conversable, customizable, and can be based on LLMs, tools, humans"
+        },
+        {
+          "id": "r08f2",
+          "arxiv_id": "2308.00352",
+          "page": 6,
+          "quote": "Inspired by human social structures, we propose using structured communication"
+        }
+      ]
+    },
+    {
+      "id": "r09",
+      "question": "Toolformer and ReAct both let a language model call outside tools. What filter does Toolformer apply to the calls it inserts into training text, and how does ReAct compare with plain action generation?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r09f1",
+          "arxiv_id": "2302.04761",
+          "page": 2,
+          "quote": "filter out all calls which do not reduce the loss"
+        },
+        {
+          "id": "r09f2",
+          "arxiv_id": "2210.03629",
+          "page": 3,
+          "quote": "ReAct outperforms vanilla action generation models while being competitive with chain-of-thought"
+        }
+      ]
+    },
+    {
+      "id": "r10",
+      "question": "Zero-shot dense retrieval is hard without labels. Which simple lexical baseline did the benchmark paper find still strong, and what does HyDE pivot through instead of labelled data?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r10f1",
+          "arxiv_id": "2104.08663",
+          "page": 2,
+          "quote": "BM25 remains a strong baseline for zero-shot text retrieval."
+        },
+        {
+          "id": "r10f2",
+          "arxiv_id": "2212.10496",
+          "page": 1,
+          "quote": "pivot through Hypothetical Document Embeddings"
+        }
+      ]
+    },
+    {
+      "id": "r11",
+      "question": "Collect three scale numbers: the text pairs and languages behind BGE M3, the labelled examples ARES asks for, and the zero-shot datasets that BEIR includes.",
+      "kind": "aggregate",
+      "facts": [
+        {
+          "id": "r11f1",
+          "arxiv_id": "2402.03216",
+          "page": 3,
+          "quote": "it brings in 1.2 billion text pairs of 194 languages"
+        },
+        {
+          "id": "r11f2",
+          "arxiv_id": "2311.09476",
+          "page": 2,
+          "quote": "approximately 150 annotated datapoints or more"
+        },
+        {
+          "id": "r11f3",
+          "arxiv_id": "2104.08663",
+          "page": 3,
+          "quote": "In total, we include 18 English zero-shot evaluation datasets from 9 heterogeneous retrieval tasks"
+        }
+      ]
+    },
+    {
+      "id": "r12",
+      "question": "Give the headline figure each of these reports: Reflexion's pass rate on the code benchmark, chain-of-thought's StrategyQA result against the prior best, and Self-RAG's agreement with GPT-4 on relevance.",
+      "kind": "aggregate",
+      "facts": [
+        {
+          "id": "r12f1",
+          "arxiv_id": "2303.11366",
+          "page": 1,
+          "quote": "91% pass@1 accuracy on the HumanEval coding benchmark"
+        },
+        {
+          "id": "r12f2",
+          "arxiv_id": "2201.11903",
+          "page": 7,
+          "quote": "outperforming the prior state of the art on StrategyQA (75.6% vs"
+        },
+        {
+          "id": "r12f3",
+          "arxiv_id": "2310.11511",
+          "page": 17,
+          "quote": "agreement with GPT-4 predictions, especially for relevance (95%)"
+        }
+      ]
+    },
+    {
+      "id": "r13",
+      "question": "Find the LLM-judge agreement with humans on MT-Bench, the MRR@10 of a two-bit compressed late-interaction model, and the reward-model accuracy that Self-RAG reports.",
+      "kind": "aggregate",
+      "facts": [
+        {
+          "id": "r13f1",
+          "arxiv_id": "2306.05685",
+          "page": 1,
+          "quote": "achieving over 80% agreement, the same level of agreement between humans."
+        },
+        {
+          "id": "r13f2",
+          "arxiv_id": "2112.01488",
+          "page": 15,
+          "quote": "2-bit compression is 36.2% MRR@10 and 82.3% Recall@50"
+        },
+        {
+          "id": "r13f3",
+          "arxiv_id": "2310.11511",
+          "page": 18,
+          "quote": "our reward model shows higher than 80% accuracy"
+        }
+      ]
+    },
+    {
+      "id": "r14",
+      "question": "RAG and RETRO both feed retrieved text into a generator. What does RETRO claim about its retriever compared with the approach in the first RAG paper?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r14f1",
+          "arxiv_id": "2112.04426",
+          "page": 2,
+          "quote": "removing the need for training and updating a retriever"
+        },
+        {
+          "id": "r14f2",
+          "arxiv_id": "2005.11401",
+          "page": 1,
+          "quote": "We introduce RAG models where the parametric"
+        }
+      ]
+    },
+    {
+      "id": "r15",
+      "question": "Chain-of-thought and ReAct are both prompting methods measured against plain prompting. What gain does chain-of-thought report with a large PaLM model, and how does ReAct place itself relative to it?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r15f1",
+          "arxiv_id": "2201.11903",
+          "page": 7,
+          "quote": "outperforming the prior state of the art on StrategyQA (75.6% vs"
+        },
+        {
+          "id": "r15f2",
+          "arxiv_id": "2210.03629",
+          "page": 3,
+          "quote": "ReAct outperforms vanilla action generation models while being competitive with chain-of-thought"
+        }
+      ]
+    },
+    {
+      "id": "r16",
+      "question": "Corrective RAG reports results comparable to one method it names. What does that method's own paper report for its reward model?",
+      "kind": "two_hop",
+      "facts": [
+        {
+          "id": "r16f1",
+          "arxiv_id": "2401.15884",
+          "page": 4,
+          "quote": "comparable with Self-RAG (Asai et al., 2024)"
+        },
+        {
+          "id": "r16f2",
+          "arxiv_id": "2310.11511",
+          "page": 18,
+          "quote": "our reward model shows higher than 80% accuracy"
+        }
+      ]
+    },
+    {
+      "id": "r17",
+      "question": "How does the 2024 BGE M3 paper's list of retrieval modes differ from ColBERT's single late-interaction design, and what is each model's reported scale?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r17f1",
+          "arxiv_id": "2402.03216",
+          "page": 3,
+          "quote": "dense, lexical, or multi-vector retrieval"
+        },
+        {
+          "id": "r17f2",
+          "arxiv_id": "2004.12832",
+          "page": 2,
+          "quote": "We propose late interaction (§3.1) as a paradigm for efficient"
+        }
+      ]
+    },
+    {
+      "id": "r18",
+      "question": "LLM judges, retrieval benchmarks and dense retrievers all report where they stand against simpler baselines. Which lexical baseline does the benchmark paper call robust, and what does the DPR paper claim over BM25?",
+      "kind": "compare",
+      "facts": [
+        {
+          "id": "r18f1",
+          "arxiv_id": "2104.08663",
+          "page": 2,
+          "quote": "BM25 remains a strong baseline for zero-shot text retrieval."
+        },
+        {
+          "id": "r18f2",
+          "arxiv_id": "2004.04906",
+          "page": 1,
+          "quote": "terms of top-20 passage retrieval accuracy"
+        }
+      ]
+    }
+  ]
+}

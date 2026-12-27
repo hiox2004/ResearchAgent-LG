@@ -94,6 +94,18 @@ def test_both_tools_listed_with_descriptions() -> None:
         "save_note",
         "recall_notes",
         "whats_new",
+        # Research harness tools (ADR 007); their behaviour is tested in test_research_tools.py.
+        "open_session",
+        "session_brief",
+        "check_known",
+        "register_source",
+        "record_finding",
+        "set_finding_stance",
+        "add_open_question",
+        "resolve_question",
+        "get_findings",
+        "session_report",
+        "session_stats",
     }
     for tool in tools.values():
         assert tool.description and len(tool.description) > 80

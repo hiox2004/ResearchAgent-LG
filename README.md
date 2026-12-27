@@ -4,29 +4,25 @@ A research assistant over ML/AI papers. It serves verified, verbatim quotes with
 
 > **Status: retrieval, evals and the MCP/API edges are built.** Phases 0 to 13 have code in some state (see the table below). What is proven and what is not is listed in [Proven vs not proven](#proven-vs-not-proven). Architecture: [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md). Results ledger: [Doc/RESULTS.md](Doc/RESULTS.md). Guided diagram tour: [Doc/learn/index.html](Doc/learn/index.html). Plan: [Doc/PLAN.md](Doc/PLAN.md).
 
-## Core idea: deep research as an ongoing conversation (not built yet)
+## Core idea: a research harness for Claude (built; benefit not yet proven)
 
-The point of this project is research with depth, not one-shot lookup. The intended design:
+The aim is research with depth, not one-shot lookup, without burning tokens. The design decision (ADR 007): **this project does not compete with Claude as a researcher. It is the harness Claude uses.** Claude keeps its web search and its Haiku subagents. The MCP server adds what Claude lacks:
 
-- **One expensive orchestrator holds the memory and the context.** It keeps the research thread: the user's goal, what has been asked, what was found, which claims are verified, and what is still open. The conversation is ongoing, so each question builds on the earlier ones.
-- **Cheap workers do the actual work.** The orchestrator breaks a question into sub-questions and hands each one to a cheaper worker (a small local model such as Qwen2.5 3B, or a Haiku-class model) with only the context that worker needs. A worker searches, grades, reads the verified quotes and returns a short finding with its citations. It does not carry the whole thread.
-- **Findings flow back into memory.** The orchestrator merges the workers' findings, checks every citation with the existing verifier, notes contradictions and gaps, and decides what to ask next. Nothing enters the report without a verified quote.
+- **Memory across steps.** A per-session ledger of claims, sources, open questions and ruled-out leads, so a follow-up builds on earlier output (`open_session`, `session_brief`, `check_known`, `record_finding`).
+- **A verification gate.** A finding counts only if its quote really appears in a registered source: a paper page, or a snapshot of a web page that the server fetched itself (https only, public addresses only, redirects re-checked). Unverified claims are stored for audit but never reach the brief or the report.
+- **Short outputs and a size count.** Every reply is bounded; the output size of each session is recorded.
+- **Guidance.** A `research_protocol` prompt: check what is known first, give each cheap subagent one sub-question, register sources, stop when searches add nothing.
 
-**What exists today, and what does not.** Be clear about the gap:
+It directs; it cannot force. Claude can ignore the protocol. The hard guarantee is the gate. Details: [Doc/RESEARCH.md](Doc/RESEARCH.md).
 
 | Piece | Status |
 | --- | --- |
-| Verified retrieval (hybrid + rerank, quotes with page numbers, citation verifier) | Built and measured. This is the tool the workers would call. |
-| A single-question LangGraph loop (retrieve, grade, rewrite) | Built; its benefit is unproven (see results). |
-| Notes memory (`save_note`, `recall_notes`) | Built, but the chat client has to call it by hand. Nothing writes to it automatically. |
-| Job queue with retries and an approval pause | Built; only the live-feed job uses it. |
-| Conversation or session state across questions | **Not built.** Every `search` call is stateless. |
-| An orchestrator that plans and splits a question into sub-questions | **Not built.** |
-| Cheap workers that run sub-questions with scoped context and return cited findings | **Not built.** |
-| Merging findings, spotting contradictions and gaps, producing a cited report | **Not built.** |
-| Any measurement of depth (does the multi-step approach beat single-shot search?) | **Not built.** It would need its own eval, for example the decision-support pilot in `evals/decision/`. |
-
-Today the project is the foundation for this idea: a trustworthy, measured retrieval layer. It is not yet the deep-research system. Until the orchestrator and workers exist, the chat client (Claude) plays the orchestrator by hand: it keeps the conversation, calls `search_papers`, and writes the answer.
+| Verified retrieval (hybrid + rerank, verified quotes with page numbers) | Built and measured |
+| Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, 130+ offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
+| Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
+| **Does it beat plain search?** | **Not shown.** First experiment, 8 questions: coverage 0.27 vs 0.29 for plain search, tokens +2.2%, no proven benefit ([Doc/RESULTS.md](Doc/RESULTS.md) section 2f) |
+| Multi-turn research threads (follow-ups that depend on earlier findings) | **Not built or tested.** This is the real test of the idea |
+| Human-reviewed multi-step questions | Not done (the 18 questions are agent-drafted) |
 
 ## Headline results
 
@@ -77,6 +73,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 | 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
 | 12 | Latest-updates feed | Works against live arXiv (a 3-paper run added 3, the rerun added 0, frozen manifest untouched; ADR 005). Live papers are chunked and indexed into a separate collection (`scripts/index_live.py`) and searchable through `search_live` and `POST /search/live`, with verified quotes. HF papers, blogs and GitHub issues not built |
 | 13 | Decision-support evals | Pilot only: 10 agent-drafted questions and a scorer, no scores reported (needs human-written checklists) |
+| 14 | Research harness | Done: session ledger, verification gate, web snapshots, 11 MCP tools, multi-step eval set and scorer. First experiment shows no proven benefit yet (ADR 007, Doc/RESEARCH.md) |
 
 ## Proven vs not proven
 
@@ -85,7 +82,7 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Citation validity 165 of 165** on the 33 gold-v1 questions (hybrid + rerank, 165 evidence records). This is expected by construction, because evidence is copied from chunk text; it is a regression guard, not a quality claim.
 - **Tamper control: 66 of 66 corrupted records caught** (altered quote, wrong chunk hash, wrong PDF hash). The verifier can fail.
 - **Prompt-injection suite passes** (12 adversarial chunks). It tests the prompt framing and the absence of tool paths. It does not prove a real 3B model resists every attack.
-- **Tests and static checks pass, and CI is green on GitHub:** 600 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
+- **Tests and static checks pass, and CI is green on GitHub:** 753 offline tests, ruff and pyright clean locally, and the GitHub Actions workflow succeeded on every recent push ([.github/workflows/ci.yml](.github/workflows/ci.yml)); it also self-tests the regression gate.
 - **OAuth 2.1 flow works locally (now with refresh-token reuse detection that revokes the token family, and an opt-in trusted proxy header for the lockout):** a 9-step smoke flow (discovery, 401 without a token, client registration, PKCE, consent, token, MCP call, refresh rotation, two refusals) passes against a live local server ([scripts/oauth_smoke.py](scripts/oauth_smoke.py); ADR 006).
 - **Reproducibility of the build:** re-running fetch and chunking changes nothing (0 downloaded, 100 skipped; byte-identical manifest).
 
@@ -99,6 +96,8 @@ The earlier gold-v1 results (33 questions, easier) are kept as history in [Doc/R
 - **Human review of the gold sets.** Gold-v1 and gold-v2 are agent-drafted and agent-audited.
 - **Decision-support scores.** Phase 13 is a pilot with no scores; it needs human-written pitfall checklists.
 - **How well chunk-2 serves appendix questions beyond a small check.** Measured only on 14 agent-drafted questions (Doc/RESULTS.md, section 2e); the main gold-v2 set has none.
+- **Whether the research harness helps.** The first experiment (8 questions, 16 runs) found no benefit; multi-turn threads, the real test, are untested (Doc/RESULTS.md 2f).
+- **Web sources in the harness.** Fetching works against one real arXiv page and in offline tests; it has not been exercised on a wide range of real sites. A DNS-rebinding gap is documented in `research/sources.py`.
 - **Answer quality.** No answers are generated, so none is measured.
 
 ## Quickstart

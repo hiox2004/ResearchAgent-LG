@@ -38,6 +38,8 @@ from research_agent.live.cycle import read_stamp
 from research_agent.live.digest import weekly_digest
 from research_agent.memory.notes import NotesStore
 from research_agent.provenance.corpus_manifest import load_manifest
+from research_agent.research.ledger import ResearchLedger
+from research_agent.research.tools import register_research_tools
 from research_agent.service.core import ResearchService, SearchResult, VerifiedEvidence
 from research_agent.service.factory import LiveCorpusEmpty, build_live_service, build_service
 
@@ -219,6 +221,8 @@ def create_server(
     extra_routes: list[Route] | None = None,
     live_service_factory: ServiceFactory = build_live_service,
     live_stamp_reader: Callable[[], str | None] | None = None,
+    research_db_path: Path | None = None,
+    research_data_dir: Path | None = None,
 ) -> FastMCP:
     """Return a FastMCP app with the tools registered.
 
@@ -256,6 +260,19 @@ def create_server(
         return notes_holder[0]
 
     live = live_dir or settings.data_dir / "live"
+
+    # Concept: the research harness (ADR 007). Its ledger is its own lazy SQLite file, separate
+    # from notes and from the Qdrant index, so using it never takes the embedded-Qdrant lock.
+    ledger_holder: list[ResearchLedger] = []
+
+    def research_ledger() -> ResearchLedger:
+        if not ledger_holder:
+            ledger_holder.append(
+                ResearchLedger(research_db_path or settings.data_dir / "research.db")
+            )
+        return ledger_holder[0]
+
+    register_research_tools(mcp, research_ledger, lambda: research_data_dir or settings.data_dir)
 
     @mcp.tool(
         description="Save a short note of the user's own (a decision, a todo, a finding) so it "

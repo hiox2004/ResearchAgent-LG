@@ -137,6 +137,29 @@ Section 2c showed chunk-2 does not change the main gold-v2 scores and left the b
 
 The chunk-1 comparison is a **derived counterfactual, not a re-run**: re-parsing the PDFs with the old rule shows the answer page's content was dropped for 13 of the 14 questions (the 14th sits under a heading literally named "Appendix"). A retriever cannot return text that was never indexed, so chunk-1 scores at most 1/14 = 0.07 here by construction. Reading: the fix turns appendix questions from unanswerable (at most 0.07) into mostly answerable (0.64 to 0.71 for the hybrid variants), at a cost on the main set that is small and not significant (section 2c). Limits: 14 questions with wide intervals; one per paper; agent-drafted; on this small set fusion and reranking are again not distinguishable from BM25 or from each other (hybrid is nominally best on recall, hybrid + rerank on MRR).
 
+## 2f. Research harness vs plain search, 8 multi-step questions (first experiment)
+
+**Question:** does the session ledger (ADR 007, Doc/RESEARCH.md) help cheap subagents do multi-step research better or cheaper than plain `search_papers`?
+
+**Setup.** 8 of the 18 questions in `evals/research/questions.json` (research-v0, agent-drafted, not human-reviewed): r01 to r06, r11, r12 (compare, two-hop and aggregate kinds). Each question ran twice with a Haiku subagent, same 20-call cap, same server, same corpus: **baseline** (only `search_papers`) and **harness** (`search_papers` plus the session tools and the protocol text). 16 runs in total. Files: `evals/research/experiment-v0/` (`runs.jsonl`, `score.json`, `subagent_tokens.txt`). Scored by `scripts/score_research.py`: every returned quote is re-verified against the PDF page, then matched to the gold facts.
+
+| Arm | Fact coverage [95% CI] | Unverified findings | Shim tool calls | Output size (chars/4) | Real subagent tokens (sum of 8) |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 0.29 [0.12, 0.54] | 1 | 35 | 21,334 | 391,413 |
+| Harness | 0.27 [0.10, 0.44] | 0 | 92 | 16,864 | 400,021 (+2.2%) |
+
+**Result: no measurable difference.** Coverage is a tie (0.29 vs 0.27; per question the arms differ on only 2 of 8, one up and one down). The harness did not save tokens: the real cost per run was about 48k to 52k tokens in both arms, because the fixed prompt and tool overhead dominate; the harness cost 2.2% more. The harness made 92 calls to the baseline's 35 because the session bookkeeping calls count. Its tool outputs were smaller in characters (16.9k vs 21.3k tokens by the chars/4 estimate), which is real but tiny next to the fixed overhead.
+
+**What this does and does not show.**
+- **Coverage undercounts both arms.** The metric asks for the gold passage (same paper, overlapping quote). Agents often found a different, equally valid passage (r06: both arms found the lost-in-the-middle "U-shaped curve" quote, the gold fact was a different sentence). Reading the answers by hand, quality looks similar across arms. I did not change the metric after seeing this.
+- **The gate did not matter here.** The baseline's quotes came straight from search hits, which are already verified, so only 1 of its findings failed verification. A fabricated quote would be caught by the gate (tested in `tests/test_research_tools.py`), but these agents did not fabricate.
+- **The experiment does not test the main claim.** Each question was one short session, so "build on previous output across turns" and "do not redo work" had little to act on. A fair test needs a multi-turn research thread (follow-up questions that depend on earlier findings), which is not built.
+- **Protocol compliance was partial.** Harness agents used `check_known` in 7 of 8 runs and `add_open_question` in 6 of 8; `resolve_question` in 5 calls total; none called `session_brief`. The harness directs; it does not force.
+- **Small n:** 8 questions, one run per arm per question, one model (Haiku), agent-drafted questions. Intervals are wide. A difference smaller than about 0.3 coverage could not have been seen.
+- **Two real data points from the runs:** r05 baseline never found DPR's absolute top-20 number while the harness run did (it kept searching after a failed record), and r12 baseline stopped without the Self-RAG 95% figure that the harness run found. Both are single runs, not a pattern.
+
+**Conclusion.** The harness works as built (verification gate, ledger, bounded outputs, SSRF-guarded web snapshots) but this first experiment found **no proven benefit in coverage or tokens** for single-question research. Next test: multi-turn threads.
+
 ## 3. Retrieve-and-verify loop on gold-v1 (Phase 6, historical)
 
 Graph: retrieve -> grade each candidate with a local LLM -> if fewer than 2 pass, rewrite the query and retry (max 2 rewrites) -> return up to 5 kept; if everything is rejected after the last round, fall back to plain top-5. Wrapped around the best retriever (hybrid + rerank).
