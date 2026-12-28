@@ -44,7 +44,7 @@ flowchart LR
     subgraph SIDE["Side systems"]
         direction TB
         N[("Notes, SQLite FTS5<br/>data/notes.db<br/>memory/notes.py")]
-        J[("Job queue, SQLite<br/>data/jobs.sqlite3<br/>jobs/store.py, jobs/worker.py")]
+        J[("Job queue, SQLite (path given by the caller)<br/>jobs/store.py, jobs/worker.py")]
         LIVE["Live corpus, separate from frozen<br/>data/live/ live/feed.py, live/digest.py<br/>scripts/update_live.py"]
         EVAL["Eval harness<br/>gold-v2 (evals/gold/)<br/>evals/runner.py, metrics.py<br/>scripts/run_eval.py"]
         STAT["Paired bootstrap<br/>scripts/compare_runs.py"]
