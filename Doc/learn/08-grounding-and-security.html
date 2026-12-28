@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 8 of 10</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 8 of 11</span></nav>
 
 <h1>Grounded answers and prompt injection</h1>
 <p class="sub">How to make a citation something a machine can re-check, and how to stop a PDF from talking to the model that reads it.</p>
@@ -132,6 +132,39 @@
   <li><b>Cited is not the same as checked.</b> The validity number covers retrieved evidence only. The repo has no generated answers yet, so the citations inside prose are not yet measured (<code>Doc/RESULTS.md</code>, section 6, item 5).</li>
   <li><b>Comments drift.</b> In <code>tests/test_injection.py</code> some comments still say the breakout test is "expected to fail today" and that integration is "pending". The code and tests have moved on. Check the code, not the comment.</li>
 </ul>
+
+<h2>The quote check: tolerant on purpose, and tested both ways</h2>
+<p>Quotes are copied out of PDFs, and PDFs are messy. A word split at a line end becomes "inter-" and then "national". A ligature such as "ﬁ" is one character on the page but two letters in a typed quote. A matcher that is too strict rejects honest quotes. A matcher that is too loose accepts fake ones. The goal is a matcher that forgives layout and never forgives a changed fact.</p>
+
+<p>The ordinary steps live in <code>normalize()</code> in <code>src/research_agent/provenance/quote_match.py</code>: ligatures are folded, text is lowercased, curly quotes become straight ones, a hyphen at a line end is joined, and whitespace is collapsed. Then <code>contains()</code> adds a fallback. If the plain substring test fails, it removes every hyphen and every whitespace character from both the quote and the page text, and tests again. So "retrieval-augmented", "retrieval augmented" and "retrievalaugmented" all match each other.</p>
+
+<p>Why is that safe? The fallback only forgives spacing and hyphens. Every letter and digit must still match, in order. Two guards back this up. First, <code>verify_finding()</code> in <code>src/research_agent/research/verify.py</code> rejects any quote under 20 normalised characters before it opens a file. Second, a changed number ("9%-19%" becoming "9%-29%") or an added word ("not") changes the letters, so it still fails. The near-miss cases in <code>tests/test_quote_check.py</code> check exactly that.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Tolerance with a floor.</b> A verifier may relax how text is compared (case, spacing, hyphens) as long as it never relaxes what counts as the same claim (the letters and digits, in order). A minimum length stops a short quote from matching by accident.</div>
+
+<h3>A real false rejection</h3>
+<p>The matcher once rejected a genuine quote. The DPR paper's PDF breaks a line after "Lucene-", so the page reads "Lucene-" then a newline then "BM25". A search hit showed the same words as "Lucene- BM25", with a space after the hyphen. The matcher treated the two strings as different text, so a true quote was reported as not on the page. A write-up then published a claim that the gate had caught an unverified finding (0 against 5). That claim was wrong. It came from the matcher bug plus a scorer that counted findings twice. An external review found the bug, it was fixed, and the claim was corrected in <code>Doc/RESULTS.md</code> section 2g.</p>
+<p>The lesson is to test a verifier on genuine inputs, not only fakes. A verifier that rejects everything passes every fake-quote test. The fix added a test that a genuine line-break quote must pass, placed next to the near-miss tests that must still fail.</p>
+
+<h3>Search now picks quotes the gate will accept</h3>
+<p>Search used to choose each quote from the stored chunk text and check it only against that chunk. The gate checks the PDF page, and the two texts differ in places (line-break hyphens, table and figure text, maths). So a search result could be a quote the gate later rejected. Now <code>select_quote(..., accept=)</code> in <code>src/research_agent/graph/evidence.py</code> ranks the same candidate runs of whole sentences, then returns the best one that passes the page check. If none passes, the old pick is returned and the gate rejects it honestly.</p>
+
+<table>
+  <tr><th>Quote selection (90 gold-v2 questions, k=5, 450 quotes)</th><th>Passing the gate's page check</th></tr>
+  <tr><td>Before: chunk text only</td><td>440 of 450</td></tr>
+  <tr><td>After: best candidate that passes the page check</td><td>450 of 450</td></tr>
+</table>
+
+<p>The check is the same function the gate uses, so this shows the two agree. It does not show that a quote is a good answer.</p>
+
+<h3>A page is not proof of support</h3>
+<p>The gate proves that a quote is on a page. It does not prove that the quote backs the sentence written next to it. A separate heuristic in <code>src/research_agent/research/claim_support.py</code> compares the claim with the quote. A number in the claim that is missing from the quote, or too few of the claim's words found in the quote, gives <code>hint: false</code>. The hint goes back to the worker and never changes <code>verified</code>. Its thresholds are untuned guesses, and no human has labelled its accuracy, so its precision and recall are unknown.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/provenance/quote_match.py</code> holds the shared rule. <code>src/research_agent/research/verify.py</code> imports <code>contains</code>, <code>normalize</code> and <code>MIN_QUOTE_CHARS</code> from it. <code>tests/test_quote_check.py</code> has the genuine "Lucene-" line-break case and the three near-miss cases that must stay rejected.</div>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/graph/evidence.py</code> (<code>select_quote</code> with <code>accept=</code>, and <code>build_evidence_pack</code> with <code>quote_ok=</code>) and <code>src/research_agent/research/verify.py</code> (<code>make_quote_checker</code>). The 440 to 450 result is in <code>Doc/RESULTS.md</code> section 2h.</div>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/research/claim_support.py</code>, called from <code>src/research_agent/research/tools.py</code> inside <code>record_finding</code>. Its output is a <code>support</code> hint. The same section of <code>Doc/RESEARCH.md</code> says it never changes <code>verified</code>.</div>
 
 <h2>Indirect prompt injection: the document is the attacker</h2>
 <p>When you type a bad instruction into a chatbot, you are the attacker. Indirect prompt injection is different. The attacker writes a sentence into a document, such as a PDF, a web page or an email. Later, a model reads that document as part of its work and treats the sentence as a command. The attacker never talks to the model at all.</p>
@@ -214,6 +247,8 @@
 <details><summary>Check yourself: why does the tamper control matter more than the 1.000 validity?</summary><p>Honest evidence is built from the chunk text itself, so a verifier should pass it. The 1.000 shows only that the honest path is consistent. The tamper control corrupts 66 records in three ways and requires every one to be flagged. That shows the verifier can actually fail, which is the property that makes a pass meaningful.</p></details>
 
 <details><summary>Check yourself: why does the chunk go in the user message and not the system prompt?</summary><p>The system prompt is the developer's trusted instruction. If the chunk sat there, the model would read the document's words as if they came from the developer. In the user message, the chunk is data inside visible tags, and the system prompt tells the model to treat that data as something to judge, never obey.</p></details>
+
+<details><summary>Check yourself: why must a verifier be tested on genuine quotes, not only fake ones?</summary><p>A verifier that rejects everything passes every fake-quote test, so fake tests alone cannot show it works. In this project the matcher rejected a genuine DPR quote, split across "Lucene-" and "BM25" by a PDF line break, and a published claim that the gate had caught a bad finding was false because of it. A test that a genuine quote must pass sits beside the near-miss tests that a changed number must still fail.</p></details>
 
 <footer class="pager"><a href="07-llm-graph-and-local-models.html">&larr; Previous: the LLM graph and local models</a><a href="09-results-and-lessons.html">Next: results and lessons &rarr;</a></footer>
 </main>

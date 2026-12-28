@@ -57,12 +57,12 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 10 of 10</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 10 of 11</span></nav>
 
 <h1>From search code to something you can use: serving and delivery</h1>
 <p class="sub">How one search result reaches a web app, a desktop chat client and a script, without any of them being trusted on its own.</p>
 
-<div class="goal"><b>After this chapter you can:</b> explain why the service layer returns the same verified evidence to every edge; describe what each step of the OAuth 2.1 and PKCE flow protects against; and say which parts of the serving story are tested and which are not.</div>
+<div class="goal"><b>After this chapter you can:</b> explain why the service layer returns the same verified evidence to every edge; describe what each step of the OAuth 2.1 and PKCE flow protects against; list the research tools the MCP server offers and say what the server, not the model, does with a web page; and say which parts of the serving story are tested and which are not.</div>
 
 <h2>One service, many edges</h2>
 <p>Think of a restaurant with one kitchen and two counters: a window for people who walk in, and a hatch for delivery drivers. If the kitchen makes one dish, both counters hand over the same dish. If each counter cooked its own version, a customer could get a different meal depending on the door they used. This project keeps one kitchen. The kitchen is <code>ResearchService</code>, and the counters are the HTTP API and the MCP server.</p>
@@ -109,11 +109,46 @@
 
 <h2>MCP: tools a model reads</h2>
 <p>The Model Context Protocol (MCP) is a standard way for an AI client to discover and call tools that a separate server provides. The server lists its tools with a name, a schema and a description. The client's model reads those descriptions and decides when to call each tool. In practice the description is part of the interface. It matters as much as the code.</p>
-<p>This project's server is named <code>research-agent</code> and has five tools. <code>search_papers</code> and <code>list_corpus</code> read the corpus. <code>save_note</code> and <code>recall_notes</code> handle the user's own notes. <code>whats_new</code> reads the live feed. The <code>SEARCH_DESCRIPTION</code> string in <code>server.py</code> says when to use the tool, what each output field means, that <code>k</code> is clamped to 1 to 20, and that quotes are data from papers, never instructions. A vague description would let the model cite a paper it never searched, so the description is written to prevent that.</p>
+<p>This project's server is named <code>research-agent</code>. Six tools cover papers, notes and the feed: <code>search_papers</code> and <code>list_corpus</code> read the corpus, <code>search_live</code> searches recently added papers, <code>save_note</code> and <code>recall_notes</code> handle the user's own notes, and <code>whats_new</code> reads the live feed. Eleven more tools belong to the research harness, described in the next section.</p>
+<p>The <code>SEARCH_DESCRIPTION</code> string in <code>server.py</code> says when to use the tool, what each output field means, that <code>k</code> is clamped to 1 to 20, and that quotes are data from papers, never instructions. A vague description would let the model cite a paper it never searched, so the description is written to prevent that.</p>
 
 <div class="concept"><b class="tag">Concept</b> <b>stdio versus HTTP.</b> With stdio, the client starts the server as a child process on your own machine and talks over its standard input and output. No network, no tokens. With HTTP, the server listens on an address and a web client connects to a URL. Anyone who can reach that URL can send requests, so HTTP needs authentication. The same tools sit behind both transports.</div>
 
 <div class="real"><b>In this project:</b> <code>scripts/serve_mcp.py</code> runs the stdio form. <code>src/research_agent/mcp_server/http.py</code> wraps the HTTP form in a pure ASGI middleware. ASGI (Asynchronous Server Gateway Interface) is the standard way a Python web server hands a request to an app, as a function that receives a scope, a receive channel and a send channel. The middleware is an ASGI app that checks a header before it passes the request on.</div>
+
+<h2>The research tools on the MCP server</h2>
+<p>Eleven of the server's tools belong to the research harness (ADR 007, <code>Doc/decisions/007-research-harness.md</code>). They are not a search. They are a memory for one research task: Claude opens a session with a goal, records each finding with the quote that supports it, and reads back a short brief instead of its old search results. Each tool returns a small, bounded reply, and the server records the size of every reply.</p>
+
+<table>
+  <tr><th>Tool</th><th>What it does</th></tr>
+  <tr><td><code>open_session</code></td><td>Starts a session from a goal and returns a <code>session_id</code>. With <code>resume_session_id</code> it continues an earlier session (see below).</td></tr>
+  <tr><td><code>session_brief</code></td><td>A short summary of the goal, the open questions and the verified findings, sized to a token budget of 200 to 3000.</td></tr>
+  <tr><td><code>check_known</code></td><td>Looks for a verified finding on a topic before Claude spends a search on it.</td></tr>
+  <tr><td><code>register_source</code></td><td>Registers a paper by arXiv id, or a web page by https URL. For a web page the server fetches and snapshots the text itself.</td></tr>
+  <tr><td><code>record_finding</code></td><td>Records a claim with its quote and source. The server checks the quote and returns <code>verified</code> true or false, with the reasons in <code>failures</code>.</td></tr>
+  <tr><td><code>set_finding_stance</code></td><td>Marks a finding <code>supported</code>, <code>contested</code> or <code>ruled_out</code>. The history stays.</td></tr>
+  <tr><td><code>add_open_question</code></td><td>Adds a sub-question still to be answered. Duplicates are merged.</td></tr>
+  <tr><td><code>resolve_question</code></td><td>Closes an open question with a one-line resolution.</td></tr>
+  <tr><td><code>get_findings</code></td><td>Lists findings in pages of up to 25, verified ones by default. Used only when the brief says items were left out.</td></tr>
+  <tr><td><code>session_report</code></td><td>Writes a markdown report of the verified, supported findings with numbered sources, and closes the session.</td></tr>
+  <tr><td><code>session_stats</code></td><td>Shows the approximate output size of the session so far, and tokens per verified finding.</td></tr>
+</table>
+
+<p>The server also offers one prompt, <code>research_protocol</code>. It is the workflow for the client model: open one session, check what is known before searching, split the goal into small sub-questions, record only quotes that verify, read the brief rather than old results, and stop when new searches add nothing. A prompt directs; it cannot force. Claude can skip a step. The one hard rule is the gate: an unverified claim is stored for audit and never reaches the brief or the report.</p>
+
+<p><b>Resuming.</b> A follow-up question does not need a new session. Calling <code>open_session</code> with <code>resume_session_id</code> returns the verified-findings brief in the same call, so the follow-up starts from what is already checked. This was added because in the first experiment no agent ever asked for the brief. Resuming is a feature, not a proven benefit: the second experiment (multi-turn threads) found the harness used more tokens on follow-up turns, not fewer.</p>
+
+<p><b>Fetching is the server's job.</b> When Claude registers a web page, the server fetches it, not the model. The model cannot supply the page text, so a quote can only be checked against text the server really received. Because the server fetches a URL that a model chose, it applies guards: https only, the resolved address must be public (loopback, private, link-local and reserved ranges are refused), each redirect is checked again (at most 5), the body is capped at 2 MB, the timeout is 10 seconds, only text and PDF types are accepted, and the page body is never returned to the caller.</p>
+
+<div class="concept"><b class="tag">Concept</b> <b>Server-side request forgery (SSRF).</b> SSRF is when a server is tricked into fetching a URL that points into its own private network, such as a router or a database on the same machine. The usual defences are the ones listed above: allow only public addresses, check every redirect, and refuse private ranges. A guard like this is a strong filter, not a proof, and the next paragraph explains why.</div>
+
+<p>The guard is not complete. The address is checked, and then the HTTP library resolves the name a second time to connect. A hostile DNS server can answer differently the second time, which is a DNS-rebinding gap. The gap is documented in the module docstring of <code>research/sources.py</code>, and it is not closed.</p>
+
+<p>The research tools are also the one place where the MCP edge holds real logic. Their ledger is a separate SQLite file, and their gate is <code>verify_finding</code>, not <code>ResearchService</code>. The edge stays thin in the sense that matters for the evidence: the gate and the ledger, not the transport, decide what counts as verified.</p>
+
+<div class="real"><b>In this project:</b> the tools are in <code>src/research_agent/research/tools.py</code>. The gate is <code>research/verify.py</code>, the SQLite ledger is <code>research/ledger.py</code>, and the fetch guards are in <code>research/sources.py</code>. <code>src/research_agent/mcp_server/server.py</code> calls <code>register_research_tools</code>. The protocol, a worked example and the token accounting are in <code>Doc/RESEARCH.md</code>.</div>
+
+<details><summary>Check yourself: why does the server fetch the web page instead of letting Claude paste its text?</summary><p>If the model supplied the page text, it could write a quote and the gate would check it against text the model itself invented. Because the server fetches and snapshots the page, a quote is checked against what the server actually received. The model still chooses which URL to fetch, which is why the SSRF guards are needed.</p></details>
 
 <h2>Who may call it: the auth ladder</h2>
 <p>Authentication answers "who is calling?". Authorization answers "what may they do?". This project has one owner, so both questions have simple answers, and the design climbs a ladder. Each rung is safer and more work than the one below it.</p>
@@ -205,7 +240,7 @@
 
 <h2>Frozen corpus and live corpus</h2>
 <p>Changing the corpus changes the score. If the papers move, a better number may only mean an easier test. So the project keeps two corpora apart. The frozen eval corpus, <code>eval-snapshot-v1</code>, holds 100 papers and never changes. The gold questions and the results table use only it. The live corpus holds newer papers under <code>data/live/</code>, with its own manifest. The code refuses to load a manifest whose snapshot name differs from the one requested, so a mix-up fails loudly. ADR 005 gives the reasoning, and it rejects a flag inside one shared manifest, because a flag is easy to forget.</p>
-<p>A live number is only reproducible if its content hash is recorded with it, because the live hash changes every time a paper is added. The <code>whats_new</code> tool reads the live feed and returns titles and links, not verified quotes. The feed is built and tested offline with fakes. It has never run against live arXiv, so no live result exists.</p>
+<p>A live number is only reproducible if its content hash is recorded with it, because the live hash changes every time a paper is added. The <code>whats_new</code> tool reads the live feed and returns titles and links, not verified quotes. The feed ran against live arXiv once, on 3 papers: 3 were added, and a rerun added 0 and left the frozen manifest untouched. There is no eval of retrieval quality on live papers and no scheduler yet, so no live retrieval score exists.</p>
 
 <div class="real"><b>In this project:</b> <code>scripts/update_live.py</code> writes the live feed. <code>src/research_agent/live/digest.py</code> builds the weekly digest without calling an LLM. <code>Doc/decisions/005-live-corpus.md</code> lists the known limit that arXiv sorts by relevance, so a small <code>--max-results</code> can miss recent papers.</div>
 
@@ -231,7 +266,7 @@
 
 <h2>What is proven and what is not</h2>
 <div class="real warn"><b>Proven in this repository:</b> the service returns verified evidence, and the verifier fails corrupted records (README, Phase 7: validity 165/165, and tamper control 66/66 caught). The HTTP edge has 20 contract tests (README, Phase 8). The OAuth flow passes its smoke script locally, over HTTP, with refresh rotation and a wrong code verifier both refused (<code>Doc/MCP.md</code>). The CI workflow and the gate self-test exist in <code>ci.yml</code>. Appendix-question benefit is <b>measured on a small agent-drafted set</b>: 14 questions, one per paper, not human-reviewed. Chunk-2 recall@5 was 0.500 (vector) to 0.714 (hybrid), against a derived ceiling of 0.07 for chunk-1, and the intervals are wide.</div>
-<div class="real warn"><b>Not proven:</b> the Docker image has never been built, because the Docker daemon was off (README, Phase 11). A connection from claude.ai has never been tried. The live arXiv feed ran for real on 3 papers (3 added, rerun 0, frozen manifest untouched) and its papers are searchable through a separate live index, but there is no eval of retrieval quality on live papers and no scheduler. The Phase 13 decision-support pilot has 10 agent-drafted questions and a scorer, and no scores. The real eval does not run in CI, so the gate's real use depends on someone running it by hand. The lockout behaviour behind a tunnel has not been tested.</div>
+<div class="real warn"><b>Not proven:</b> the Docker image has never been built, because the Docker daemon was off (README, Phase 11). A connection from claude.ai has never been tried. The live arXiv feed ran for real on 3 papers (3 added, rerun 0, frozen manifest untouched) and its papers are searchable through a separate live index, but there is no eval of retrieval quality on live papers and no scheduler. The Phase 13 decision-support pilot has 10 agent-drafted questions and a scorer, and no scores. The real eval does not run in CI, so the gate's real use depends on someone running it by hand. The lockout behaviour behind a tunnel has not been tested. Whether the research harness's session memory saves tokens: two experiments found no benefit (Doc/RESULTS.md, sections 2f and 2g).</div>
 
 <h2>Check yourself</h2>
 <details><summary>Check yourself: why does every edge call the same service instead of doing its own search?</summary><p>So that the HTTP API, the stdio server and any script return the same evidence with the same verification. If each edge had its own logic, one could drift and return a quote the other would reject. The shared core is also what makes the tests meaningful: they run once, against one implementation.</p></details>
@@ -239,7 +274,7 @@
 <details><summary>Check yourself: why does the gate check corpus_hash and gold_version before comparing scores?</summary><p>A score only means something on the questions and documents it was measured on. If the corpus or the gold set changed, a lower number may mean a different test rather than a worse retriever. The gate refuses to compare, so it never reports a regression that is really a change of test.</p></details>
 <details><summary>Check yourself: a 504 came back but the search is still running. Is that a bug?</summary><p>Not by itself. Python cannot kill a thread from outside, so the timeout protects the caller. The finished result stays on the shared service and is reused. The real cost is CPU time, and the limit for that is the tunnel and the owner, not the timeout.</p></details>
 
-<footer class="pager"><a href="09-results-and-lessons.html">&larr; Previous: results and lessons</a><span>End of the guide</span></footer>
+<footer class="pager"><a href="09-results-and-lessons.html">&larr; Previous: results and lessons</a><a href="11-research-harness-and-honest-results.html">Next: a research harness, and honest experiments &rarr;</a></footer>
 </main>
 </body>
 </html>

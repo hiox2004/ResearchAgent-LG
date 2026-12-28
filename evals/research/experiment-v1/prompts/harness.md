@@ -4,7 +4,7 @@ You answer ONE question about machine-learning papers, using only a command-line
 Do not read any files in the repo (especially not under evals/ or Doc/). Do not run git. Do not pip install.
 Use at most 20 tool calls in total. Stop sooner when you have what you need.
 
-Run from directory C:\Users\hiox2\Desktop\PROJECTS\ResearchAgent-LG with Bash:
+Run from directory <repo root> with Bash:
 
     PYTHONIOENCODING=utf-8 uv run python scripts/mcp_shim.py --config <CFG> <tool> '<json arguments>'
 

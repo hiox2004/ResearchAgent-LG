@@ -2,9 +2,10 @@
 
 An MCP-served research assistant over ML/AI papers and tech updates, built on RAG + LangGraph, designed to be **measurable, traceable and reproducible** from day one.
 
-- **Status:** All phases 0-14 have code (14 = research harness, ADR 007). Measured and documented: gold-v2 held-out results, chunk-2 re-measurement, verify-loop replication (no proven benefit), appendix set. Research harness: built and smoke-tested; two experiments (Doc/RESULTS.md 2f single questions, 2g multi-turn threads) found no proven benefit; the gate result first reported in 2g was corrected after review (quote-matcher bug). Unproven: Docker image build (daemon unavailable), claude.ai connector, live arXiv feed run, human review of gold-v2, decision-support scores. Baselines vs LLM alone and LLM + web search: first run in Doc/RESULTS.md 2i. Human review pack for 30 gold questions is ready (evals/gold/REVIEW_30.md) but not filled in. See README and Doc/RESULTS.md.
+- **Status:** All phases 0-14 have code (14 = research harness, ADR 007). Measured and documented: gold-v2 held-out results, chunk-2 re-measurement, verify-loop replication (no proven benefit), appendix set. Research harness: built and smoke-tested; two experiments (Doc/RESULTS.md 2f single questions, 2g multi-turn threads) found no proven benefit; the gate result first reported in 2g was corrected after review (quote-matcher bug). Unproven: Docker image build (daemon unavailable), claude.ai connector, live arXiv feed run, human review of gold-v2, decision-support scores. Baselines vs LLM alone and LLM + web search: first run in Doc/RESULTS.md 2i, one run per arm at n=12 (Haiku only; the server's citation score is partly true by construction). Human review pack for 30 gold-v2 questions is ready (evals/gold/REVIEW_30.md) and unfilled; it awaits the user's review. See README and Doc/RESULTS.md.
+- **License:** not chosen. The repo has no LICENSE file; the choice is the user's decision.
 - **Budget:** Zero. Local models only (4 GB VRAM), free-tier APIs optional.
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-28
 
 ---
 
@@ -126,7 +127,7 @@ Async, idempotent, status polled by job id. Human-approval interrupt for large s
 | End to end | Full question to correct cited answer                     | pass rate on gold set           |
 | Decision support | "Problem to options, trade-offs and pitfalls" questions (Phase 13) | pitfall-checklist recall, rubric score; small, reported separately, never mixed with retrieval metrics |
 
-- **Gold set:** 30-50 hand-verified questions with expected source passages. LLM-proposed questions (via the chat subscription) are allowed, but each is verified against the PDF by hand.
+- **Gold set:** 30-50 hand-verified questions with expected source passages. LLM-proposed questions (via the chat subscription) are allowed, but each is verified against the PDF by hand. **Actual state:** gold-v1 has 33 questions and gold-v2 has 90; both are agent-drafted and agent-audited, not human-verified (RESULTS.md sections 1 and 2b). The human review pack (`evals/gold/REVIEW_30.md`) is unfilled.
 - **Run log:** every eval run stores config, git sha, corpus manifest hash, metrics. A comparison table of runs is the portfolio centerpiece.
 - **Regression gate:** CI fails if retrieval metrics drop beyond a set tolerance.
 
@@ -164,40 +165,45 @@ Idempotent ingestion, retries with backoff, timeouts, failed-document records in
 
 ## 5. Repository layout
 
+This is the layout as built on 2026-12-28. The original plan had an `evals/runner.py`; the runner now lives in `src/research_agent/evals/runner.py`.
+
 ```
 ResearchAgent-LG/
-├── pyproject.toml
-├── .env.example
-├── .gitignore
-├── docker-compose.yml          # Qdrant, Postgres, Redis, Langfuse (later phases)
-├── README.md                   # overview + results table
+├── pyproject.toml, uv.lock, .python-version
+├── .env.example, .gitignore, .dockerignore, .pre-commit-config.yaml
+├── Dockerfile, docker-compose.yml   # written; image not built; Qdrant server mode untested
+├── README.md                        # overview, headline results, status table
 ├── Doc/
-│   ├── PLAN.md                 # this file
-│   └── decisions/              # ADRs: 001-frozen-vs-live-corpus.md, 002-chunking.md, ...
+│   ├── PLAN.md                      # this file
+│   ├── ARCHITECTURE.md, RESULTS.md, RESEARCH.md, MCP.md, LIVE.md
+│   ├── decisions/                   # ADRs 001 to 007
+│   └── learn/                       # eleven-chapter guided tour (index.html)
 │
 ├── src/research_agent/
-│   ├── config.py               # all settings
-│   ├── schemas.py              # Paper, Chunk, Evidence (shared shapes)
-│   ├── evals/                  # gold schema, metrics, matching, runner, dummy retrievers, quote check
-│   ├── observability/          # logging, tracing, request ids
-│   ├── provenance/             # hashing, versions, citation verifier
-│   ├── ingestion/              # fetch, parse, chunk, embed, store
-│   ├── retrieval/              # vector search, BM25, rerank
-│   ├── models/                 # LLM / embedding / reranker wrappers
-│   ├── graph/                  # state, nodes, graph wiring
-│   ├── api/                    # FastAPI app
-│   └── mcp_server/             # MCP tool layer
+│   ├── config.py, schemas.py
+│   ├── ingestion/, retrieval/, models/, graph/
+│   ├── provenance/                  # hashing, manifest, citation verifier, quote matcher
+│   ├── service/                     # the search facade used by both edges
+│   ├── api/                         # FastAPI app
+│   ├── mcp_server/                  # MCP tools, HTTP and OAuth transports
+│   ├── research/                    # research harness: ledger, gate, web snapshots, brief, claim-support hint
+│   ├── memory/, jobs/, live/        # notes, job queue, live corpus
+│   ├── evals/                       # gold schema, metrics, runner, scorers, quote and chunk checks
+│   └── observability/               # structured logging
 │
-├── scripts/                    # runnable entry points
+├── scripts/                         # runnable entry points (fetch, build, index, run_eval, gate, serve, score, check)
 ├── evals/
-│   ├── gold/                   # verified questions + expected sources
-│   ├── runner.py
-│   └── runs/                   # one folder per run
-├── data/                       # raw PDFs, parsed text, manifests (git-ignored)
-└── tests/
+│   ├── gold/                        # gold-v1, gold-v2, audit notes, spot-check list, REVIEW_30.md
+│   ├── published/                   # run folders behind the published numbers (53)
+│   ├── runs/                        # raw run folders
+│   ├── baselines/, research/        # baseline comparison and research-harness experiments
+│   ├── grader/, decision/, citations/
+├── tests/                           # pytest suite, offline
+├── .github/workflows/ci.yml
+└── data/                            # PDFs, chunks, indexes, databases (git-ignored)
 ```
 
-Rule: `src/` is importable logic, `scripts/` is things you run, `evals/` measures quality, `data/` is never committed.
+Rule: `src/` is importable logic, `scripts/` is things you run, `evals/` holds the gold sets and the run records, `data/` is never committed.
 
 ---
 
@@ -313,6 +319,13 @@ Every phase ends with a **checkpoint** and, from Phase 4 on, an **eval delta** (
 - A small rubric-based set of problem-style questions ("I need X under constraint Y; what are the options and what goes wrong?").
 - Each question has a hand-written **checklist of known pitfalls**; the score is how many the answer surfaces, with citations.
 - Reported as its own layer; compared against the LLM-alone and LLM + web search baselines.
+- **Status:** pilot only. 10 agent-drafted questions, a scorer, and no scores reported. The baselines that exist so far are retrieval-citation baselines at n=12 (RESULTS.md 2i), not decision-support scores.
+
+### Phase 14: Research harness (added after Phase 13, ADR 007)
+
+- Built: a per-session ledger (SQLite), a verification gate that checks each quote against the stored PDF page or web snapshot, bounded tool outputs, a `research_protocol` prompt, and 11 MCP tools. Details: Doc/RESEARCH.md.
+- Measured: two experiments (RESULTS.md 2f, single questions: a tie; 2g, multi-turn threads: the memory claim is not supported). An earlier claim that the gate gave 0 unverified against 5 was a matcher bug plus double counting and is corrected in 2g.
+- Status: the harness is kept as a verified-citation layer. It is not shown to save tokens or improve worker output. Human review of its question sets has not been done.
 
 ---
 

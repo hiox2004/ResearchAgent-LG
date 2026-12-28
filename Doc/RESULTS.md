@@ -11,7 +11,7 @@ Every number here comes from a run folder or report committed in this repo, so a
 | Oracle retriever (cheats from gold) | 1.0 on every metric and level | Phase 2 checkpoint |
 | Empty retriever | 0.0 on every metric | Phase 2 checkpoint |
 | Random retriever floor | 0.061 paper level, 0.0 page level | Phase 2 checkpoint |
-| Gold quotes found verbatim on the cited PDF page | 100% of kept questions (mechanical check, hyphen/ligature tolerant) | `evals/quote_check.py` |
+| Gold quotes found verbatim on the cited PDF page | 100% of kept questions (mechanical check, hyphen/ligature tolerant) | `src/research_agent/evals/quote_check.py` |
 | Independent blind review (second agent saw only question + passage) | 36 drafts reviewed: 33 yes, 3 partly (qd06, qd08, qf08, dropped); 33 kept | `evals/gold/review_g.jsonl` |
 | Gold quotes land inside a chunk on their own page | 34 of 34 | `scripts/check_chunk_coverage.py` |
 | Graph plumbing control (loop wrapper, grader off) vs plain hybrid + rerank | identical: 0.894 / 0.663 / 0.717 | section 3 |
@@ -150,7 +150,7 @@ The chunk-1 comparison is a **derived counterfactual, not a re-run**: re-parsing
 | Baseline | 0.29 [0.12, 0.54] (rescored: 0.33) | 1 (rescored: 0) | 35 | 21,334 | 391,413 |
 | Harness | 0.27 [0.10, 0.44] | 0 | 92 | 16,864 | 400,021 (+2.2%) |
 
-**Result: no measurable difference.** Coverage is a tie (0.29 vs 0.27; per question the arms differ on only 2 of 8, one up and one down). The harness did not save tokens: the real cost per run was about 48k to 52k tokens in both arms, because the fixed prompt and tool overhead dominate; the harness cost 2.2% more. The harness made 92 calls to the baseline's 35 because the session bookkeeping calls count. Its tool outputs were smaller in characters (16.9k vs 21.3k tokens by the chars/4 estimate), which is real but tiny next to the fixed overhead.
+**Result: no measurable difference.** Coverage is a tie (0.29 vs 0.27; as published, per question the arms differ on only 2 of 8, one up and one down; after the rescoring in the correction above they differ on 3 of 8). The harness did not save tokens: the real cost per run was about 48k to 52k tokens in both arms, because the fixed prompt and tool overhead dominate; the harness cost 2.2% more. The harness made 92 calls to the baseline's 35 because the session bookkeeping calls count. Its tool outputs were smaller in characters (16.9k vs 21.3k tokens by the chars/4 estimate), which is real but tiny next to the fixed overhead.
 
 **What this does and does not show.**
 - **Coverage undercounts both arms.** The metric asks for the gold passage (same paper, overlapping quote). Agents often found a different, equally valid passage (r06: both arms found the lost-in-the-middle "U-shaped curve" quote, the gold fact was a different sentence). Reading the answers by hand, quality looks similar across arms. I did not change the metric after seeing this.
@@ -170,10 +170,10 @@ The chunk-1 comparison is a **derived counterfactual, not a re-run**: re-parsing
 
 | Turns 2+ (8 turns per arm) | Real subagent tokens | Mean strict coverage | `search_papers` calls | All tool calls | Unverified findings |
 | --- | --- | --- | --- | --- | --- |
-| Baseline | 373,029 | 0.250 | 24 | 24 | 3 |
+| Baseline | 373,029 | 0.250 | 24 | 24 | 3 (as published; rescored: 0) |
 | Harness | 403,512 (+8.2%) | 0.333 | 35 | 79 | 0 |
 
-All 13 turns: baseline 600,715 tokens, coverage 0.231; harness 648,985 tokens (+8.0%), coverage 0.333.
+All 13 turns: baseline 600,715 tokens, coverage 0.231 as published (rescored: 0.295, pooled 0.323); harness 648,985 tokens (+8.0%), coverage 0.333 (pooled 0.323). The rescored figures are in `evals/research/experiment-v1/score.json`.
 
 **Result by the rule fixed in advance: the memory claim is NOT supported.** The harness did not use fewer real tokens on follow-up turns (it used more), and it did not search less (35 searches against 24). Its coverage was nominally higher (0.333 against 0.250), but that is 2 more facts out of 18 and is inside the noise of 8 turns; I do not read it as a benefit.
 
@@ -282,11 +282,16 @@ Read this honestly: validity of 1.000 is expected, because evidence is built fro
 - Reproducibility: re-running corpus fetch and chunking changes nothing (0 downloaded, 100 skipped; 0 built, 100 skipped; byte-identical manifest). Every eval run records git commit, dirty flag, corpus hash, gold version and (for loop runs) the LLM model.
 - Chunking: chunks never span a page, so page citations are exact. 100 papers produce 4,663 chunks; parse inspection flagged 11 of 100 papers (8 with empty pages, 3 with few headings, 1 with a heading flood), documented in ADR 002.
 - Tests: 803 pass offline (no network, no GPU); ruff and pyright clean (the count at the time of the last change; see README).
-- Runs behind the numbers are in `evals/published/` (23 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
+- Runs behind the numbers are in `evals/published/` (53 folders); grader reports in `evals/grader/`; per-node traces linked by request id are written under `data/traces/` (git-ignored).
 
 ## 6. Known weaknesses (stated up front)
 
-1. Gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90) but its held-out test split has only 32 questions (intervals about plus or minus 0.12).
+1. Gold sets are agent-drafted and audited, not human-reviewed. Gold-v2 is larger (90) but its held-out test split has only 32 questions (intervals about plus or minus 0.12). The same holds for the other question sets in this file: the research questions (`evals/research/questions.json`, section 2f), the research threads (`evals/research/THREADS.md`, section 2g), the appendix set (section 2e) and the baseline questions (section 2i) are agent-drafted and not human-reviewed. The human review pack for 30 gold-v2 questions (`evals/gold/REVIEW_30.md`) is ready but unfilled, so no human has yet checked any gold set.
+2. Small n in the new experiments: 8 questions (2f), 8 follow-up turns (2g), 12 questions (2i), one run per arm. Only large differences can be seen at these sizes, and every interval in those sections is wide.
+3. Haiku only: every worker in the research and baseline experiments (sections 2f, 2g, 2i) is a Haiku model. Results for other models are not measured.
+4. Baselines (section 2i) are n = 12, one run per arm. The server's 1.00 page-valid rate is partly true by construction: search chooses quotes with the same PDF-page check the scorer uses (section 2h). Only the two model arms' page-valid rates (0.38 and 0.56) are an independent comparison. Answer correctness was not scored.
+5. The research gate checks that a quote appears on the cited PDF page or web snapshot. It does not check that the quote supports the claim written next to it. The claim-support hint (the `support` field of `record_finding`, sections 2f and 8 of Doc/RESEARCH.md) had one tuning pass made on the same 59 findings whose flag rate was then reported (Doc/RESEARCH.md, section 8), with no human labels, so its precision and recall are unknown.
+6. Five of 1,500 sampled chunk-start quotes still have no passing candidate in their chunk after the section 2h fix (0.3%, `scripts/check_quote_rejections.py`). The gate rejects those quotes; the search does not return a passing one for them.
 2. The grader model was chosen on pairs built from the gold-v1 questions, and 32 of those 33 questions survive into gold-v2, so the v2 test split is not fully independent of that choice. The effect is probably small (model choice, not tuning of the loop), but it is not zero.
 3. About 21 paired comparisons were examined in section 2b. The loop's borderline test-split MRR/nDCG gain did not replicate on dev (section 2d), which supports reading it as chance or a very small effect.
 4. The chunker used to drop appendices and post-references sections; chunk-2 fixes that (section 2c). The benefit is measured only on a small agent-drafted appendix set of 14 questions (section 2e: 0.64 to 0.71 recall for hybrid variants vs at most 0.07 before, a derived counterfactual); the main gold-v2 set has no appendix questions. Three corpus papers also contradict their own numbers (Transformer 41.8 vs 41.0 BLEU, ColBERT 14,000x vs 13,900x FLOPs, RAG BART-large 400M vs 406M parameters); gold-v2 questions avoid those values.

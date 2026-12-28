@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A research harness for Claude, and what honest experiments taught us - ResearchAgent-LG learning guide</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2430; --muted:#5d6577; --line:#d9d5ca; --card:#ffffff;
+          --accent:#2f5fd0; --good:#1f8a5b; --warn:#b7791f; --bad:#b83a3a; --soft:#eef2fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8e9ee; --muted:#9aa2b5; --line:#2e3445; --card:#1c2030;
+            --accent:#7aa2ff; --good:#4cc38a; --warn:#e0a64a; --bad:#ee7676; --soft:#222a40; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); line-height:1.65;
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  nav.top { font-size: 14px; color: var(--muted); display:flex; justify-content:space-between;
+            border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:24px; }
+  nav.top a { color: var(--accent); text-decoration:none; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 22px; margin: 40px 0 8px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  p { margin: 10px 0; }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .goal { background:var(--soft); border-left:4px solid var(--accent); padding:12px 16px;
+          border-radius:6px; margin: 16px 0; }
+  .concept { background:var(--card); border:1px solid var(--line); border-radius:10px;
+             padding:12px 16px; margin:16px 0; }
+  .concept b.tag { color:var(--accent); text-transform:uppercase; font-size:12px;
+                   letter-spacing:.06em; display:block; margin-bottom:2px; }
+  .real { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--good);
+          border-radius:6px; padding:10px 16px; margin:16px 0; }
+  .warn { border-left-color: var(--warn); }
+  figure { margin: 20px 0; background:var(--card); border:1px solid var(--line);
+           border-radius:10px; padding:14px; }
+  figure svg { width:100%; height:auto; display:block; }
+  figcaption { color:var(--muted); font-size:14px; margin-top:8px; }
+  /* SVG vocabulary: reuse these classes inside every diagram so all figures match. */
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.5; }
+  svg .boxgood { fill: var(--soft); stroke: var(--good); stroke-width: 1.5; }
+  svg .boxwarn { fill: var(--soft); stroke: var(--warn); stroke-width: 1.5; }
+  svg .boxbad { fill: var(--soft); stroke: var(--bad); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  table { border-collapse: collapse; width:100%; margin: 14px 0; font-size: 15px; }
+  th, td { border:1px solid var(--line); padding: 6px 10px; text-align:left; }
+  th { background: var(--soft); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px;
+            padding: 8px 14px; margin: 10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer.pager { display:flex; justify-content:space-between; margin-top:48px;
+                 border-top:1px solid var(--line); padding-top:14px; }
+  footer.pager a { color: var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 11 of 11</span></nav>
+
+<h1>A research harness for Claude, and what honest experiments taught us</h1>
+<p class="sub">How a notebook with a checking rule was built, how two fair tests found no benefit, and how a bug in the checker was found and published as a correction.</p>
+
+<div class="goal"><b>After this chapter you can:</b> explain what the research harness adds to Claude and what it does not; read an experiment that found no effect and say why that is a result; and describe how a verifier can be wrong, how to test it, and why the project published its own correction.</div>
+
+<h2>The idea: a notebook and a librarian</h2>
+<p>Imagine a research assistant who forgets everything between phone calls and searches the same library again each time. A notebook that survives between calls helps. A stricter rule helps more: a claim counts as <em>verified</em> only after a librarian has checked the quote against the book page, and the assistant cannot stamp that word itself.</p>
+<p>This project builds that arrangement as an MCP server. MCP (Model Context Protocol) is a standard way for a chat client such as Claude to call tools on a local program. The server exposes <b>11 tools</b> and one prompt, <code>research_protocol</code>. Claude keeps its own web search and subagents. The harness adds three things.</p>
+
+<ul>
+  <li><b>Memory.</b> A session stores its goal, sources, findings, open questions and ruled-out leads in a SQLite file. Claude can ask <code>check_known</code> before searching, and <code>session_brief</code> returns the goal, the open questions and the verified findings in a bounded size (default 800 tokens, range 200 to 3000).</li>
+<li><b>A verification gate.</b> A finding is marked verified only when its quote appears in a source that the server holds. The model cannot pass a <code>verified</code> flag. The server computes it.</li>
+<li><b>Short outputs.</b> Each tool returns a capped answer, and the server counts its size.</li>
+</ul>
+
+<figure>
+  <svg viewBox="0 0 700 270" role="img" aria-label="Diagram of the research harness. Claude, the researcher, calls the eleven MCP research tools. The tools write to a SQLite ledger and pass each quote to a verification gate. Only the gate can set verified. Unverified findings are stored but never appear in a brief or report.">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+      orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+    <rect class="box" x="20" y="95" width="150" height="60" rx="8"/><text x="95" y="121" text-anchor="middle">Claude</text><text x="95" y="140" text-anchor="middle" class="small">researcher, keeps web search</text>
+    <path class="arrow" d="M170,125 L230,125"/>
+    <rect class="boxgood" x="230" y="95" width="170" height="60" rx="8"/><text x="315" y="121" text-anchor="middle">11 MCP tools</text><text x="315" y="140" text-anchor="middle" class="small">tools.py</text>
+    <path class="arrow" d="M400,108 L470,56"/>
+    <rect class="boxwarn" x="470" y="20" width="210" height="62" rx="8"/><text x="575" y="45" text-anchor="middle">Verification gate</text><text x="575" y="64" text-anchor="middle" class="small">only code sets verified</text>
+    <path class="arrow" d="M400,142 L470,184"/>
+    <rect class="box" x="470" y="180" width="210" height="62" rx="8"/><text x="575" y="205" text-anchor="middle">SQLite ledger</text><text x="575" y="224" text-anchor="middle" class="small">data/research.db</text>
+    <text x="20" y="262" class="small">Unverified findings are stored for audit and never reach session_brief or session_report.</text>
+  </svg>
+  <figcaption>Figure 1. The harness in one picture. The model proposes; the gate decides what counts as verified; the ledger remembers both.</figcaption>
+</figure>
+
+<div class="concept"><b class="tag">Concept</b> <b>A verifier the model cannot argue with.</b> A check is only useful if the thing being checked cannot set its own result. Here the claim and the quote come from Claude, but the source text comes from the server: the PDF page for a paper, or a snapshot the server fetched itself for a web page. The gate compares the quote with that text. If the model could supply the page text, the check would prove nothing.</div>
+
+<p>Because the server fetches web pages itself, <code>register_source</code> has guards: https only, every resolved address must be public, redirects are re-checked (at most 5), a 2 MB cap and a 10 second timeout. The page body is never returned to the model. These are filters, not proof. The module's docstring says DNS rebinding, where a name resolves differently at check time and at connect time, is not closed.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/research/tools.py</code> registers the 11 tools and calls the gate inside <code>record_finding</code>. <code>src/research_agent/research/verify.py</code> is the only code that decides <code>verified</code>. <code>src/research_agent/research/sources.py</code> holds the URL guards. <code>Doc/decisions/007-research-harness.md</code> records the decision: a harness for Claude, not a competing agent.</div>
+
+<h2>Two fair tests that found no benefit</h2>
+<p>The harness was built on a promise: memory should make cheap workers cheaper or better. A promise is not a result, so it was tested twice, with the rules written down before each run.</p>
+
+<p><b>Experiment 1</b> asked eight multi-step questions. Each question ran once with plain <code>search_papers</code> (the baseline) and once with the harness, using a Haiku subagent and a cap of 20 calls. Every returned quote was checked against the PDF page. Fact coverage was 0.29 for the baseline and 0.27 for the harness; after a rescoring fix (section below) the baseline reads 0.33. Real subagent tokens were 2.2% higher with the harness. The harness made 92 tool calls to the baseline's 35, mostly bookkeeping. The result: no measurable difference.</p>
+
+<p><b>Experiment 2</b> tested memory across <em>follow-up</em> turns, which experiment 1 could not. It used 5 threads, 13 turns and 26 runs, a fresh worker per turn. The baseline was given the earlier answers as text. On the eight follow-up turns, the harness used 403,512 real tokens against 373,029 (+8.2%) and made 35 search calls against 24. Its coverage was 0.333 against 0.250: two more facts out of 18, inside the noise. The rule fixed in advance said the claim holds only if the harness used fewer tokens without losing coverage. It used more, so the memory claim is <b>not supported</b>.</p>
+
+<div class="real warn"><b>In this project:</b> <code>evals/research/THREADS.md</code> holds the rules, written before the run. <code>Doc/RESULTS.md</code> section 2f and section 2g hold the two tables. <code>Doc/decisions/007-research-harness.md</code> records that the harness is kept as a verified-citation layer, not sold as a token saver. The limits are stated in the repo: 8 questions in the first test, 8 follow-up turns in the second, one run per arm, Haiku only, agent-drafted questions, and about 44k to 49k tokens of fixed overhead per run that no memory can remove.</div>
+
+<h2>A verifier can be wrong too</h2>
+<p>This is the part that matters most for a learner. The first write-up of experiment 2 said the gate worked: <b>0 unverified findings for the harness against 5 for the baseline</b>. That claim was published and it was false. A review found two errors, both in the measuring tools.</p>
+
+<ul>
+  <li><b>The quote matcher rejected a genuine quote.</b> The PDF had "Lucene-", a line break, then "BM25". The search hit showed "Lucene- BM25". The old matcher treated those as different strings, so a correct quote was counted as unverified. The matcher was fixed in <code>src/research_agent/provenance/quote_match.py</code>.</li>
+  <li><b>The scorer counted cumulatively.</b> It counted unverified findings over each thread's whole list, so one bad finding was counted again on every later turn. The "5" was really 2, and both were that same genuine quote.</li>
+</ul>
+
+<p>With the matcher fixed and each turn counted once, both arms have 0 unverified findings. So the gate claim was wrong, and the experiments show no gate benefit. The project corrected the claim in <code>Doc/RESULTS.md</code> section 2g and in the decision record, and it kept the first version visible rather than deleting it. The chapter you are reading repeats that correction.</p>
+
+<div class="concept"><b class="tag">Lesson</b> <b>Test a verifier on genuine inputs, not only on fakes.</b> The project's tamper control is good evidence that the gate can fail: 66 deliberately corrupted records were all flagged. But corrupted records cannot show that the gate passes real quotes. A false rejection of a correct quote is the other half of the error, and only real quotes from real PDFs, with their hyphens and line breaks, reveal it.</div>
+
+<h2>Page-checked quotes, and a hint that is only a hint</h2>
+<p>The next problem came from the same measurement. Search picked each quote from the stored chunk text, but the gate checks it against the PDF page. The two texts differ in line-break hyphens, table text and maths, so a search could return a quote the gate would then reject.</p>
+
+<p>The fix was to make search use the same page check. For each result, the candidate quote sentences are ranked as before, and the best one that passes the page check is returned. If none passes, the old pick is returned, so the gate still rejects it honestly. Measured on the 90 gold-v2 questions with k=5, the quotes passing the gate's check went from <b>440 of 450 to 450 of 450</b>. On 1,500 random chunks, the rejection rate for quotes starting at a chunk's first sentence went from <b>5.5% (83 rejections) to 0.3% (5)</b>. The five that remain have no passing candidate in their chunk at all.</p>
+
+<figure>
+  <svg viewBox="0 0 700 150" role="img" aria-label="Two horizontal bars showing rejection rate of chunk-start quotes by the page check. Before the fix, 83 of 1,500 chunks, 5.5 percent, a long bar. After the fix, 5 of 1,500, 0.3 percent, a very short bar.">
+    <text x="20" y="28">Before: chunk text only. 83 of 1,500 rejected (5.5%)</text>
+    <rect class="boxbad" x="20" y="36" width="380" height="26" rx="5"/>
+    <text x="20" y="90">After: best candidate that passes the page check. 5 of 1,500 rejected (0.3%)</text>
+    <rect class="boxgood" x="20" y="98" width="21" height="26" rx="5"/>
+    <text x="20" y="142" class="small">Bar length is proportional to the rejection rate. The 5 that remain have no passing candidate in the chunk.</text>
+  </svg>
+  <figcaption>Figure 2. Rejections of quotes that start at a chunk boundary, before and after page-checked selection (seed 0, 1,500 chunks).</figcaption>
+</figure>
+
+<p>The gate also cannot tell whether a quote supports the sentence next to it. A heuristic in <code>research/claim_support.py</code> flags a claim when a number in it is missing from the quote, or when fewer than <code>MIN_OVERLAP = 0.2</code> of its content words appear in the quote. The result is a <code>support</code> hint, and it never changes <code>verified</code>.</p>
+
+<p>Be careful with it. The threshold was tuned once on the same 59 findings from experiment 1, so the flag rate is not out-of-sample. It flagged 4 of them. No human has labelled them, so precision and recall are unknown.</p>
+
+<div class="real"><b>In this project:</b> <code>src/research_agent/research/claim_support.py</code> holds the hint and its stated limits. <code>scripts/check_returned_quotes.py</code> and <code>scripts/check_quote_rejections.py</code> produced the 450-of-450 and 0.3% figures. <code>Doc/RESULTS.md</code> section 2h says the check shows the two agree, not that a quote is a good answer.</div>
+
+<h2>What the baseline shows, and how to describe the project</h2>
+<p>The last test compared this server, Claude alone and Claude with web search. The narrow question: are the citations real, on the right page, and on the passage that answers? Twelve test-split questions were used, and each Haiku worker saw only the question.</p>
+
+<table>
+  <tr><th>Arm</th><th>Citations</th><th>Page-valid</th><th>Questions answered (95% CI)</th></tr>
+  <tr><td>Our server (top 5, no model)</td><td>60</td><td>1.00</td><td>5 of 12 = 0.42 (0.17 to 0.67)</td></tr>
+  <tr><td>LLM alone (no tools)</td><td>16</td><td>0.38</td><td>3 of 12 = 0.25 (0.00 to 0.50)</td></tr>
+  <tr><td>LLM with web search</td><td>27</td><td>0.56</td><td>4 of 12 = 0.33 (0.08 to 0.58)</td></tr>
+</table>
+
+<p>Two readings matter. First, the answered rates overlap: 5, 3 and 4 of 12 cannot be separated at this size. Second, the server's 1.00 is <b>true by construction</b>, because the server uses the same page check that the scorer uses. It shows the server never hands out an unverifiable quote. It is not an independent measurement of quality. The comparison that carries information is between the two model arms: 0.38 against 0.56 page-valid.</p>
+
+<p>So the honest description of the project is a <b>verified-retrieval and citation layer</b>. It gives Claude checkable, page-precise evidence. It is not a token saver, since experiments 1 and 2 found no saving, and it is not proven to make workers better. The baseline also does not compare cost, because the server arm uses no model.</p>
+
+<div class="real warn"><b>Limits the repo states:</b> the gold set was drafted by an agent and has not been human-reviewed (the review file <code>evals/gold/REVIEW_30.md</code> is not yet filled in). The baseline has 12 questions, one run per arm and one model, Haiku. Web-search workers rarely knew page numbers, so their page figures are estimates by design. Answer correctness was not scored.</div>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Reading the server's 1.00 as an independent result.</b> The server and the scorer use one check. Compare the model arms instead.</li>
+  <li><b>Quoting the early headline.</b> The 0.894 recall was measured on the easier gold-v1 set. On gold-v2 the test score is 0.812, and the reranking gain over BM25 is not proven (section 2b of Doc/RESULTS.md).</li>
+  <li><b>Treating a verified quote as a true claim.</b> The gate proves the source says the quote. It does not prove the source is right, current or fair.</li>
+  <li><b>Trusting a checker because it catches fakes.</b> Measure its false rejections on genuine inputs too.</li>
+  <li><b>Reading a non-significant difference as a win.</b> A tie with wide intervals is a tie. Experiment 2's coverage gain was two facts.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<details><summary>Check yourself: why does the gate use the PDF page rather than the chunk text the search returned?</summary><p>The chunk text was made by the chunker, so a quote that matches it can still fail on the page, for example across a table or a line break. The gate checks the page that the citation points to. Search now uses the same page check when it picks a quote, so the quotes it returns pass the gate (450 of 450 on the gold-v2 questions).</p></details>
+<details><summary>Check yourself: experiment 2 found 8.2% more tokens and 0.08 more coverage for the harness. Does that support the memory idea?</summary><p>No. The tokens went up, which fails the rule written before the run. The coverage gain was two facts out of 18 and sits inside the noise of eight turns, so it is not a benefit. The project records the memory claim as not supported.</p></details>
+<details><summary>Check yourself: the claim-support hint flagged 4 findings. Can you say how often it is right?</summary><p>No. The threshold was tuned once on the same 59 findings, so the rate is not out-of-sample, and no human has labelled them. Precision and recall are unknown. The hint is a warning for a worker to re-read its claim, and it never changes <code>verified</code>.</p></details>
+
+<footer class="pager"><a href="10-serving-and-delivery.html">&larr; Previous: serving and delivery</a><a href="index.html">All chapters &rarr;</a></footer>
+</main>
+</body>
+</html>

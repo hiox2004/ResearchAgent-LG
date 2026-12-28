@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 6 of 10</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 6 of 11</span></nav>
 
 <h1>Evaluation: measuring a retrieval system honestly</h1>
 <p class="sub">A search system is only as good as the test you can prove it passed. This chapter shows how this project builds that test, and where the test itself is weak.</p>
@@ -214,6 +214,17 @@
 <p>The gold-v2 run to quote is the re-run on the chunk-2 index, on both splits, and it does not give a clean win. Recall is unchanged on the held-out test split (+0.000) and does not move significantly on dev (+0.017, interval includes zero). Ranking improves on test: MRR +0.062 [+0.022, +0.114] and nDCG +0.045 [+0.016, +0.085], both significant. On dev the same comparison is not significant: MRR +0.022 [-0.069, +0.112] and nDCG +0.022 [-0.072, +0.115]. The ranking gain did not replicate, so the honest label is no proven benefit. The loop also costs about 20 grader calls (roughly 35 s) per question. The earlier chunk-1 test result (MRR +0.042) is superseded by this one.</p>
 <p>The ledger also says when a run was made from uncommitted code (its manifest records <code>git_dirty: true</code>). That is the same kind of honesty: state the caveat, do not hide it.</p>
 
+<h2>Your scorer can be wrong too</h2>
+<p>Everything above assumes the scoring code is right. The research experiments showed that the scorer can have a bug of its own. In the multi-turn thread experiment (<code>Doc/RESULTS.md</code> section 2g), the count of unverified findings was taken over each thread's cumulative list. One bad finding was therefore counted again on every later turn. The report showed 5 unverified findings, but only 2 were real, and both were the same genuine DPR quote that the quote matcher had wrongly rejected (chapter 8 tells that part of the story).</p>
+
+<p>After the matcher was fixed and the count was made per turn, both arms had 0 unverified findings. The memory verdict did not change. On turns 2 and later, coverage was 0.250 for the baseline and 0.333 for the harness. The harness used 8.2% more real tokens (403,512 against 373,029). Over all 13 turns, the rescored mean coverage was 0.295 for the baseline and 0.333 for the harness. A pooled estimate gives 0.323 for both. The earlier claim that the gate held was wrong, and section 2g now says so in a correction.</p>
+
+<p>Pre-registration is what made this correction clean. The metric rules and the decision rule were written in <code>evals/research/THREADS.md</code> before any run, and <code>scripts/score_threads.py</code> applies them. When the scorer was found wrong, the fix was a bug fix to the counting and the matcher. The counting rule was corrected, but the decision rule that sets the verdict was not changed to find a better answer, and the verdict stayed "not supported". If the rules had been chosen after seeing the numbers, a correction like this would have been much harder to trust.</p>
+
+<p>Two more limits apply to every number in this chapter. The gold sets were drafted by agents and audited, not reviewed by a human, so every score inherits that. And small samples give wide intervals. The baseline in section 2i answered 5 of 12 questions, with an interval of 0.17 to 0.67. The held-out gold-v2 test split has 32 questions, and its intervals are about plus or minus 0.12 (section 6, item 1). A gap that looks large on 12 questions may be nothing at all.</p>
+
+<div class="real"><b>In this project:</b> <code>evals/research/THREADS.md</code> holds the rules written before the run, <code>scripts/score_threads.py</code> applies them, and <code>evals/research/experiment-v1/</code> holds the results and <code>score.json</code>. The correction is in <code>Doc/RESULTS.md</code> section 2g.</div>
+
 <h2>Common mistakes</h2>
 <ul>
   <li><b>Quoting paper-level scores</b> as if they were passage-level. Always name the level.</li>
@@ -222,6 +233,7 @@
   <li><b>Tuning on the test questions.</b> A set used to choose a method cannot also prove that method works. Hold some questions back.</li>
   <li><b>Quoting a headline from an earlier, easier set.</b> The gold-v1 reranking gain was significant there and did not hold on gold-v2. Quote the newest split, with its interval.</li>
   <li><b>Trusting one split.</b> A gain on the test split that is absent on dev is not yet a result. The loop's gold-v2 ranking gain was significant on test and not on dev. Run the second split as a replication check before you claim a win.</li>
+  <li><b>Trusting the scorer without testing it.</b> Feed it known inputs, and check that running totals do not grow across turns or runs. The thread experiment's unverified count was inflated this way: 5 reported, 2 real.</li>
 </ul>
 
 <details><summary>Check yourself: why is the gold set written as page + quote and not as chunk ids?</summary><p>Chunk ids belong to one way of cutting papers, and they change when the chunker changes. A page and a verbatim quote name evidence in the source, so the same key works with any chunking method.</p></details>

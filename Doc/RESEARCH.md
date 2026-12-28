@@ -97,7 +97,8 @@ The server fetched the page and saved its text. The page body is not in the repl
  "source": "web:3f9c2a1b7d04"}
 
 // returns
-{"finding_id": 1, "verified": true, "failures": [], "duplicate": false}
+{"finding_id": 1, "verified": true, "failures": [], "duplicate": false,
+ "support": {"hint": true, "missing_numbers": [], "overlap": 0.375}}
 ```
 
 **6. A worker records a claim with a quote that is not in the source (rejected).**
@@ -112,11 +113,14 @@ The worker paraphrased the quote and changed a number.
  "source": "web:3f9c2a1b7d04"}
 
 // returns
-{"finding_id": 2, "verified": false, "failures": ["quote_not_found"], "duplicate": false}
+{"finding_id": 2, "verified": false, "failures": ["quote_not_found"], "duplicate": false,
+ "support": {"hint": true, "missing_numbers": [], "overlap": 1.0}}
 ```
 
 The finding is stored for audit. It will never show in `session_brief` or `session_report`. The
-worker should read `failures`, fix the quote, and record again. If the quote is correct but the
+worker should read `failures`, fix the quote, and record again. The `support` field is a hint
+computed from the claim and the quote. It does not change `verified`, and here it says the words
+match even though the quote is not in the source. The gate, not the hint, decides. If the quote is correct but the
 claim is wrong, the worker can record the claim with `stance` set to `ruled_out` later.
 
 Other failure codes you may see: `source_missing` (the source id is not known to the server),
@@ -168,11 +172,11 @@ figures are rough. They are bounded by the limits in the code, not measured on a
 
 | Tool | Arguments | Returns | Rough output cost |
 |---|---|---|---|
-| `open_session` | `goal` | `session_id`, `goal` | Tiny. A few dozen tokens. |
+| `open_session` | `goal`, `resume_session_id` (optional) | `session_id`, `goal`. With `resume_session_id`: the brief (`text`, `approx_tokens`, `truncated`), `resumed: true` and `new_question` instead | Tiny. A few dozen tokens. With resume, the brief is capped at the default 800 tokens. |
 | `session_brief` | `session_id`, `token_budget` (200 to 3000, default 800) | `text` with goal, open questions and verified findings, `approx_tokens`, `truncated` counts | Capped by `token_budget`. Default cap 800 tokens. |
 | `check_known` | `session_id`, `query`, `limit` (1 to 25, default 5) | `count`, `matches` of verified claims | Up to `limit` short lines. |
 | `register_source` | `session_id`, `kind` (`web` or `paper`), `ref` (https URL, or arXiv id for `paper`) | `source_id`, `kind`, `title`, `url` | Small. The page body is never returned. |
-| `record_finding` | `session_id`, `claim`, `quote`, `source`, `page`, `stance` (default `supported`) | `finding_id`, `verified`, `failures`, `duplicate` | Small. Grows only with the `failures` list. |
+| `record_finding` | `session_id`, `claim`, `quote`, `source`, `page`, `stance` (default `supported`) | `finding_id`, `verified`, `failures`, `duplicate`, `support` (`hint`, `missing_numbers`, `overlap`; a hint only, never changes `verified`) | Small. Grows only with the `failures` list. |
 | `set_finding_stance` | `session_id`, `finding_id`, `stance` (`supported`, `contested`, `ruled_out`) | `finding_id`, `stance` | Tiny. |
 | `add_open_question` | `session_id`, `text` | `question_id` | Tiny. Duplicates are merged. |
 | `resolve_question` | `session_id`, `question_id`, `resolution` (kept to 300 characters) | `question_id`, `resolved` | Tiny. |
@@ -191,7 +195,11 @@ its own context.
 
 The protocol is the text of the `research_protocol` prompt. It is:
 
-1. `open_session(goal)` once. Keep the `session_id` and pass it to every later call.
+1. `open_session(goal)` once. Keep the `session_id` and pass it to every later call. For a follow-up
+   question in an earlier session, call `open_session(goal, resume_session_id=...)`: it returns the
+   verified brief in the same call (section 8, second experiment). For a follow-up
+   question in an earlier session, call `open_session(goal, resume_session_id=...)`: it returns the
+   verified brief in the same call (section 8, second experiment).
 2. Before searching, call `check_known(session_id, query)`. If a verified finding already answers
    the question, use it and skip the search.
 3. Split the goal into small sub-questions with `add_open_question`. Give each one to a cheap

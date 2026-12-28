@@ -2,7 +2,7 @@
 
 A research assistant over ML/AI papers. It serves verified, verbatim quotes with page numbers over MCP (Model Context Protocol), so a chat client such as Claude Code or Claude Desktop can search the corpus, and over HTTP for web clients. It is built on RAG (retrieval-augmented generation) and LangGraph, and it is designed to be measurable, traceable and reproducible from the first commit. The core of the project is retrieval whose quotes are checked against the real PDF page; the aim is a report where every claim points to a real passage. Quotes are verified; whether a quote supports the claim written next to it is not checked. It runs at zero cost, with local models only, and it never generates answers itself: the chat client writes the answer and cites the quotes.
 
-> **Status: retrieval, evals and the MCP/API edges are built; the research harness is experimental and has not been shown to help.** Phases 0 to 13 have code in some state (see the table below). What is proven and what is not is listed in [Proven vs not proven](#proven-vs-not-proven). Architecture: [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md). Results ledger: [Doc/RESULTS.md](Doc/RESULTS.md). Guided diagram tour: [Doc/learn/index.html](Doc/learn/index.html). Plan: [Doc/PLAN.md](Doc/PLAN.md).
+> **Status: retrieval, evals and the MCP/API edges are built; the research harness is experimental and has not been shown to help.** Phases 0 to 14 have code in some state (see the table below). What is proven and what is not is listed in [Proven vs not proven](#proven-vs-not-proven). Architecture: [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md). Results ledger: [Doc/RESULTS.md](Doc/RESULTS.md). Guided diagram tour: [Doc/learn/index.html](Doc/learn/index.html) (eleven chapters; chapter 11, [Doc/learn/11-research-harness-and-honest-results.html](Doc/learn/11-research-harness-and-honest-results.html), covers the research harness and its honest results). Plan: [Doc/PLAN.md](Doc/PLAN.md).
 
 ## Headline results
 
@@ -22,7 +22,7 @@ What the paired comparisons say (same questions, bootstrap of per-question diffe
 - **Vector to hybrid + rerank is significant** on test MRR (+0.205 [+0.057, +0.363]) and on dev recall (+0.233 [+0.086, +0.379]) and dev MRR.
 - **Fusion adds nothing provable over BM25 alone.** BM25 to hybrid: dev -0.043 recall, test +0.031 recall; both intervals include 0.
 - **Reranking's gain is not proven over BM25 alone.** BM25 to hybrid + rerank: +0.052 dev and +0.047 test recall, intervals include 0. Hybrid + rerank is still the best-scoring row on both splits.
-- **The verify loop gives no recall gain, and its small ranking gain did not replicate.** On the chunk-2 index the loop raised test MRR by +0.062 [+0.022, +0.114] (nDCG +0.045 [+0.016, +0.085]), but on the dev split the same loop gives MRR +0.022 [-0.069, +0.112] and nothing significant, and recall is unchanged on both. It costs about 20 grader calls (roughly 35 s) per question, and on the older gold-v1 set it was not significant either. Treat it as unproven (Doc/RESULTS.md, section 2d).
+- **The verify loop gives no recall gain, and its small ranking gain did not replicate.** On the chunk-2 index the loop raised test MRR by +0.062 [+0.022, +0.114] (nDCG +0.045 [+0.016, +0.085]), but on the dev split the same loop gives MRR +0.022 [-0.069, +0.112] and nothing significant, and it shows no recall gain on either split. It costs about 20 grader calls (roughly 35 s) per question, and on the older gold-v1 set it was not significant either. Treat it as unproven (Doc/RESULTS.md, section 2d).
 - **Chunker fix (chunk-2) did not measurably change scores.** Hybrid + rerank recall: test unchanged (0.812), dev 0.741 to 0.724 (interval -0.052 to 0.000, includes 0). Every interval includes zero. The gold-v2 set has no appendix questions, so a separate 14-question appendix set measures the benefit: hybrid retrieval reaches 0.714 recall@5 and hybrid + rerank 0.643, versus at most 0.07 before the fix (a derived counterfactual, n=14, agent-drafted; Doc/RESULTS.md sections 2c and 2e).
 
 Caveats, in plain words:
@@ -49,9 +49,9 @@ It directs; it cannot force. Claude can ignore the protocol. The gate checks tha
 | Piece | Status |
 | --- | --- |
 | Verified retrieval (hybrid + rerank, verified quotes with page numbers) | Built and measured. Every quote search returns passes the PDF-page check the research gate uses: 450/450 on the 90 gold-v2 questions (97.8% before a fix found in review; Doc/RESULTS.md 2h). It does not check that a quote supports the claim written next to it |
-| Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, 130+ offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
-| Cheap workers (Haiku subagents) driven through the tools | Works in practice (16 runs), but the orchestration lives in prompts, not code |
-| **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.29, tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
+| Session ledger, verification gate, web snapshots with network safety checks, brief and report, usage counting (11 MCP tools) | Built, covered by the 803 offline tests, smoke-tested on real data (a real paper quote verified, a fabricated one rejected, private addresses refused, a real arXiv page snapshotted) |
+| Cheap workers (Haiku subagents) driven through the tools | Works in practice (42 Haiku runs across the two experiments: 16 and 26), but the orchestration lives in prompts, not code |
+| **Does it beat plain search?** | **No.** Single questions (8 questions): coverage 0.27 vs 0.33 (rescored after a matcher fix; 0.29 as first published), tokens +2.2% ([section 2f](Doc/RESULTS.md)). Multi-turn threads (8 follow-up turns): the harness used 8% more real tokens and more searches; the memory claim is **not supported** ([section 2g](Doc/RESULTS.md)) |
 | What the harness does show | Nothing yet beyond the retrieval itself. An earlier claim that the gate gave 0 unverified findings against 5 was **wrong**: it came from a quote-matcher bug (a real quote with a PDF line break was rejected) and double counting. Fixed and rescored: 0 against 0 ([section 2g](Doc/RESULTS.md)) |
 | Against "LLM alone" and "LLM + web search" | First run, 12 questions: the models' citations are on the right page 38% (alone) and 56% (web) of the time against 100% for the server (partly by construction); answering the gold questions is not separable (5, 3 and 4 of 12) ([section 2i](Doc/RESULTS.md)) |
 | Claim-support hint | `record_finding` returns a `support` hint (numbers in the claim missing from the quote, low word overlap). A heuristic with no labelled accuracy; it never changes `verified` |
@@ -69,7 +69,7 @@ It directs; it cannot force. Claude can ignore the protocol. The gate checks tha
 | 5 | Hybrid search and reranking | Done |
 | 6 | LangGraph retrieve-and-verify loop | Done (null result: loop not significantly better; see Doc/RESULTS.md) |
 | 7 | Grounding and citation verification | Done (validity 165/165; tamper control 66/66 caught) |
-| 8 | FastAPI layer | Done (`scripts/serve_api.py`; 20 contract tests) |
+| 8 | FastAPI layer | Done (`scripts/serve_api.py`; 26 API tests in `tests/test_api.py`) |
 | 9 | MCP server | Done: stdio, token-protected HTTP, and OAuth 2.1 mode for web connectors (Doc/MCP.md, ADR 006). Tested locally with a 9-step smoke flow; not yet tried from Claude clients or claude.ai itself |
 | 10 | Async ingestion and notes memory | Done, on SQLite not Postgres (ADR 004): idempotent job queue with retries and approval pause, FTS notes. Not yet wired to a live ingest worker |
 | 11 | Hardening and delivery (CI, Docker) | Partly done: CI workflow, eval regression gate, Dockerfile (image never built; daemon was off) |
@@ -155,9 +155,11 @@ ResearchAgent-LG/
 │   ├── ARCHITECTURE.md         # the system as built, with diagram
 │   ├── PLAN.md                 # the project plan and roadmap
 │   ├── RESULTS.md              # results ledger with limits
+│   ├── RESEARCH.md             # how to use the research harness (MCP session tools)
 │   ├── MCP.md                  # MCP tools, client setup, HTTP and OAuth modes
-│   ├── learn/                  # guided diagram tour (open index.html)
-│   └── decisions/              # ADRs 001 to 006
+│   ├── LIVE.md                 # live corpus: fetch, index, scheduling
+│   ├── learn/                  # guided diagram tour, eleven chapters (open index.html)
+│   └── decisions/              # ADRs 001 to 007
 ├── src/research_agent/
 │   ├── config.py               # settings loaded from env and .env
 │   ├── schemas.py              # shared data shapes (Paper, Chunk, Evidence)
@@ -165,21 +167,26 @@ ResearchAgent-LG/
 │   ├── retrieval/              # BM25, vector store, fusion, cross-encoder rerank
 │   ├── models/                 # embedder and local LLM wrappers
 │   ├── graph/                  # LangGraph verify loop, grader, evidence, untrusted-text fencing
-│   ├── provenance/             # hashing, corpus manifest, citation verifier
+│   ├── provenance/             # hashing, corpus manifest, citation verifier, quote matcher
 │   ├── service/                # ResearchService: the single search facade used by both edges
 │   ├── api/                    # FastAPI app (thin edge)
 │   ├── mcp_server/             # MCP tools, HTTP transport, OAuth provider and consent page (thin edge)
+│   ├── research/               # research harness: session ledger, verification gate, web snapshots, brief, claim-support hint
 │   ├── memory/                 # user notes in SQLite (FTS5), kept apart from papers
 │   ├── jobs/                   # SQLite job queue and worker
 │   ├── live/                   # live corpus feed and digest, kept apart from the frozen corpus
-│   ├── evals/                  # gold schema, metrics, matching, runner, decision pilot
+│   ├── evals/                  # gold schema, metrics, matching, runner, decision pilot, baseline and research scorers
 │   └── observability/          # structured logging
-├── scripts/                    # runnable entry points (fetch, build, index, eval, serve, gate)
+├── scripts/                    # runnable entry points (fetch, build, index, eval, serve, score, check, gate)
 ├── evals/
-│   ├── gold/                   # gold-v1 and gold-v2 sets, audit notes, spot-check list
-│   ├── published/              # one folder per eval run, with manifest and metrics
+│   ├── gold/                   # gold-v1 and gold-v2 sets, audit notes, spot-check list, review pack (REVIEW_30.md)
+│   ├── published/              # one folder per eval run, with manifest and metrics (53 runs)
 │   ├── grader/                 # grader model comparison reports
-│   └── decision/               # decision-support pilot questions
+│   ├── decision/               # decision-support pilot questions
+│   ├── baselines/              # LLM alone vs LLM + web search vs our server (n=12)
+│   ├── research/               # research-harness questions, threads, experiment-v0 and experiment-v1 results
+│   ├── citations/              # citation-validity report
+│   └── runs/                   # raw run folders (manifests, metrics)
 ├── tests/                      # pytest suite (offline, no GPU)
 ├── .github/workflows/ci.yml    # lint, format, type check, tests, gate self-test
 └── data/                       # PDFs, chunks, indexes, databases (git-ignored)
@@ -209,5 +216,5 @@ ResearchAgent-LG/
 - [Doc/ARCHITECTURE.md](Doc/ARCHITECTURE.md): the system as built, module map and what it deliberately does not do.
 - [Doc/RESULTS.md](Doc/RESULTS.md): every number, with its limits.
 - [Doc/MCP.md](Doc/MCP.md): MCP tools and how to connect clients.
-- [Doc/learn/index.html](Doc/learn/index.html): a guided, diagram-based tour of the project.
+- [Doc/learn/index.html](Doc/learn/index.html): a guided, diagram-based tour of the project in eleven chapters, the last of which is [Doc/learn/11-research-harness-and-honest-results.html](Doc/learn/11-research-harness-and-honest-results.html).
 - [Doc/PLAN.md](Doc/PLAN.md): the original plan and roadmap.

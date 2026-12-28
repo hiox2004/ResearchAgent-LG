@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 9 of 10</span></nav>
+<nav class="top"><a href="index.html">&larr; All chapters</a><span>Chapter 9 of 11</span></nav>
 
 <h1>Results and lessons: reading numbers like a skeptic</h1>
 <p class="sub">How to tell a defensible result from a lucky one, what this project got wrong on the way, and where to go next.</p>
@@ -75,7 +75,7 @@
   <tr><th>What the table shows</th><th>What it does not show</th></tr>
   <tr><td>Retrieval scores at passage level (right paper, right page, chunk holding the quote)</td><td>Answer quality. No answer is generated yet.</td></tr>
   <tr><td>Intervals, and paired differences with their own intervals</td><td>Human judgement of the gold set. It was agent-drafted and not human-reviewed.</td></tr>
-  <tr><td>Floors and an oracle to anchor the scale</td><td>An LLM-alone or LLM-plus-web-search baseline. Those rows are planned, not run.</td></tr>
+  <tr><td>Floors and an oracle to anchor the scale</td><td>Human-reviewed gold, a large sample, or answer quality. The LLM-alone and LLM-plus-web-search baselines ran once, on 12 test questions, and score citations only (section 2i of <code>Doc/RESULTS.md</code>).</td></tr>
   <tr><td>Paper-level scores, labelled as lenient</td><td>A reliable headline from paper level. On gold-v1 many questions named the paper, so about 0.95 was easy; on gold-v2, 53 of 90 do not name it.</td></tr>
 </table>
 
@@ -168,6 +168,17 @@
 
 <div class="real warn"><b>In this project:</b> the fence and its known limit live in <code>src/research_agent/graph/untrusted.py</code>; the adversarial suite is <code>tests/test_injection.py</code>, which contains the strict expected-failure test.</div>
 
+<h3>The research gate that was wrong</h3>
+<p>The research harness (Phase 14) has a verification gate: a finding counts only if its quote appears on a registered source page. An early write-up said the gate gave 0 unverified findings for the harness against 5 for plain search. That was wrong. The quote matcher rejected a genuine quote where a PDF line break split "Lucene-" from "BM25", and the scorer counted one bad finding again on every later turn. With the matcher fixed and each turn counted once, both arms have 0, so the result is 0 against 0. The correction stays in section 2g of <code>Doc/RESULTS.md</code>. The lesson matches the fastembed story: when a number looks too good, check the ruler before you celebrate the system.</p>
+
+<h3>The memory claim that was not supported</h3>
+<p>The harness was built so that a follow-up turn could reuse earlier findings through a session ledger. The test was written down before any run: 5 multi-turn threads, 8 follow-up turns, one run per arm. The harness used more real tokens on those turns (403,512 against 373,029, +8.2%) and more searches (35 against 24). Its higher coverage (0.333 against 0.250) is 2 more facts out of 18, which is within the noise. The pre-stated rule says the memory claim is <b>not supported</b>, and the README says so too. Writing the rule first is what stopped a nicer reading from winning.</p>
+
+<h3>A heuristic checked on the data it was tuned on</h3>
+<p>The claim-support hint flags a finding when a number in its claim is missing from the quote, or when fewer than 20 percent of the claim's content words appear in the quote. It is a heuristic, not a verifier, and it never changes <code>verified</code>. On the 59 findings of the first experiment it flagged 4. But one tuning pass was made on those same findings, so that rate is not out-of-sample, and no human labels exist, so precision and recall are unknown. The habit to copy: never quote a flag rate on the same data you tuned the rule with.</p>
+
+<div class="real"><b>In this project:</b> the gate correction and the threads result are in <code>Doc/RESULTS.md</code> sections 2f, 2g and 2h; the hint's rule is in <code>src/research_agent/research/claim_support.py</code> and described in <code>Doc/RESEARCH.md</code>.</div>
+
 <h2>4. Known weaknesses, and what people miss</h2>
 <p>Name your weaknesses before a reader finds them. The project lists eight, and they are the first things to quote if you cite it:</p>
 <ol>
@@ -192,6 +203,7 @@
   <li><b>Measure components separately.</b> Retrieval, grader and citations each have their own metric, so a failure points to one part.</li>
   <li><b>Use negative controls.</b> Oracle, empty and random retrievers, and a tamper control, so you know the ruler can fail.</li>
   <li><b>Use honest baselines.</b> A random floor and plain BM25 are often stronger than people expect. Include them.</li>
+  <li><b>Pre-register the decision rule.</b> Write the metric and the rule for "it helped" down before the run, then report the rule's verdict even when you like the other one better (RESULTS 2g).</li>
   <li><b>Treat retrieved text as data.</b> A PDF is written by strangers. Frame it, never let it trigger tools, and test it adversarially.</li>
 </ul>
 
@@ -213,12 +225,12 @@
   <li><b>Phase 12, live corpus.</b> Scheduled new papers, docs, release notes and issues, kept in a separate live corpus so the frozen scores never change. The plan allows pulling this forward.</li>
   <li><b>Phase 13, decision-support evals.</b> Problem-style questions with a checklist of known pitfalls, scored against LLM-alone and LLM-plus-web-search baselines, reported separately.</li>
 </ul>
-<p>Notice what is still missing: answer quality and the two baselines. Until those rows exist, the project claims only what the retrieval and citation tables show.</p>
+<p>The two baselines now exist, but only in part. They ran once, on 12 test questions with one Haiku worker per question in each model arm, and they score citations only, with answers not scored. Notice what is still missing: human-reviewed gold, a larger sample, answer correctness for every arm, and the decision-support layer. Until those rows exist, the project claims only what the retrieval, citation and harness tables show.</p>
 
 <div class="real"><b>In this project:</b> the phase list and risks are in <code>Doc/PLAN.md</code> sections 7 and 8, and the decisions behind the current core are in <code>Doc/decisions/</code>.</div>
 
 <figure>
-  <svg viewBox="0 0 700 390" role="img" aria-label="Learning-path map of ten chapters. Chapters 1 to 9 form a three-by-three grid, read left to right and top to bottom. Chapter 1 teaches The big picture; 2 corpus and reproducibility; 3 parsing and chunking; 4 embeddings and vector search; 5 hybrid search and reranking; 6 Measuring honestly; 7 LLMs, graphs and local models; 8 grounding and security; 9 reading results skeptically. Chapter 10, on a fourth row, teaches serving and delivery.">
+  <svg viewBox="0 0 700 490" role="img" aria-label="Learning-path map of eleven chapters. Chapters 1 to 9 form a three-by-three grid, read left to right and top to bottom. Chapter 1 teaches The big picture; 2 corpus and reproducibility; 3 parsing and chunking; 4 embeddings and vector search; 5 hybrid search and reranking; 6 Measuring honestly; 7 LLMs, graphs and local models; 8 grounding and security; 9 reading results skeptically. Chapter 10, on a fourth row, teaches serving and delivery. Chapter 11, on a fifth row, teaches the research harness and honest experiments.">
     <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
       orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
     <rect class="box" x="20" y="20" width="190" height="70" rx="8"/><text x="115" y="44" text-anchor="middle" class="small">Chapter 1</text><text x="115" y="66" text-anchor="middle">The big picture</text>
@@ -239,9 +251,11 @@
     <path class="arrow" d="M449,245 L486,245"/>
     <rect class="boxgood" x="490" y="210" width="190" height="70" rx="8"/><text x="585" y="234" text-anchor="middle" class="small">Chapter 9</text><text x="585" y="256" text-anchor="middle">Reading results, skeptically</text>
     <path class="arrow" d="M585,282 L585,301"/>
+    <path class="arrow" d="M585,377 L585,396"/>
     <rect class="box" x="490" y="305" width="190" height="70" rx="8"/><text x="585" y="329" text-anchor="middle" class="small">Chapter 10</text><text x="585" y="351" text-anchor="middle">Serving and delivery</text>
+    <rect class="boxgood" x="490" y="400" width="190" height="70" rx="8"/><text x="585" y="424" text-anchor="middle" class="small">Chapter 11</text><text x="585" y="446" text-anchor="middle">Research harness</text>
   </svg>
-  <figcaption>Figure 3. Learning path. Chapters 1 to 5 build the data and the search, 6 teaches how to measure it, 7 and 8 add the LLM loop and grounding, 9 teaches how to read the results, and 10 shows how one verified result reaches a web app, a desktop client and a script. The chapter-to-skill mapping is a guide, not a grading scheme.</figcaption>
+  <figcaption>Figure 3. Learning path. Chapters 1 to 5 build the data and the search, 6 teaches how to measure it, 7 and 8 add the LLM loop and grounding, 9 teaches how to read the results, and 10 shows how one verified result reaches a web app, a desktop client and a script. Chapter 11 covers the research harness for Claude and the experiments that have not yet shown it helps. The chapter-to-skill mapping is a guide, not a grading scheme.</figcaption>
 </figure>
 
 <h2>6. Glossary</h2>
@@ -252,6 +266,7 @@
   <dt><b>Bootstrap interval</b></dt><dd>A 95% range made by resampling questions with replacement. Chapter 6.</dd>
   <dt><b>Chunk</b></dt><dd>A piece of one page, at most about 1,500 characters, that is embedded and retrieved. Chapter 3.</dd>
   <dt><b>Citation validity</b></dt><dd>The share of cited quotes that re-check against the stored chunk, chunk hash and PDF hash. Chapter 8.</dd>
+  <dt><b>Claim-support hint</b></dt><dd>A heuristic flag on a finding when its claim has numbers or words missing from the quote. It never changes whether a quote is verified. Chapter 11.</dd>
   <dt><b>Cross-encoder</b></dt><dd>A model that reads query and passage together to rescore top candidates. Chapter 5.</dd>
   <dt><b>Dense retrieval</b></dt><dd>Matching query and chunk embeddings by similarity. Chapter 4.</dd>
   <dt><b>Embedding</b></dt><dd>A list of numbers representing a text's meaning. Chapter 4.</dd>
@@ -263,6 +278,7 @@
   <dt><b>Idempotent</b></dt><dd>Running an operation twice leaves the same result as running it once. Chapter 2.</dd>
   <dt><b>Ingestion</b></dt><dd>Fetching, parsing, chunking, embedding and storing documents. Chapter 3.</dd>
   <dt><b>LangGraph</b></dt><dd>A library for LLM steps arranged as a graph with state, branches and loops. Chapter 7.</dd>
+  <dt><b>Ledger (session ledger)</b></dt><dd>The per-session record of claims, sources, open questions and ruled-out leads that a later step can resume. Chapter 11.</dd>
   <dt><b>LLM</b></dt><dd>A large language model; this project uses only local ones, at zero cost. Chapter 1.</dd>
   <dt><b>MCP</b></dt><dd>Model Context Protocol, a standard that lets a chat client call your tools. Chapter 1.</dd>
   <dt><b>MRR</b></dt><dd>Mean reciprocal rank: how high the first correct passage sits, averaged over questions. Chapter 6.</dd>
@@ -270,8 +286,10 @@
   <dt><b>Negative control</b></dt><dd>A test that must fail, proving the measurement can detect a problem. Chapter 6.</dd>
   <dt><b>Null result</b></dt><dd>A finding that a change made no provable difference, reported as such. Chapter 6.</dd>
   <dt><b>Oracle retriever</b></dt><dd>A cheating retriever that reads the gold answers; it should score 1.0. Chapter 6.</dd>
+  <dt><b>Page-valid citation</b></dt><dd>A citation whose quote passes the PDF-page check: the quote really is on the page it names. Chapter 8.</dd>
   <dt><b>Paired test</b></dt><dd>A comparison of two systems on the same questions, per question. Chapter 6.</dd>
   <dt><b>Passage level</b></dt><dd>The strict match: right paper, right page, and a chunk containing the quote. Chapter 6.</dd>
+  <dt><b>Pre-registration</b></dt><dd>Writing the metric and the decision rule down before a run, so the result cannot be bent to fit the rule. Chapter 11.</dd>
   <dt><b>Prompt injection</b></dt><dd>Text in data that tries to act as instructions to the model. Chapter 8.</dd>
   <dt><b>Provenance</b></dt><dd>The record of where each piece came from: paper, page, hashes and versions. Chapter 2.</dd>
   <dt><b>Query instruction (BGE)</b></dt><dd>A text prefix that some embedding models expect on queries; measured inconclusive here. Chapter 4.</dd>
@@ -280,10 +298,12 @@
   <dt><b>Random floor</b></dt><dd>The score of a random retriever, the lowest bar any real system must beat. Chapter 6.</dd>
   <dt><b>Recall@k</b></dt><dd>The share of questions whose correct passage appears in the top k results. Chapter 6.</dd>
   <dt><b>Reranking</b></dt><dd>Re-ordering the top candidates with a more careful model. Chapter 5.</dd>
+  <dt><b>Research harness</b></dt><dd>The session tools (ledger, gate, web snapshots) that let Claude research in steps. Built here; not yet shown to help. Chapter 11.</dd>
   <dt><b>Tamper control</b></dt><dd>Deliberately corrupted records that a verifier must reject. Chapter 8.</dd>
   <dt><b>Untrusted content</b></dt><dd>Retrieved text treated as data, never as instructions. Chapter 8.</dd>
   <dt><b>Vector store</b></dt><dd>A database that holds embeddings and searches them by similarity (Qdrant here). Chapter 4.</dd>
   <dt><b>Verbatim quote</b></dt><dd>Exact text copied from a chunk, never written by a model. Chapter 8.</dd>
+  <dt><b>Verification gate</b></dt><dd>The check that a finding counts only if its quote appears on a registered source page. It tests presence, not support. Chapter 11.</dd>
 </dl>
 
 <footer class="pager"><a href="08-grounding-and-security.html">&larr; Previous: Grounding and security</a><a href="10-serving-and-delivery.html">Next: Serving and delivery &rarr;</a></footer>
